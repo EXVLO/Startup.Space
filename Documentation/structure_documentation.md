@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.24. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.25. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -42,7 +42,8 @@ Startup.Lab/
 │   │   ├── CurrentUser.cs           # signed-in user id from the authentication cookie
 │   │   ├── ProfileController.cs
 │   │   └── SettingsController.cs
-│   ├── Startups/                    # /Startups, /Startups/{id} (planned)
+│   ├── Startups/                    # /Startups, /Startups/{id}
+│   │   └── StartupsController.cs
 │   ├── Founders/                    # /Founders, /Founders/{id} (planned)
 │   ├── News/                        # /News (folder name is the page, the entity stays NewsItems in repositories)
 │   │   └── NewsController.cs
@@ -94,6 +95,9 @@ Startup.Lab/
 │       │   ├── StartupListViewModel.cs
 │       │   ├── StartupCardViewModel.cs
 │       │   ├── StartupDetailsViewModel.cs
+│       │   ├── StartupFounderViewModel.cs   # one founder in "Who did it"
+│       │   ├── StartupMediaItemViewModel.cs # one photo, video or document
+│       │   ├── StartupLinkViewModel.cs
 │       │   ├── StartupFormViewModel.cs      # create/edit from My Startups (pending: Q-PR-2)
 │       │   └── StartupChecklistViewModel.cs # startup checklist with this startup's progress (page pending: Q-SU-16)
 │       ├── MyStartups/
@@ -149,7 +153,11 @@ Startup.Lab/
 │   │   │   └── IAccountService.cs
 │   │   ├── AccountResult.cs         # success, or messages safe to show on the form
 │   │   └── AccountService.cs
-│   ├── Startups/                    # (planned)
+│   ├── Startups/                    # list, details, and founder/admin-checked changes
+│   │   ├── Interfaces/
+│   │   │   └── IStartupService.cs
+│   │   ├── StartupChange.cs         # result of a change: saved, not found, or not allowed
+│   │   └── StartupService.cs
 │   ├── Founders/                    # (planned)
 │   ├── NewsItems/                   # news list, featured item, tags, photos and videos (not "News/", same reason as the repository group)
 │   │   ├── Interfaces/
@@ -322,7 +330,7 @@ Startup.Lab/
 |---|---|---|
 | `AccountService` | Register, login, and logout. Lives in `Services/Account/`. Uses ASP.NET Core Identity (`UserManager`, `SignInManager`) because the password is not a column on `User`. Email must be unique. An inactive user cannot sign in. Forgot password is still open (Q-AUTH-7). Email confirmation is not required (Q-AUTH-6) | Identity, not a repository |
 | `UserService` | Profile data, photos, contacts, experience, and deactivating or deleting the account. Lives in `Services/Users/`. `Controllers/Users/ProfileController` (`/Profile`) and `SettingsController` (`/Settings`) are the callers. The signed-in user comes from `CurrentUser`, which reads the id set by `AccountService`. Password and email changes stay open (Q-PR-3) | `IUserReadRepository`, `IUserWriteRepository`, `IUserPhotoWriteRepository`, `IUserContactWriteRepository` |
-| `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4) | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoReadRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkReadRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository` |
+| `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4). Lives in `Services/Startups/`; `Controllers/Startups/StartupsController` (`/Startups`, `/Startups/{id}`) is the caller. Every change method takes the signed-in user's id, checks the rule, and returns a `StartupChange` (saved, not found, not allowed). Founders soft delete (`DeactivateAsync`); only admins hard delete. 12 startups per page until Q-SU-12 is answered | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository`, `IUserReadRepository` |
 | `FounderService` | Founder list and details (every user is a founder) | `IUserReadRepository`, `IStartupReadRepository` |
 | `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`). Lives in `Services/NewsItems/`; `Controllers/News/NewsController` (`/News`) is the caller. 12 items per page until Q-NEWS-6 is answered; the featured item shows on the first page without a tag filter. Only active tags can be used as filters or added to news. Create, edit and delete have no page yet (Q-NEWS-3, Q-ROLE-4) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoWriteRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page | `IUserReadRepository` |
@@ -374,3 +382,4 @@ Startup.Lab/
 | 0.22 | 2026-12-01 | Added `Services/ToolkitChecklists/` (`IToolkitChecklistService`) and the `/Toolkit/Checklist` page in `ToolkitController`. Visitors see the active items and a link to log in. Signed-in users see their progress and mark items done or not done (POST to the same address). Inactive items are hidden and can't be marked. Adding and changing items is in the service but has no page until the admin area is decided (Q-ROLE-4). | Nikoloz Khidasheli |
 | 0.23 | 2026-12-01 | Added `Services/Categories/` (`ICategoryService`) for startup categories and news tags, with `CategoryItemViewModel` and `TagItemViewModel` in `Models/ViewModels/Categories/`. Lists return up to 200 active or inactive items sorted by title; titles are trimmed and can't be blank. No controller: the lists are used by the Startups and News pages, and managing them waits for the admin area (Q-ROLE-4). | Nikoloz Khidasheli |
 | 0.24 | 2026-12-01 | Added `Services/NewsItems/` (`INewsService`) and `Controllers/News/` with `/News`: the featured item, 12 news per page (newest first) and a tag filter (`?tagId=`, `?page=`). A missing or inactive tag shows all news, and a page out of range shows the nearest page. The service also creates, edits and deletes news, its photos, videos and tags; those have no page until Q-NEWS-3 and Q-ROLE-4 are answered. Deleted files stay in storage until `FileStorageService` exists (Q-DATA-2). `NewsService` doesn't need the photo and video read repositories, because the news details already include them. | Nikoloz Khidasheli |
+| 0.25 | 2026-12-01 | Added `Services/Startups/` (`IStartupService`, `StartupChange`) and `Controllers/Startups/` with `/Startups` (search by name, category filter, founder filter through `?founderId=`, 12 per page) and `/Startups/{id}` (founders, info, documents, links, photos and videos; inactive startups show an Archived note). Every change method checks that the user is an active founder or an admin; only admins hard delete (overview notes). `StartupService` also reads users, to check the admin flag and name the founder filter. Create and edit have no page until Q-PR-2 is answered. Contact Info on the details page waits for Q-SU-6. | Nikoloz Khidasheli |

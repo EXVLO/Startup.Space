@@ -1,0 +1,102 @@
+@model StartupLab.Models.ViewModels.Startups.StartupDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<h1>@Model.Name</h1>
+
+@if (!Model.IsActive)
+{
+    <p><span class="badge text-bg-warning">Archived</span> This startup is inactive.</p>
+}
+
+@if (Model.CanEdit)
+{
+    <p><span class="badge text-bg-info">You can edit this startup</span></p>
+}
+
+<section class="mb-4">
+    <h2 class="h4">Who did it</h2>
+    @if (Model.Founders.Count == 0)
+    {
+        <p>No active founders.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var founder in Model.Founders)
+            {
+                <li>@founder.Name @founder.Surname</li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Info</h2>
+    @if (Model.Description is not null)
+    {
+        <p>@Model.Description</p>
+    }
+    @foreach (var category in Model.Categories)
+    {
+        <span class="badge text-bg-secondary">@category.Title</span>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Documents</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p>No documents.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var document in Model.Documents)
+            {
+                <li>@(document.Title ?? "Untitled document")</li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Links</h2>
+    @if (Model.Links.Count == 0)
+    {
+        <p>No links.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var link in Model.Links)
+            {
+                <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@(link.Title ?? link.Url)</a></li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Photos and videos</h2>
+    @if (Model.Photos.Count == 0 && Model.Videos.Count == 0)
+    {
+        <p>No photos or videos.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var photo in Model.Photos)
+            {
+                <li>Photo: @(photo.Title ?? "Untitled") @(photo.IsPrimary ? "(main)" : "")</li>
+            }
+            @foreach (var video in Model.Videos)
+            {
+                <li>Video: @(video.Title ?? "Untitled")</li>
+            }
+        </ul>
+    }
+</section>
+
+<a href="/Startups">Back to startups</a>
