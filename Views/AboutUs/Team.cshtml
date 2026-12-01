@@ -1,0 +1,22 @@
+@model IReadOnlyList<StartupLab.Models.ViewModels.AboutUs.MentorCardViewModel>
+@{
+    ViewData["Title"] = "Team & Mentors";
+}
+
+<h1>Team &amp; Mentors</h1>
+
+@if (Model.Count == 0)
+{
+    <p>There are no mentors yet.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var mentor in Model)
+        {
+            <partial name="_MentorCard" model="mentor" />
+        }
+    </div>
+}
+
+<a href="/AboutUs">Back to About Us</a>

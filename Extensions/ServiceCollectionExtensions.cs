@@ -40,6 +40,8 @@ using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
 using StartupLab.Services.Founders;
 using StartupLab.Services.Founders.Interfaces;
+using StartupLab.Services.Mentors;
+using StartupLab.Services.Mentors.Interfaces;
 using StartupLab.Services.NewsItems;
 using StartupLab.Services.NewsItems.Interfaces;
 using StartupLab.Services.Startups;
@@ -69,6 +71,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IMentorService, MentorService>();
 
         services.AddScoped<IUserPhotoReadRepository, UserPhotoReadRepository>();
         services.AddScoped<IUserPhotoWriteRepository, UserPhotoWriteRepository>();
