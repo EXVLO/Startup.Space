@@ -1,0 +1,24 @@
+namespace StartupLab.Models.ViewModels.Toolkit;
+
+/// <summary>
+/// One item on the Toolkit checklist page, with the signed-in user's progress.
+/// </summary>
+public class ToolkitChecklistItemViewModel
+{
+    public int Id { get; init; }
+
+    /// <summary>
+    /// The text shown for the item.
+    /// </summary>
+    public string Label { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Position in the list. Lower numbers come first.
+    /// </summary>
+    public int DisplayOrder { get; init; }
+
+    /// <summary>
+    /// True when the signed-in user marked the item as done. Always false for visitors.
+    /// </summary>
+    public bool IsCompleted { get; init; }
+}

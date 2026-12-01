@@ -38,6 +38,8 @@ using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
 using StartupLab.Services.Toolkit;
 using StartupLab.Services.Toolkit.Interfaces;
+using StartupLab.Services.ToolkitChecklists;
+using StartupLab.Services.ToolkitChecklists.Interfaces;
 using StartupLab.Services.Users;
 using StartupLab.Services.Users.Interfaces;
 
@@ -109,6 +111,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IToolkitChecklistReadRepository, ToolkitChecklistReadRepository>();
         services.AddScoped<IToolkitChecklistWriteRepository, ToolkitChecklistWriteRepository>();
+
+        services.AddScoped<IToolkitChecklistService, ToolkitChecklistService>();
 
         services.AddScoped<IStartupChecklistReadRepository, StartupChecklistReadRepository>();
         services.AddScoped<IStartupChecklistWriteRepository, StartupChecklistWriteRepository>();

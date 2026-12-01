@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using StartupLab.Controllers.Users;
 using StartupLab.Services.Toolkit.Interfaces;
+using StartupLab.Services.ToolkitChecklists.Interfaces;
 
 namespace StartupLab.Controllers.Toolkit;
 
 /// <summary>
-/// Founders Toolkit pages: <c>/Toolkit</c>, <c>/Toolkit/Videos</c>, <c>/Toolkit/Documents</c> and <c>/Toolkit/Glossary</c>.
-/// Pathway (Q-TK-1) and Checklist (<c>ToolkitChecklistService</c>) are added by their own features.
+/// Founders Toolkit pages: <c>/Toolkit</c>, <c>/Toolkit/Videos</c>, <c>/Toolkit/Documents</c>, <c>/Toolkit/Glossary</c>
+/// and <c>/Toolkit/Checklist</c>. Pathway is added by its own feature (Q-TK-1).
 /// </summary>
-public class ToolkitController(IToolkitService toolkitService) : Controller
+public class ToolkitController(IToolkitService toolkitService, IToolkitChecklistService checklistService) : Controller
 {
     [HttpGet]
     public IActionResult Index()
@@ -34,5 +36,30 @@ public class ToolkitController(IToolkitService toolkitService) : Controller
     {
         var model = await toolkitService.GetGlossaryAsync(cancellationToken);
         return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Checklist(CancellationToken cancellationToken)
+    {
+        var model = await checklistService.GetChecklistAsync(CurrentUser.Id(User), cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ActionName("Checklist")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetChecklistProgress(int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        if (!await checklistService.SetProgressAsync(userId, toolkitChecklistId, isCompleted, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return RedirectToAction(nameof(Checklist));
     }
 }
