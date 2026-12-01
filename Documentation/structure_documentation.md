@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.22. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.23. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -112,6 +112,9 @@ Startup.Lab/
 │       │   └── MentorBookingViewModel.cs    # mentor booking page (pending: Q-BOOK-14)
 │       ├── Admin/
 │       │   └── UserRoleViewModel.cs         # list users, toggle mentor role (pending: Q-ROLE-4)
+│       ├── Categories/
+│       │   ├── CategoryItemViewModel.cs
+│       │   └── TagItemViewModel.cs
 │       ├── Archive/
 │       │   └── ArchiveViewModel.cs
 │       ├── Toolkit/
@@ -148,7 +151,10 @@ Startup.Lab/
 │   ├── NewsItems/                   # (planned; not "News/", same reason as the repository group)
 │   ├── Mentors/                     # (planned)
 │   ├── Admin/                       # (planned, Q-ROLE-4)
-│   ├── Categories/                  # categories and tags (planned)
+│   ├── Categories/                  # startup categories and news tags; no controller of its own
+│   │   ├── Interfaces/
+│   │   │   └── ICategoryService.cs
+│   │   └── CategoryService.cs
 │   ├── Toolkit/                     # videos, documents, glossary; pathways planned (Q-TK-1)
 │   │   ├── Interfaces/
 │   │   │   └── IToolkitService.cs
@@ -315,7 +321,7 @@ Startup.Lab/
 | `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoReadRepository`, `INewsPhotoWriteRepository`, `INewsVideoReadRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page | `IUserReadRepository` |
 | `AdminService` | Give the mentor or investor role to any user (only admins). Other admin actions are pending (Q-ROLE-4) | `IUserReadRepository`, `IUserWriteRepository` |
-| `CategoryService` | Categories (Startups) and tags (News): lists for filters, and create, edit and soft delete. Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
+| `CategoryService` | Categories (Startups) and tags (News): lists for filters (up to 200, sorted by title), and create, edit, deactivate and activate. Lives in `Services/Categories/`. It has no controller of its own: the Startups and News pages use the lists as filters, and managing them waits for the admin area (Q-ROLE-4). Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
 | `ToolkitService` | Toolkit videos, documents (links), glossary, pathways; create, edit and delete for videos, documents and glossary entries. They have no `is_active`, so they are only hard deleted. Lives in `Services/Toolkit/`; `Controllers/Toolkit/ToolkitController` is the caller. Lists are capped (50 videos, 50 documents, 200 glossary entries), and document URLs must be http or https. Pathways wait for Q-TK-1 | `IToolkitVideoReadRepository`, `IToolkitVideoWriteRepository`, `IToolkitDocumentReadRepository`, `IToolkitDocumentWriteRepository`, `IToolkitGlossaryReadRepository`, `IToolkitGlossaryWriteRepository` |
 | `ToolkitChecklistService` | Founder checklist in the Toolkit and each user's progress. Lives in `Services/ToolkitChecklists/`; `Controllers/Toolkit/ToolkitController` (`/Toolkit/Checklist`) is the caller. Visitors see the items; signed-in users mark them done or not done. Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4). Whether mentors may use it is still open (Q-TK-6) | `IToolkitChecklistReadRepository`, `IToolkitChecklistWriteRepository` |
 | `StartupChecklistService` | Startup checklist and each startup's progress (only the startup's founders can mark it, Q-SU-16) | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository` |
@@ -360,3 +366,4 @@ Startup.Lab/
 | 0.20 | 2026-11-21 | Linked the local testing guide, which covers the PostgreSQL container, migrations, and trying the pages. | Aleksandre Nadirashvili |
 | 0.21 | 2026-12-01 | Added `Services/Toolkit/` (`IToolkitService`) and `Controllers/Toolkit/` with `/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents` and `/Toolkit/Glossary`, their view models (a page model plus one item model per list) and views. Create, edit and delete are in the service but have no controller actions until the admin area is decided (Q-ROLE-4). Deleted video files stay in storage until `FileStorageService` exists (Q-DATA-2). Pathway and Checklist pages come with their own features. | Nikoloz Khidasheli |
 | 0.22 | 2026-12-01 | Added `Services/ToolkitChecklists/` (`IToolkitChecklistService`) and the `/Toolkit/Checklist` page in `ToolkitController`. Visitors see the active items and a link to log in. Signed-in users see their progress and mark items done or not done (POST to the same address). Inactive items are hidden and can't be marked. Adding and changing items is in the service but has no page until the admin area is decided (Q-ROLE-4). | Nikoloz Khidasheli |
+| 0.23 | 2026-12-01 | Added `Services/Categories/` (`ICategoryService`) for startup categories and news tags, with `CategoryItemViewModel` and `TagItemViewModel` in `Models/ViewModels/Categories/`. Lists return up to 200 active or inactive items sorted by title; titles are trimmed and can't be blank. No controller: the lists are used by the Startups and News pages, and managing them waits for the admin area (Q-ROLE-4). | Nikoloz Khidasheli |
