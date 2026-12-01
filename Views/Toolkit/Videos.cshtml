@@ -1,0 +1,26 @@
+@model ToolkitVideosViewModel
+@{
+    ViewData["Title"] = "Video Tutorials";
+}
+
+<h1>Video Tutorials</h1>
+
+@if (Model.Videos.Count == 0)
+{
+    <p>There are no videos yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var video in Model.Videos)
+        {
+            <li>
+                <h2>@(video.Title ?? "Untitled video")</h2>
+                @if (video.Description is not null)
+                {
+                    <p>@video.Description</p>
+                }
+            </li>
+        }
+    </ul>
+}
