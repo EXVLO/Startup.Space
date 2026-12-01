@@ -38,6 +38,8 @@ using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.NewsItems;
+using StartupLab.Services.NewsItems.Interfaces;
 using StartupLab.Services.Toolkit;
 using StartupLab.Services.Toolkit.Interfaces;
 using StartupLab.Services.ToolkitChecklists;
@@ -93,6 +95,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<INewsVideoReadRepository, NewsVideoReadRepository>();
         services.AddScoped<INewsVideoWriteRepository, NewsVideoWriteRepository>();
+
+        services.AddScoped<INewsService, NewsService>();
 
         services.AddScoped<ICategoryReadRepository, CategoryReadRepository>();
         services.AddScoped<ICategoryWriteRepository, CategoryWriteRepository>();

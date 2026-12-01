@@ -1,0 +1,72 @@
+@model StartupLab.Models.ViewModels.News.NewsListViewModel
+@{
+    ViewData["Title"] = "News";
+}
+
+<h1>News</h1>
+
+@if (Model.Featured is not null)
+{
+    <section class="border rounded p-3 mb-4">
+        <p class="text-muted mb-1">Featured</p>
+        <h2>@Model.Featured.Title</h2>
+        <p class="text-muted">@Model.Featured.DateCreated.ToString("d MMM yyyy")</p>
+        @if (Model.Featured.Description is not null)
+        {
+            <p>@Model.Featured.Description</p>
+        }
+    </section>
+}
+
+@if (Model.Tags.Count > 0)
+{
+    <nav class="mb-3 d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-sm @(Model.SelectedTagId is null ? "btn-primary" : "btn-outline-primary")">All</a>
+        @foreach (var tag in Model.Tags)
+        {
+            <a asp-action="Index" asp-route-tagId="@tag.Id" class="btn btn-sm @(Model.SelectedTagId == tag.Id ? "btn-primary" : "btn-outline-primary")">@tag.Title</a>
+        }
+    </nav>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p>There is no news yet.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var item in Model.Items)
+        {
+            <article class="col-md-4 mb-3">
+                <div class="border rounded p-3 h-100">
+                    <h3 class="h5">@item.Title</h3>
+                    <p class="text-muted small">@item.DateCreated.ToString("d MMM yyyy")</p>
+                    @if (item.Description is not null)
+                    {
+                        <p>@item.Description</p>
+                    }
+                    @foreach (var tag in item.Tags)
+                    {
+                        <span class="badge text-bg-secondary">@tag.Title</span>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Index" asp-route-tagId="@Model.SelectedTagId" asp-route-page="@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a asp-action="Index" asp-route-tagId="@Model.SelectedTagId" asp-route-page="@(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
+        }
+    </nav>
+}

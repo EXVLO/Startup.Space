@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.23. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.24. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -44,7 +44,8 @@ Startup.Lab/
 │   │   └── SettingsController.cs
 │   ├── Startups/                    # /Startups, /Startups/{id} (planned)
 │   ├── Founders/                    # /Founders, /Founders/{id} (planned)
-│   ├── News/                        # /News (planned; folder name is the page, the entity stays NewsItems in repositories)
+│   ├── News/                        # /News (folder name is the page, the entity stays NewsItems in repositories)
+│   │   └── NewsController.cs
 │   ├── AboutUs/                     # /AboutUs, /AboutUs/Team (planned)
 │   ├── MyStartups/                  # /MyStartups (planned)
 │   ├── Booking/                     # /Booking; mentor booking page (pending: Q-BOOK-14)
@@ -103,7 +104,9 @@ Startup.Lab/
 │       │   └── FounderDetailsViewModel.cs
 │       ├── News/
 │       │   ├── NewsListViewModel.cs
-│       │   └── NewsCardViewModel.cs
+│       │   ├── NewsCardViewModel.cs
+│       │   ├── NewsDetailsViewModel.cs      # one news item with photos, videos and tags (for editing)
+│       │   └── NewsMediaItemViewModel.cs    # one photo or video
 │       ├── AboutUs/
 │       │   ├── AboutUsViewModel.cs
 │       │   └── MentorCardViewModel.cs       # also used by Landing "Meet the Crew"
@@ -148,7 +151,10 @@ Startup.Lab/
 │   │   └── AccountService.cs
 │   ├── Startups/                    # (planned)
 │   ├── Founders/                    # (planned)
-│   ├── NewsItems/                   # (planned; not "News/", same reason as the repository group)
+│   ├── NewsItems/                   # news list, featured item, tags, photos and videos (not "News/", same reason as the repository group)
+│   │   ├── Interfaces/
+│   │   │   └── INewsService.cs
+│   │   └── NewsService.cs
 │   ├── Mentors/                     # (planned)
 │   ├── Admin/                       # (planned, Q-ROLE-4)
 │   ├── Categories/                  # startup categories and news tags; no controller of its own
@@ -318,7 +324,7 @@ Startup.Lab/
 | `UserService` | Profile data, photos, contacts, experience, and deactivating or deleting the account. Lives in `Services/Users/`. `Controllers/Users/ProfileController` (`/Profile`) and `SettingsController` (`/Settings`) are the callers. The signed-in user comes from `CurrentUser`, which reads the id set by `AccountService`. Password and email changes stay open (Q-PR-3) | `IUserReadRepository`, `IUserWriteRepository`, `IUserPhotoWriteRepository`, `IUserContactWriteRepository` |
 | `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4) | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoReadRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkReadRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository` |
 | `FounderService` | Founder list and details (every user is a founder) | `IUserReadRepository`, `IStartupReadRepository` |
-| `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoReadRepository`, `INewsPhotoWriteRepository`, `INewsVideoReadRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
+| `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`). Lives in `Services/NewsItems/`; `Controllers/News/NewsController` (`/News`) is the caller. 12 items per page until Q-NEWS-6 is answered; the featured item shows on the first page without a tag filter. Only active tags can be used as filters or added to news. Create, edit and delete have no page yet (Q-NEWS-3, Q-ROLE-4) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoWriteRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page | `IUserReadRepository` |
 | `AdminService` | Give the mentor or investor role to any user (only admins). Other admin actions are pending (Q-ROLE-4) | `IUserReadRepository`, `IUserWriteRepository` |
 | `CategoryService` | Categories (Startups) and tags (News): lists for filters (up to 200, sorted by title), and create, edit, deactivate and activate. Lives in `Services/Categories/`. It has no controller of its own: the Startups and News pages use the lists as filters, and managing them waits for the admin area (Q-ROLE-4). Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
@@ -367,3 +373,4 @@ Startup.Lab/
 | 0.21 | 2026-12-01 | Added `Services/Toolkit/` (`IToolkitService`) and `Controllers/Toolkit/` with `/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents` and `/Toolkit/Glossary`, their view models (a page model plus one item model per list) and views. Create, edit and delete are in the service but have no controller actions until the admin area is decided (Q-ROLE-4). Deleted video files stay in storage until `FileStorageService` exists (Q-DATA-2). Pathway and Checklist pages come with their own features. | Nikoloz Khidasheli |
 | 0.22 | 2026-12-01 | Added `Services/ToolkitChecklists/` (`IToolkitChecklistService`) and the `/Toolkit/Checklist` page in `ToolkitController`. Visitors see the active items and a link to log in. Signed-in users see their progress and mark items done or not done (POST to the same address). Inactive items are hidden and can't be marked. Adding and changing items is in the service but has no page until the admin area is decided (Q-ROLE-4). | Nikoloz Khidasheli |
 | 0.23 | 2026-12-01 | Added `Services/Categories/` (`ICategoryService`) for startup categories and news tags, with `CategoryItemViewModel` and `TagItemViewModel` in `Models/ViewModels/Categories/`. Lists return up to 200 active or inactive items sorted by title; titles are trimmed and can't be blank. No controller: the lists are used by the Startups and News pages, and managing them waits for the admin area (Q-ROLE-4). | Nikoloz Khidasheli |
+| 0.24 | 2026-12-01 | Added `Services/NewsItems/` (`INewsService`) and `Controllers/News/` with `/News`: the featured item, 12 news per page (newest first) and a tag filter (`?tagId=`, `?page=`). A missing or inactive tag shows all news, and a page out of range shows the nearest page. The service also creates, edits and deletes news, its photos, videos and tags; those have no page until Q-NEWS-3 and Q-ROLE-4 are answered. Deleted files stay in storage until `FileStorageService` exists (Q-DATA-2). `NewsService` doesn't need the photo and video read repositories, because the news details already include them. | Nikoloz Khidasheli |
