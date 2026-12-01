@@ -10,7 +10,7 @@
     <section class="border rounded p-3 mb-4">
         <p class="text-muted mb-1">Featured</p>
         <h2>@Model.Featured.Title</h2>
-        <p class="text-muted">@Model.Featured.DateCreated.ToString("d MMM yyyy")</p>
+        <p class="text-muted">@Model.Featured.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
         @if (Model.Featured.Description is not null)
         {
             <p>@Model.Featured.Description</p>
@@ -41,7 +41,7 @@ else
             <article class="col-md-4 mb-3">
                 <div class="border rounded p-3 h-100">
                     <h3 class="h5">@item.Title</h3>
-                    <p class="text-muted small">@item.DateCreated.ToString("d MMM yyyy")</p>
+                    <p class="text-muted small">@item.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
                     @if (item.Description is not null)
                     {
                         <p>@item.Description</p>

@@ -46,6 +46,8 @@ using StartupLab.Services.Mentors;
 using StartupLab.Services.Mentors.Interfaces;
 using StartupLab.Services.NewsItems;
 using StartupLab.Services.NewsItems.Interfaces;
+using StartupLab.Services.StartupChecklists;
+using StartupLab.Services.StartupChecklists.Interfaces;
 using StartupLab.Services.Startups;
 using StartupLab.Services.Startups.Interfaces;
 using StartupLab.Services.Toolkit;
@@ -138,6 +140,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IStartupChecklistReadRepository, StartupChecklistReadRepository>();
         services.AddScoped<IStartupChecklistWriteRepository, StartupChecklistWriteRepository>();
+
+        services.AddScoped<IStartupChecklistService, StartupChecklistService>();
 
         return services;
     }

@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.11, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.12, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -705,6 +705,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.9 | 2026-11-08 | Added Section 7.4: any founder or an admin can edit and delete a startup. Users and startups can be soft or hard deleted (which one the website uses is Q-DATA-9). Other tables with `is_active` are only soft deleted, the rest only hard deleted. A startup left with no active founders becomes inactive. Highlighted startups are skipped for now; a `Highlighted Startup` table is planned (Section 6.9). Answered Q-SU-4 and Q-DATA-5; partly answered Q-ROLE-4, Q-SU-9 and Q-AR-1; added Q-DATA-9. | Aleksandre Nadirashvili |
 | 0.10 | 2026-12-01 | Answered Q-PR-2: startups are created and edited on My Startups (`/MyStartups/New`, `/MyStartups/{id}/Edit`). | Nikoloz Khidasheli |
 | 0.11 | 2026-12-01 | Answered Q-AR-1 for founders (inactive users are archived, shown by name only) and Q-AR-2 (`/Archive` has Startups and Founders tabs). | Nikoloz Khidasheli |
+| 0.12 | 2026-12-01 | Answered Q-SU-16: the startup checklist is on `/MyStartups/{id}/Checklist`, private to the startup's founders and admins, and any co-founder can mark items. | Nikoloz Khidasheli |
 
 ---
 
@@ -771,7 +772,7 @@ These don't block the folder structure. They will be answered when each feature 
 - ~~**Q-SU-13:** What should happen to `startup_count`?~~ **Answered (2026-10-24):** removed from User. Calculate it from `User_Startup`.
 - **Q-SU-14:** "Filter by tags" on Startups List and My Startups: should it use `Category`, or should startups also link to `Tag` (e.g. a `Startup_Tag` table)?
 - **Q-SU-15:** My Startups page: does the search bar search only the user's own startups? Are inactive (`is_active = false`) startups shown there?
-- **Q-SU-16:** Startup checklist (added v0.8): which page shows it (Startup Details, My Startups, or both), and is progress public? Can any co-founder mark items, or only some?
+- ~~**Q-SU-16:** Startup checklist (added v0.8): which page shows it (Startup Details, My Startups, or both), and is progress public? Can any co-founder mark items, or only some?~~ **Answered (2026-12-01):** its own page, `/MyStartups/{id}/Checklist`. Progress is private: only the startup's active founders and admins see it, and any of them can mark items.
 
 ### 11.6 Founders
 - ~~**Q-FD-1:** Is the Founders List only users with `is_founder = true`?~~ **Answered (v0.5):** `is_founder` is removed; the list shows users (see Q-FD-7 for mentors).

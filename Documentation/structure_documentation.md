@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.29. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.30. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/{id}/Checklist`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -50,7 +50,7 @@ Startup.Lab/
 │   │   └── NewsController.cs
 │   ├── AboutUs/                     # /AboutUs, /AboutUs/Team
 │   │   └── AboutUsController.cs
-│   ├── MyStartups/                  # /MyStartups: own startups, create, edit, archive, reactivate (uses StartupService)
+│   ├── MyStartups/                  # /MyStartups: own startups, create, edit, archive, reactivate, checklist (uses StartupService and StartupChecklistService)
 │   │   └── MyStartupsController.cs
 │   ├── Booking/                     # /Booking; mentor booking page (pending: Q-BOOK-14)
 │   ├── Admin/                       # give mentor role (pending: route, Q-ROLE-4)
@@ -103,7 +103,8 @@ Startup.Lab/
 │       │   ├── StartupMediaItemViewModel.cs # one photo, video or document
 │       │   ├── StartupLinkViewModel.cs
 │       │   ├── StartupFormViewModel.cs      # create/edit form on My Startups
-│       │   └── StartupChecklistViewModel.cs # startup checklist with this startup's progress (page pending: Q-SU-16)
+│       │   ├── StartupChecklistViewModel.cs # startup checklist with this startup's progress (/MyStartups/{id}/Checklist)
+│       │   └── StartupChecklistItemViewModel.cs
 │       ├── MyStartups/
 │       │   └── MyStartupsViewModel.cs       # own startup cards, search, category filter (Q-SU-14)
 │       ├── Founders/
@@ -190,7 +191,10 @@ Startup.Lab/
 │   │   ├── Interfaces/
 │   │   │   └── IToolkitChecklistService.cs
 │   │   └── ToolkitChecklistService.cs
-│   ├── StartupChecklists/           # (planned)
+│   ├── StartupChecklists/           # startup checklist and each startup's progress; founders and admins only
+│   │   ├── Interfaces/
+│   │   │   └── IStartupChecklistService.cs
+│   │   └── StartupChecklistService.cs
 │   ├── Bookings/                    # (pending: Q-BOOK-3)
 │   ├── Archive/                     # inactive startups, and inactive founders by name only
 │   │   ├── Interfaces/
@@ -354,7 +358,7 @@ Startup.Lab/
 | `CategoryService` | Categories (Startups) and tags (News): lists for filters (up to 200, sorted by title), and create, edit, deactivate and activate. Lives in `Services/Categories/`. It has no controller of its own: the Startups and News pages use the lists as filters, and managing them waits for the admin area (Q-ROLE-4). Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
 | `ToolkitService` | Toolkit videos, documents (links), glossary, pathways; create, edit and delete for videos, documents and glossary entries. They have no `is_active`, so they are only hard deleted. Lives in `Services/Toolkit/`; `Controllers/Toolkit/ToolkitController` is the caller. Lists are capped (50 videos, 50 documents, 200 glossary entries), and document URLs must be http or https. Pathways wait for Q-TK-1 | `IToolkitVideoReadRepository`, `IToolkitVideoWriteRepository`, `IToolkitDocumentReadRepository`, `IToolkitDocumentWriteRepository`, `IToolkitGlossaryReadRepository`, `IToolkitGlossaryWriteRepository` |
 | `ToolkitChecklistService` | Founder checklist in the Toolkit and each user's progress. Lives in `Services/ToolkitChecklists/`; `Controllers/Toolkit/ToolkitController` (`/Toolkit/Checklist`) is the caller. Visitors see the items; signed-in users mark them done or not done. Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4). Whether mentors may use it is still open (Q-TK-6) | `IToolkitChecklistReadRepository`, `IToolkitChecklistWriteRepository` |
-| `StartupChecklistService` | Startup checklist and each startup's progress (only the startup's founders can mark it, Q-SU-16) | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository` |
+| `StartupChecklistService` | Startup checklist and each startup's progress. Lives in `Services/StartupChecklists/`; `Controllers/MyStartups/MyStartupsController` (`/MyStartups/{id}/Checklist`) is the caller. Only the startup's active founders and admins see and mark it, and the progress is not public (team decision for Q-SU-16). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4); the caller must check the admin flag | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository`, `IUserReadRepository` |
 | `BookingService` | Users booking mentors, mentor availability, mentor booking page (pending: Q-BOOK-14) | `IBookingReadRepository`, `IBookingWriteRepository`, `IUserReadRepository` |
 | `ArchiveService` | Inactive startups and founders. Lives in `Services/Archive/`; `Controllers/Archive/ArchiveController` (`/Archive`, `?tab=founders`) is the caller. Two tabs with total counts, a name search and 12 per page. Archived startups link to their details page, which shows an Archived note. Archived founders are listed by name only, with no profile link (team decision for Q-AR-1) | `IStartupReadRepository`, `IUserReadRepository` |
 | `FileStorageService` | Saving/reading files referenced by `address_key` | none (file storage, pending Q-DATA-2) |
@@ -403,3 +407,4 @@ Startup.Lab/
 | 0.27 | 2026-12-01 | Added `Controllers/MyStartups/` with `/MyStartups` (the signed-in user's startups, active and archived, with search and a category filter), `/MyStartups/New`, `/MyStartups/{id}/Edit`, and POST `/MyStartups/{id}/Archive` and `/Reactivate`. Team decision for Q-PR-2: startups are created and edited here (name, description, categories). Until Q-SU-14 and Q-SU-15 are answered, the filter uses categories and archived startups are shown with a badge. Photos, videos, documents and links have no form until file storage is decided (Q-DATA-2). `StartupService` gained `GetMyStartupsAsync` and `GetFormAsync`; `StartupFormViewModel` checks the name (required, at most 100 characters) and description (at most 2000). The startup details page links to the edit form for founders and admins. | Nikoloz Khidasheli |
 | 0.28 | 2026-12-01 | Added `Services/Mentors/` (`IMentorService`) and `Controllers/AboutUs/` with `/AboutUs` (info text and the first 3 mentors, with a link to the Team page) and `/AboutUs/Team` ("Team & Mentors": up to 100 mentors). Mentor cards link to `/Founders/{id}`. `MentorCardViewModel` is ready for the Landing page's "Meet the Crew", which isn't connected yet. | Nikoloz Khidasheli |
 | 0.29 | 2026-12-01 | Added `Services/Archive/` (`IArchiveService`) and `Controllers/Archive/` with `/Archive`: a Startups tab (inactive startups as cards, linking to their details page) and a Founders tab (`?tab=founders`, inactive users by name only). Both tabs show their total, have a name search and 12 items per page. | Nikoloz Khidasheli |
+| 0.30 | 2026-12-01 | Added `Services/StartupChecklists/` (`IStartupChecklistService`) and the startup checklist page `/MyStartups/{id}/Checklist` (POST to the same address marks an item done or not done), linked from each card on My Startups. Team decision for Q-SU-16: any active co-founder and admins see and mark it, and progress is private. `StartupChecklistService` also reads users, to check the admin flag. Dates on the News and checklist pages are formatted with the invariant culture, so a machine set to the Thai Buddhist calendar shows 2026, not 2569. | Nikoloz Khidasheli |

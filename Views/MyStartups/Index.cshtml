@@ -52,6 +52,7 @@ else
                     }
                     <div class="d-flex gap-2 mt-2">
                         <a href="/MyStartups/@startup.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a href="/MyStartups/@startup.Id/Checklist" class="btn btn-sm btn-outline-secondary">Checklist</a>
                         @if (startup.IsActive)
                         {
                             <form method="post" action="/MyStartups/@startup.Id/Archive">

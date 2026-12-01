@@ -1,0 +1,39 @@
+@model StartupLab.Models.ViewModels.Startups.StartupChecklistViewModel
+@{
+    ViewData["Title"] = $"{Model.StartupName} checklist";
+}
+
+<h1>Checklist: @Model.StartupName</h1>
+<p class="text-muted">Only this startup's founders can see this page.</p>
+
+@if (Model.Items.Count == 0)
+{
+    <p>There are no checklist items yet.</p>
+}
+else
+{
+    <p>@Model.CompletedCount of @Model.Items.Count done</p>
+
+    <ul class="list-unstyled">
+        @foreach (var item in Model.Items)
+        {
+            <li class="mb-2">
+                <form method="post" action="/MyStartups/@Model.StartupId/Checklist" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="startupChecklistId" value="@item.Id" />
+                    <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                    <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                        @(item.IsCompleted ? "Done" : "Mark done")
+                    </button>
+                </form>
+                <span>@item.Label</span>
+                @if (item.DateCompleted is not null)
+                {
+                    <span class="text-muted small">(@item.DateCompleted.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<a href="/MyStartups">Back to My Startups</a>

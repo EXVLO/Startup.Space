@@ -1,17 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using StartupLab.Controllers.Users;
 using StartupLab.Models.ViewModels.Startups;
+using StartupLab.Services.StartupChecklists.Interfaces;
 using StartupLab.Services.Startups;
 using StartupLab.Services.Startups.Interfaces;
 
 namespace StartupLab.Controllers.MyStartups;
 
 /// <summary>
-/// The signed-in user's startups: the list, creating and editing a startup, and archiving or reactivating it.
-/// Route: /MyStartups. Photos, videos and documents wait for file storage (Q-DATA-2).
+/// The signed-in user's startups: the list, creating and editing a startup, archiving or reactivating it,
+/// and its checklist. Route: /MyStartups. Photos, videos and documents wait for file storage (Q-DATA-2).
 /// </summary>
 [Route("MyStartups")]
-public class MyStartupsController(IStartupService startupService) : Controller
+public class MyStartupsController(IStartupService startupService, IStartupChecklistService checklistService) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string? search, int? categoryId, CancellationToken cancellationToken)
@@ -126,6 +127,36 @@ public class MyStartupsController(IStartupService startupService) : Controller
 
         var result = await startupService.ActivateAsync(userId, startupId, cancellationToken);
         return ToResponse(result, "/MyStartups");
+    }
+
+    [HttpGet("{startupId:int}/Checklist")]
+    public async Task<IActionResult> Checklist(int startupId, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        var model = await checklistService.GetChecklistAsync(userId, startupId, cancellationToken);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        return View(model);
+    }
+
+    [HttpPost("{startupId:int}/Checklist")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetChecklistProgress(int startupId, int startupChecklistId, bool isCompleted, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        var result = await checklistService.SetProgressAsync(userId, startupId, startupChecklistId, isCompleted, cancellationToken);
+        return ToResponse(result, $"/MyStartups/{startupId}/Checklist");
     }
 
     /// <summary>
