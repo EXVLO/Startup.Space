@@ -36,6 +36,8 @@ using StartupLab.Repositories.Users;
 using StartupLab.Repositories.Users.Interfaces;
 using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
+using StartupLab.Services.Archive;
+using StartupLab.Services.Archive.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
 using StartupLab.Services.Founders;
@@ -97,6 +99,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStartupService, StartupService>();
 
         services.AddScoped<IFounderService, FounderService>();
+        services.AddScoped<IArchiveService, ArchiveService>();
 
         services.AddScoped<INewsReadRepository, NewsReadRepository>();
         services.AddScoped<INewsWriteRepository, NewsWriteRepository>();

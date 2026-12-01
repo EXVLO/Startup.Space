@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.10, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.11, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -704,6 +704,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.8 | 2026-11-05 | Added `User.is_investor` and the investor role. Renamed `User_Checklist` to `Toolkit_Checklist_Progress`. Added `Startup Checklist` and `Startup_Checklist_Progress`. Toolkit Document `address_key` became `url` (links, not files). Removed Toolkit Glossary `address_key`. Added routes `/Toolkit/Checklist`, `/Toolkit/Documents`, `/Toolkit/Glossary`. The common layout uses a sidebar instead of the header. Updated inconsistencies and open questions. | Aleksandre Nadirashvili |
 | 0.9 | 2026-11-08 | Added Section 7.4: any founder or an admin can edit and delete a startup. Users and startups can be soft or hard deleted (which one the website uses is Q-DATA-9). Other tables with `is_active` are only soft deleted, the rest only hard deleted. A startup left with no active founders becomes inactive. Highlighted startups are skipped for now; a `Highlighted Startup` table is planned (Section 6.9). Answered Q-SU-4 and Q-DATA-5; partly answered Q-ROLE-4, Q-SU-9 and Q-AR-1; added Q-DATA-9. | Aleksandre Nadirashvili |
 | 0.10 | 2026-12-01 | Answered Q-PR-2: startups are created and edited on My Startups (`/MyStartups/New`, `/MyStartups/{id}/Edit`). | Nikoloz Khidasheli |
+| 0.11 | 2026-12-01 | Answered Q-AR-1 for founders (inactive users are archived, shown by name only) and Q-AR-2 (`/Archive` has Startups and Founders tabs). | Nikoloz Khidasheli |
 
 ---
 
@@ -783,8 +784,8 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-FD-8:** Are `User Experience` entries shown on the Founder Details page for every user, or only for mentors? In what order (there is no `display_order`)?
 
 ### 11.7 Archive
-- **Q-AR-1:** What puts a startup/founder in the Archive: `is_active = false`? Graduated? Manual action by an admin? **Partly answered (v0.9):** a startup goes to the Archive when it has `is_active = false`. That happens when a founder or an admin soft deletes it, or automatically when it has no active founders left (Section 7.4). Founders are still open.
-- **Q-AR-2:** What does the Archive page look like? The sheet is empty. Is it the same as the lists, with tabs for Startups and Founders?
+- **Q-AR-1:** What puts a startup/founder in the Archive: `is_active = false`? Graduated? Manual action by an admin? **Partly answered (v0.9):** a startup goes to the Archive when it has `is_active = false`. That happens when a founder or an admin soft deletes it, or automatically when it has no active founders left (Section 7.4). **Answered for founders (2026-12-01):** an inactive user (`is_active = false`) is in the Archive, shown by name only with no link to their profile.
+- ~~**Q-AR-2:** What does the Archive page look like? The sheet is empty. Is it the same as the lists, with tabs for Startups and Founders?~~ **Answered (2026-12-01):** yes, `/Archive` has a Startups tab and a Founders tab (`?tab=founders`), each with a search.
 - **Q-AR-3:** Are archived startups/founders still visible on their detail pages?
 
 ### 11.8 News / Update feed
