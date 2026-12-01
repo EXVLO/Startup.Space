@@ -1,5 +1,6 @@
 using StartupLab.Models.Entities;
 using StartupLab.Models.ViewModels.Categories;
+using StartupLab.Models.ViewModels.MyStartups;
 using StartupLab.Models.ViewModels.Startups;
 using StartupLab.Repositories.Categories.Interfaces;
 using StartupLab.Repositories.StartupDocuments.Interfaces;
@@ -21,6 +22,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
     private const int PageSize = 12;
     private const int MaxCategories = 200;
     private const int MaxSearchLength = 100;
+    private const int MaxOwnStartups = 100;
 
     public async Task<StartupListViewModel> GetStartupsPageAsync(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
     {
@@ -109,6 +111,70 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             Links = startup.Links
                 .Select(l => new StartupLinkViewModel { Id = l.Id, Url = l.Link, Title = l.Title, Description = l.Description, DisplayOrder = l.DisplayOrder })
                 .ToList()
+        };
+    }
+
+    public async Task<MyStartupsViewModel> GetMyStartupsAsync(int userId, string? search, int? categoryId, CancellationToken cancellationToken)
+    {
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        if (search?.Length > MaxSearchLength)
+        {
+            search = search[..MaxSearchLength];
+        }
+
+        var categories = await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken);
+        if (categoryId is not null && !categories.Any(c => c.Id == categoryId))
+        {
+            categoryId = null;
+        }
+
+        // One user has few startups, so the search and filter run on the loaded list.
+        var startups = await startupReadRepository.GetByFounderAsync(userId, MaxOwnStartups, cancellationToken);
+        var cards = startups
+            .Where(st => search is null || st.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Select(ToCard)
+            .Where(c => categoryId is null || c.Categories.Any(cat => cat.Id == categoryId))
+            .ToList();
+
+        return new MyStartupsViewModel
+        {
+            Items = cards,
+            Categories = categories.Select(ToCategory).ToList(),
+            Search = search,
+            SelectedCategoryId = categoryId
+        };
+    }
+
+    public async Task<StartupFormViewModel?> GetFormAsync(int userId, int? startupId, CancellationToken cancellationToken)
+    {
+        var categories = (await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken))
+            .Select(ToCategory)
+            .ToList();
+
+        if (startupId is not int id)
+        {
+            return new StartupFormViewModel { Categories = categories };
+        }
+
+        if (await CheckAsync(userId, id, cancellationToken) != StartupChange.Saved)
+        {
+            return null;
+        }
+
+        var startup = await startupReadRepository.GetDetailsAsync(id, cancellationToken);
+        if (startup is null)
+        {
+            return null;
+        }
+
+        return new StartupFormViewModel
+        {
+            StartupId = startup.Id,
+            Name = startup.Name,
+            Description = startup.Description,
+            CategoryIds = startup.StartupCategories.Select(sc => sc.CategoryId).ToList(),
+            IsActive = startup.IsActive,
+            Categories = categories
         };
     }
 

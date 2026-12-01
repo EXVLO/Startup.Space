@@ -1,3 +1,4 @@
+using StartupLab.Models.ViewModels.MyStartups;
 using StartupLab.Models.ViewModels.Startups;
 
 namespace StartupLab.Services.Startups.Interfaces;
@@ -21,6 +22,18 @@ public interface IStartupService
     /// signed-in user, used only to fill <see cref="StartupDetailsViewModel.CanEdit"/>.
     /// </summary>
     Task<StartupDetailsViewModel?> GetDetailsAsync(int startupId, int? userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the user's own startups, active and inactive, sorted by name, for My Startups.
+    /// <paramref name="search"/> matches part of the name. A missing or inactive category is not applied.
+    /// </summary>
+    Task<MyStartupsViewModel> GetMyStartupsAsync(int userId, string? search, int? categoryId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the create form (when <paramref name="startupId"/> is null) or the edit form for a startup, with the
+    /// categories to choose from. Returns null if the startup doesn't exist or the user may not change it.
+    /// </summary>
+    Task<StartupFormViewModel?> GetFormAsync(int userId, int? startupId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Checks whether the user may change the startup: they are active and either one of its active founders or an admin.

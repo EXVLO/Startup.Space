@@ -1,0 +1,74 @@
+@model StartupLab.Models.ViewModels.MyStartups.MyStartupsViewModel
+@{
+    ViewData["Title"] = "My Startups";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>My Startups</h1>
+    <a href="/MyStartups/New" class="btn btn-primary">New startup</a>
+</div>
+
+<form method="get" action="/MyStartups" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search your startups" maxlength="100" />
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" name="categoryId">
+            <option value="">All categories</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(Model.SelectedCategoryId == category.Id)">@category.Title</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p>No startups found.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var startup in Model.Items)
+        {
+            <article class="col-md-4 mb-3">
+                <div class="border rounded p-3 h-100">
+                    <h2 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h2>
+                    @if (!startup.IsActive)
+                    {
+                        <span class="badge text-bg-warning">Archived</span>
+                    }
+                    @if (startup.Description is not null)
+                    {
+                        <p>@startup.Description</p>
+                    }
+                    @foreach (var category in startup.Categories)
+                    {
+                        <span class="badge text-bg-secondary">@category.Title</span>
+                    }
+                    <div class="d-flex gap-2 mt-2">
+                        <a href="/MyStartups/@startup.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        @if (startup.IsActive)
+                        {
+                            <form method="post" action="/MyStartups/@startup.Id/Archive">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Archive</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post" action="/MyStartups/@startup.Id/Reactivate">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
