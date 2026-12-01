@@ -19,13 +19,14 @@ public interface IUserReadRepository
 
     /// <summary>
     /// Gets one page of active or inactive users with their photo, sorted by name and surname.
+    /// <paramref name="search"/> matches part of the name, the surname or both, ignoring case. A null search is not applied.
     /// </summary>
-    Task<IReadOnlyList<User>> GetUsersAsync(bool isActive, int skip, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<User>> GetUsersAsync(bool isActive, string? search, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Counts active or inactive users. Used together with <see cref="GetUsersAsync"/> for paging.
+    /// Counts the users that <see cref="GetUsersAsync"/> would return with the same filters. Used for paging.
     /// </summary>
-    Task<int> CountUsersAsync(bool isActive, CancellationToken cancellationToken);
+    Task<int> CountUsersAsync(bool isActive, string? search, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets up to <paramref name="max"/> active mentors with their photo, sorted by name and surname.

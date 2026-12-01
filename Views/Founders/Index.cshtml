@@ -1,0 +1,56 @@
+@model StartupLab.Models.ViewModels.Founders.FounderListViewModel
+@{
+    ViewData["Title"] = "Founders";
+}
+
+<h1>Founders</h1>
+
+<form method="get" action="/Founders" class="row g-2 mb-3">
+    <div class="col-md-10">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name" maxlength="100" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p>No founders found.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var founder in Model.Items)
+        {
+            <article class="col-md-4 mb-3">
+                <div class="border rounded p-3 h-100">
+                    <h2 class="h5"><a href="/Founders/@founder.UserId">@founder.Name @founder.Surname</a></h2>
+                    @if (founder.IsMentor)
+                    {
+                        <span class="badge text-bg-info">Mentor</span>
+                    }
+                    @if (founder.Description is not null)
+                    {
+                        <p>@founder.Description</p>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a href="/Founders?search=@Uri.EscapeDataString(Model.Search ?? "")&page=@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="/Founders?search=@Uri.EscapeDataString(Model.Search ?? "")&page=@(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
+        }
+    </nav>
+}

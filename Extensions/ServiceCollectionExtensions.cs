@@ -38,6 +38,8 @@ using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.Founders;
+using StartupLab.Services.Founders.Interfaces;
 using StartupLab.Services.NewsItems;
 using StartupLab.Services.NewsItems.Interfaces;
 using StartupLab.Services.Startups;
@@ -90,6 +92,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStartupLinkWriteRepository, StartupLinkWriteRepository>();
 
         services.AddScoped<IStartupService, StartupService>();
+
+        services.AddScoped<IFounderService, FounderService>();
 
         services.AddScoped<INewsReadRepository, NewsReadRepository>();
         services.AddScoped<INewsWriteRepository, NewsWriteRepository>();
