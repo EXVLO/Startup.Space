@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.20. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.21. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -69,7 +69,7 @@ Startup.Lab/
 │   │   ├── StartupCategory.cs       # join table
 │   │   ├── Tag.cs
 │   │   ├── NewsTag.cs               # join table
-│   │   ├── UserStartup.cs           # join table
+│   │   ├── UserStartup.cs           # join table; Role is the person's role in that startup
 │   │   ├── News.cs
 │   │   ├── NewsPhoto.cs
 │   │   ├── NewsVideo.cs
@@ -170,7 +170,7 @@ Startup.Lab/
 │   │   │   └── IUserContactWriteRepository.cs
 │   │   ├── UserContactReadRepository.cs
 │   │   └── UserContactWriteRepository.cs
-│   ├── Startups/                    # Startup, UserStartup (founders), StartupCategory; list search and filters, IsFounderAsync for permission checks, soft and hard delete
+│   ├── Startups/                    # Startup, UserStartup (founders and their role), StartupCategory; list search and filters, IsFounderAsync for permission checks, soft and hard delete
 │   │   ├── Interfaces/
 │   │   │   ├── IStartupReadRepository.cs
 │   │   │   └── IStartupWriteRepository.cs
@@ -299,7 +299,7 @@ Startup.Lab/
 |---|---|---|
 | `AccountService` | Register, login, and logout. Lives in `Services/Account/`. Uses ASP.NET Core Identity (`UserManager`, `SignInManager`) because the password is not a column on `User`. Email must be unique. An inactive user cannot sign in. Forgot password is still open (Q-AUTH-7). Email confirmation is not required (Q-AUTH-6) | Identity, not a repository |
 | `UserService` | Profile data, photos, contacts, experience, and deactivating or deleting the account. Lives in `Services/Users/`. `Controllers/Users/ProfileController` (`/Profile`) and `SettingsController` (`/Settings`) are the callers. The signed-in user comes from `CurrentUser`, which reads the id set by `AccountService`. Password and email changes stay open (Q-PR-3) | `IUserReadRepository`, `IUserWriteRepository`, `IUserPhotoWriteRepository`, `IUserContactWriteRepository` |
-| `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4) | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoReadRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkReadRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository` |
+| `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders (including each person's role in the startup) and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4) | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoReadRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkReadRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository` |
 | `FounderService` | Founder list and details (every user is a founder) | `IUserReadRepository`, `IStartupReadRepository` |
 | `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoReadRepository`, `INewsPhotoWriteRepository`, `INewsVideoReadRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page | `IUserReadRepository` |
@@ -347,3 +347,4 @@ Startup.Lab/
 | 0.18 | 2026-11-21 | Controllers and services use one folder per area, the same way repositories do. Built groups are `Controllers/Home/`, `Controllers/Account/`, `Controllers/Users/`, and `Services/Users/` with its own `Interfaces/` folder. A group folder is plural when the singular name would hide an entity. | Aleksandre Nadirashvili |
 | 0.19 | 2026-11-21 | Added `Services/Account/` and connected `/Register`, `/Login`, and `/Logout`. Identity stores the password and sets the sign-in cookie that `CurrentUser` reads. A new account is signed in and sent to `/Profile`. | Aleksandre Nadirashvili |
 | 0.20 | 2026-11-21 | Linked the local testing guide, which covers the PostgreSQL container, migrations, and trying the pages. | Aleksandre Nadirashvili |
+| 0.21 | 2026-11-25 | `UserStartup` stores each person's role in that startup (`Role`). Creating a startup, adding a founder, and changing that role go through `IStartupWriteRepository`. | Aleksandre Nadirashvili |

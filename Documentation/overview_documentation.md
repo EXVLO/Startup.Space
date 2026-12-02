@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.9, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.10, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -547,8 +547,9 @@ In both progress tables the primary key is the two foreign keys together. A miss
 **User_Startup** (many-to-many: User and Startup)
 | # | Column | Notes |
 |---|---|---|
-| 1 | user_id | FK to User |
-| 2 | startup_id | FK to Startup |
+| 1 | user_id | FK to User. Part of the primary key. |
+| 2 | startup_id | FK to Startup. Part of the primary key. |
+| 3 | role | nullable. **Added v0.10.** The person's role in this startup, for example founder, CEO, or CTO. This is not an account role (Section 7.1). |
 
 ### 6.8 Relationships (directly from the FKs)
 
@@ -703,6 +704,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.7 | 2026-10-24 | Project renamed from MentorBooking to Startup.Lab (Q-GEN-1). | Aleksandre Nadirashvili |
 | 0.8 | 2026-11-05 | Added `User.is_investor` and the investor role. Renamed `User_Checklist` to `Toolkit_Checklist_Progress`. Added `Startup Checklist` and `Startup_Checklist_Progress`. Toolkit Document `address_key` became `url` (links, not files). Removed Toolkit Glossary `address_key`. Added routes `/Toolkit/Checklist`, `/Toolkit/Documents`, `/Toolkit/Glossary`. The common layout uses a sidebar instead of the header. Updated inconsistencies and open questions. | Aleksandre Nadirashvili |
 | 0.9 | 2026-11-08 | Added Section 7.4: any founder or an admin can edit and delete a startup. Users and startups can be soft or hard deleted (which one the website uses is Q-DATA-9). Other tables with `is_active` are only soft deleted, the rest only hard deleted. A startup left with no active founders becomes inactive. Highlighted startups are skipped for now; a `Highlighted Startup` table is planned (Section 6.9). Answered Q-SU-4 and Q-DATA-5; partly answered Q-ROLE-4, Q-SU-9 and Q-AR-1; added Q-DATA-9. | Aleksandre Nadirashvili |
+| 0.10 | 2026-11-25 | Added nullable `role` on `User_Startup`: the person's role in that startup (for example founder, CEO, or CTO). It is separate from the account roles in Section 7.1. | Aleksandre Nadirashvili |
 
 ---
 

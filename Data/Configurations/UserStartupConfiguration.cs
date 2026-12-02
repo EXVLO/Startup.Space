@@ -14,6 +14,7 @@ public class UserStartupConfiguration : IEntityTypeConfiguration<UserStartup>
 
         builder.Property(us => us.UserId).HasColumnName("user_id");
         builder.Property(us => us.StartupId).HasColumnName("startup_id");
+        builder.Property(us => us.Role).HasColumnName("role");
 
         builder.HasOne(us => us.User)
             .WithMany(u => u.UserStartups)

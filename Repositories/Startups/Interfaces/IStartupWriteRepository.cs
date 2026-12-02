@@ -9,8 +9,9 @@ public interface IStartupWriteRepository
 {
     /// <summary>
     /// Adds a startup with the user as its first founder and returns it with its new id.
+    /// <paramref name="role"/> is that founder's role in the startup, for example founder or CEO, or null.
     /// </summary>
-    Task<Startup> CreateAsync(int userId, string name, string? description, CancellationToken cancellationToken);
+    Task<Startup> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken);
 
     /// <summary>
     /// Changes the startup's name and description. Returns false if the startup doesn't exist.
@@ -35,10 +36,16 @@ public interface IStartupWriteRepository
     Task<IReadOnlyList<string>?> DeleteAsync(int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds the user as a founder of the startup. Does nothing if they already are one.
+    /// Adds the user as a founder of the startup and stores their role. Does nothing if they already are one.
     /// Returns false if the startup doesn't exist, or the user doesn't exist or is inactive.
     /// </summary>
-    Task<bool> AddFounderAsync(int startupId, int userId, CancellationToken cancellationToken);
+    Task<bool> AddFounderAsync(int startupId, int userId, string? role, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the user's role in the startup. Null clears it.
+    /// Returns false if they are not a founder of the startup.
+    /// </summary>
+    Task<bool> SetFounderRoleAsync(int startupId, int userId, string? role, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the user from the startup's founders. If no active founders are left, the startup becomes inactive.

@@ -1014,6 +1014,10 @@ namespace StartupLab.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("startup_id");
 
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
                     b.HasKey("UserId", "StartupId")
                         .HasName("pk_user_startup");
 
