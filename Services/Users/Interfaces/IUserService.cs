@@ -15,9 +15,10 @@ public interface IUserService
     Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the user's name, surname and description. Returns false if the user doesn't exist, or the name or surname is blank.
+    /// Changes the user's name, surname and description. A blank surname is stored as null.
+    /// Returns false if the user doesn't exist or the name is blank.
     /// </summary>
-    Task<bool> UpdateProfileAsync(int userId, string name, string surname, string? description, CancellationToken cancellationToken);
+    Task<bool> UpdateProfileAsync(int userId, string name, string? surname, string? description, CancellationToken cancellationToken);
 
     /// <summary>
     /// Sets the user's photo. Saved is false if the user doesn't exist or the address key is blank.
@@ -60,6 +61,11 @@ public interface IUserService
     /// Deletes an experience entry. Returns false if it doesn't exist or belongs to another user.
     /// </summary>
     Task<bool> DeleteExperienceAsync(int userId, int experienceId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes an inactive user active again. Their startups stay as they are. Returns false if the user doesn't exist.
+    /// </summary>
+    Task<bool> ActivateAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Makes the user inactive (soft delete). Startups left with no active founders become inactive too.

@@ -5,7 +5,7 @@ using StartupLab.Services.Account.Interfaces;
 namespace StartupLab.Controllers.Account;
 
 /// <summary>
-/// Register, login, and logout. Routes: /Register, /Login, /Logout.
+/// Register, login, logout, and activating an inactive account from the login page. Routes: /Register, /Login, /Login/Activate, /Logout.
 /// </summary>
 public class AccountController(IAccountService accountService) : Controller
 {
@@ -27,9 +27,28 @@ public class AccountController(IAccountService accountService) : Controller
         var result = await accountService.LoginAsync(model.Email ?? string.Empty, model.Password ?? string.Empty, cancellationToken);
         if (!result.Succeeded)
         {
-            model.Password = string.Empty;
+            model.CanActivate = result.CanActivate;
+            model.Password = result.CanActivate ? model.Password ?? string.Empty : string.Empty;
             model.Errors = result.Errors;
             return View(model);
+        }
+
+        return Redirect("/Profile");
+    }
+
+    [HttpPost("/Login/Activate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Activate(LoginViewModel model, CancellationToken cancellationToken)
+    {
+        var result = await accountService.ActivateAsync(
+            model.Email ?? string.Empty,
+            model.Password ?? string.Empty,
+            cancellationToken);
+        if (!result.Succeeded)
+        {
+            model.Password = string.Empty;
+            model.Errors = result.Errors;
+            return View("Login", model);
         }
 
         return Redirect("/Profile");

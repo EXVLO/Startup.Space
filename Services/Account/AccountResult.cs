@@ -3,7 +3,7 @@ namespace StartupLab.Services.Account;
 /// <summary>
 /// Whether register or login worked, and the messages to show when it did not.
 /// </summary>
-public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors)
+public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors, bool CanActivate = false)
 {
     /// <summary>
     /// A successful register or login.

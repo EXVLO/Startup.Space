@@ -23,4 +23,14 @@
     <button type="submit" class="btn btn-primary">Login</button>
 </form>
 
+@if (Model.CanActivate)
+{
+    <form method="post" action="/Login/Activate" class="mb-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="email" value="@Model.Email" />
+        <input type="hidden" name="password" value="@Model.Password" />
+        <button type="submit" class="btn btn-outline-secondary">Activate account</button>
+    </form>
+}
+
 <p><a href="/Register">Create an account</a></p>

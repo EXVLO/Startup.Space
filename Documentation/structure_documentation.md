@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.21. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.22. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -348,3 +348,4 @@ Startup.Lab/
 | 0.19 | 2026-11-21 | Added `Services/Account/` and connected `/Register`, `/Login`, and `/Logout`. Identity stores the password and sets the sign-in cookie that `CurrentUser` reads. A new account is signed in and sent to `/Profile`. | Aleksandre Nadirashvili |
 | 0.20 | 2026-11-21 | Linked the local testing guide, which covers the PostgreSQL container, migrations, and trying the pages. | Aleksandre Nadirashvili |
 | 0.21 | 2026-11-25 | `UserStartup` stores each person's role in that startup (`Role`). Creating a startup, adding a founder, and changing that role go through `IStartupWriteRepository`. | Aleksandre Nadirashvili |
+| 0.22 | 2026-12-02 | `User.Surname` is optional. Settings can activate a deactivated account, and Login offers the same after logout when the password is correct. The home page hides Login and Register while someone is signed in. | Aleksandre Nadirashvili |

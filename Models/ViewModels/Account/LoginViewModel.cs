@@ -10,4 +10,9 @@ public class LoginViewModel
     public string Password { get; set; } = string.Empty;
 
     public IReadOnlyList<string> Errors { get; set; } = [];
+
+    /// <summary>
+    /// True when the password matched an inactive account, so the page can offer to activate it.
+    /// </summary>
+    public bool CanActivate { get; set; }
 }

@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.1.
+> **Status:** Draft v0.2.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -61,18 +61,18 @@ Open `http://localhost:5226`. `dotnet run` uses the Development settings, includ
 
 | Page | Address | What to check |
 |---|---|---|
-| Home | `/` | Login, Register, Profile, and Settings buttons |
-| Register | `/Register` | Name, surname, email, password, and repeat password. A new account is signed in and sent to Profile |
-| Login | `/Login` | Email and password. A match is sent to Profile |
-| Profile | `/Profile` | Name, photo address key, contacts, and experience. Signed-out visitors go to Login |
-| Settings | `/Settings` | Deactivate or delete the signed-in account. Delete signs you out and returns to Home. A leftover sign-in cookie for a deleted account is cleared and sent to Login |
+| Home | `/` | Login and Register while signed out. Profile and Settings. Login and Register are hidden while signed in |
+| Register | `/Register` | Name, optional surname, email, password, and repeat password. A new account is signed in and sent to Profile |
+| Login | `/Login` | Email and password. A match is sent to Profile. A correct password for an inactive account stays on the page and offers Activate account |
+| Profile | `/Profile` | Name, optional surname, photo address key, contacts, and experience. Signed-out visitors go to Login |
+| Settings | `/Settings` | Deactivate, activate, or delete the signed-in account. Activate is shown only while the account is inactive. Delete signs you out and returns to Home. A leftover sign-in cookie for a deleted account is cleared and sent to Login |
 | Logout | button in the top bar | Shown only while signed in. Returns to Home |
 
 The password must be at least 6 characters and include an uppercase letter, a lowercase letter, a number, and a symbol. Example: `Test123!`.
 
-A repeated password that does not match stays on the Register page with the message "The passwords do not match." The name, surname, and email stay filled in.
+A repeated password that does not match stays on the Register page with the message "The passwords do not match." The name, surname, and email stay filled in. Surname can be left empty.
 
-An inactive account cannot sign in. Deactivate on Settings, log out, and try Login with the same email.
+An inactive account cannot sign in. Deactivate on Settings, then Activate on the same page to turn it back on. After logout, Login with the same email and password shows "This account is deactivated." and an Activate account button. Activating the user does not turn their startups back on.
 
 ---
 
@@ -81,3 +81,4 @@ An inactive account cannot sign in. Deactivate on Settings, log out, and try Log
 | Version | Date | Change | Author |
 |---|---|---|---|
 | 0.1 | 2026-11-21 | How to start the local PostgreSQL container, apply migrations, run the site, and try register, login, profile, and settings. | Aleksandre Nadirashvili |
+| 0.2 | 2026-12-02 | Surname is optional. Signed-in visitors do not see Login and Register on the home page. A deactivated account can be activated from Settings, or from Login after logout. | Aleksandre Nadirashvili |
