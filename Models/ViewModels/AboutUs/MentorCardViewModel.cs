@@ -9,7 +9,7 @@ public class MentorCardViewModel
 
     public string Name { get; init; } = string.Empty;
 
-    public string Surname { get; init; } = string.Empty;
+    public string? Surname { get; init; }
 
     public string? Description { get; init; }
 

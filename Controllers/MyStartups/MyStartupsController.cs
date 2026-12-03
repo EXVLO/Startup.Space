@@ -52,7 +52,7 @@ public class MyStartupsController(IStartupService startupService, IStartupCheckl
             return await ShowFormAgainAsync(userId, model, cancellationToken);
         }
 
-        var startupId = await startupService.CreateAsync(userId, model.Name!, model.Description, cancellationToken);
+        var startupId = await startupService.CreateAsync(userId, model.Name!, model.Description, null, cancellationToken);
         if (startupId is not int id)
         {
             return StatusCode(StatusCodes.Status403Forbidden);

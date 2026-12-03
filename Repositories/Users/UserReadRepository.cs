@@ -72,8 +72,8 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             var pattern = $"%{EscapeLikePattern(search.Trim())}%";
             query = query.Where(u =>
                 EF.Functions.ILike(u.Name, pattern, LikeEscapeCharacter)
-                || EF.Functions.ILike(u.Surname, pattern, LikeEscapeCharacter)
-                || EF.Functions.ILike(u.Name + " " + u.Surname, pattern, LikeEscapeCharacter));
+                || (u.Surname != null && EF.Functions.ILike(u.Surname, pattern, LikeEscapeCharacter))
+                || (u.Surname != null && EF.Functions.ILike(u.Name + " " + u.Surname, pattern, LikeEscapeCharacter)));
         }
 
         return query;

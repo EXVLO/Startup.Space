@@ -6,7 +6,7 @@ using StartupLab.Services.Users.Interfaces;
 namespace StartupLab.Controllers.Users;
 
 /// <summary>
-/// The signed-in user's account settings. Route: /Settings.
+/// The signed-in user's account settings. Route: /Settings. Deactivate can be undone with Activate.
 /// Password and email changes are still open (Q-PR-3) and stay with account login.
 /// </summary>
 [Route("Settings")]
@@ -30,7 +30,7 @@ public class SettingsController(IUserService userService, IAccountService accoun
         return View(new SettingsViewModel
         {
             Name = user.Name,
-            Surname = user.Surname,
+            Surname = user.Surname ?? string.Empty,
             Email = user.Email,
             IsActive = user.IsActive
         });
@@ -46,6 +46,23 @@ public class SettingsController(IUserService userService, IAccountService accoun
         }
 
         if (!await userService.DeactivateAsync(userId, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("Activate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Activate(CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        if (!await userService.ActivateAsync(userId, cancellationToken))
         {
             return NotFound();
         }

@@ -10,7 +10,7 @@ namespace StartupLab.Repositories.Startups;
 /// </summary>
 public class StartupWriteRepository(ApplicationDbContext context) : IStartupWriteRepository
 {
-    public async Task<Startup> CreateAsync(int userId, string name, string? description, CancellationToken cancellationToken)
+    public async Task<Startup> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken)
     {
         var startup = new Startup
         {
@@ -18,7 +18,7 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
             Description = description,
             DateCreated = DateTime.UtcNow
         };
-        startup.UserStartups.Add(new UserStartup { UserId = userId });
+        startup.UserStartups.Add(new UserStartup { UserId = userId, Role = role });
 
         context.Startups.Add(startup);
         await context.SaveChangesAsync(cancellationToken);
@@ -60,7 +60,7 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
         return deleted ? addressKeys : null;
     }
 
-    public async Task<bool> AddFounderAsync(int startupId, int userId, CancellationToken cancellationToken)
+    public async Task<bool> AddFounderAsync(int startupId, int userId, string? role, CancellationToken cancellationToken)
     {
         if (!await context.Startups.AnyAsync(st => st.Id == startupId, cancellationToken)
             || !await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, cancellationToken))
@@ -73,10 +73,15 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
             return true;
         }
 
-        context.UserStartups.Add(new UserStartup { StartupId = startupId, UserId = userId });
+        context.UserStartups.Add(new UserStartup { StartupId = startupId, UserId = userId, Role = role });
         await context.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> SetFounderRoleAsync(int startupId, int userId, string? role, CancellationToken cancellationToken) =>
+        await context.UserStartups
+            .Where(us => us.StartupId == startupId && us.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(us => us.Role, role), cancellationToken) > 0;
 
     public async Task<bool> RemoveFounderAsync(int startupId, int userId, CancellationToken cancellationToken)
     {

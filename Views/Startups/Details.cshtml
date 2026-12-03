@@ -26,7 +26,13 @@
         <ul>
             @foreach (var founder in Model.Founders)
             {
-                <li>@founder.Name @founder.Surname</li>
+                <li>
+                    @founder.Name @founder.Surname
+                    @if (founder.Role is not null)
+                    {
+                        <span class="text-muted">(@founder.Role)</span>
+                    }
+                </li>
             }
         </ul>
     }

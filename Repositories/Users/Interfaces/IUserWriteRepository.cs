@@ -10,7 +10,7 @@ public interface IUserWriteRepository
     /// <summary>
     /// Updates the user's name, surname and description. Returns false if the user doesn't exist.
     /// </summary>
-    Task<bool> UpdateProfileAsync(int userId, string name, string surname, string? description, CancellationToken cancellationToken);
+    Task<bool> UpdateProfileAsync(int userId, string name, string? surname, string? description, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gives or removes the mentor role. Returns false if the user doesn't exist.

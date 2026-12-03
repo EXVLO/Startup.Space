@@ -1,6 +1,6 @@
 @model StartupLab.Models.ViewModels.Founders.FounderDetailsViewModel
 @{
-    ViewData["Title"] = $"{Model.Name} {Model.Surname}";
+    ViewData["Title"] = $"{Model.Name} {Model.Surname}".Trim();
 }
 
 <h1>@Model.Name @Model.Surname</h1>

@@ -13,7 +13,7 @@ public interface IStartupReadRepository
     Task<Startup?> GetByIdAsync(int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets a startup with its active founders, categories, photos, videos, documents and links, or null if not found.
+    /// Gets a startup with its active founders (including each founder's role), categories, photos, videos, documents and links, or null if not found.
     /// </summary>
     Task<Startup?> GetDetailsAsync(int startupId, CancellationToken cancellationToken);
 

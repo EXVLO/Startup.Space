@@ -44,7 +44,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             var founder = await userReadRepository.GetByIdAsync(id, cancellationToken);
             if (founder is { IsActive: true })
             {
-                founderName = $"{founder.Name} {founder.Surname}";
+                founderName = $"{founder.Name} {founder.Surname}".Trim();
             }
             else
             {
@@ -95,6 +95,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
                     UserId = us.UserId,
                     Name = us.User.Name,
                     Surname = us.User.Surname,
+                    Role = us.Role,
                     PhotoAddressKey = us.User.Photo?.AddressKey
                 })
                 .ToList(),
@@ -181,7 +182,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
     public async Task<bool> CanEditAsync(int startupId, int userId, CancellationToken cancellationToken) =>
         await CheckAsync(userId, startupId, cancellationToken) == StartupChange.Saved;
 
-    public async Task<int?> CreateAsync(int userId, string name, string? description, CancellationToken cancellationToken)
+    public async Task<int?> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -191,7 +192,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             return null;
         }
 
-        var startup = await startupWriteRepository.CreateAsync(userId, name.Trim(), Clean(description), cancellationToken);
+        var startup = await startupWriteRepository.CreateAsync(userId, name.Trim(), Clean(description), Clean(role), cancellationToken);
         return startup.Id;
     }
 
@@ -226,8 +227,8 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         return await startupWriteRepository.DeleteAsync(startupId, cancellationToken) is null ? StartupChange.NotFound : StartupChange.Saved;
     }
 
-    public async Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => startupWriteRepository.AddFounderAsync(startupId, founderUserId, cancellationToken), cancellationToken);
+    public async Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, string? role, CancellationToken cancellationToken) =>
+        await ChangeAsync(userId, startupId, () => startupWriteRepository.AddFounderAsync(startupId, founderUserId, Clean(role), cancellationToken), cancellationToken);
 
     public async Task<StartupChange> RemoveFounderAsync(int userId, int startupId, int founderUserId, CancellationToken cancellationToken) =>
         await ChangeAsync(userId, startupId, () => startupWriteRepository.RemoveFounderAsync(startupId, founderUserId, cancellationToken), cancellationToken);

@@ -43,8 +43,9 @@ public interface IStartupService
 
     /// <summary>
     /// Adds a startup with the user as its first founder and returns its new id, or null if the user doesn't exist or is inactive.
+    /// <paramref name="role"/> is the user's role in the startup, for example CEO, or null.
     /// </summary>
-    Task<int?> CreateAsync(int userId, string name, string? description, CancellationToken cancellationToken);
+    Task<int?> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken);
 
     /// <summary>
     /// Changes the startup's name and description.
@@ -67,9 +68,10 @@ public interface IStartupService
     Task<StartupChange> DeleteAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds another user as a founder. Returns <see cref="StartupChange.NotFound"/> if that user doesn't exist or is inactive.
+    /// Adds another user as a founder with their role in the startup, or null for no role.
+    /// Returns <see cref="StartupChange.NotFound"/> if that user doesn't exist or is inactive.
     /// </summary>
-    Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, CancellationToken cancellationToken);
+    Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, string? role, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes a founder. If no active founders are left, the startup becomes inactive.

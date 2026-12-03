@@ -9,7 +9,12 @@ public class StartupFounderViewModel
 
     public string Name { get; init; } = string.Empty;
 
-    public string Surname { get; init; } = string.Empty;
+    public string? Surname { get; init; }
+
+    /// <summary>
+    /// This person's role in the startup, for example CEO, or null when it has not been set.
+    /// </summary>
+    public string? Role { get; init; }
 
     /// <summary>
     /// Key of the founder's photo file, or null if they have none.
