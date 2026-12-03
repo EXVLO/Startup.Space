@@ -29,7 +29,7 @@ public class ProfileController(IUserService userService, IAccountService account
         return View(new ProfileViewModel
         {
             Name = user.Name,
-            Surname = user.Surname,
+            Surname = user.Surname ?? string.Empty,
             Description = user.Description,
             Email = user.Email,
             PhotoAddressKey = user.Photo?.AddressKey,
@@ -44,16 +44,16 @@ public class ProfileController(IUserService userService, IAccountService account
 
     [HttpPost("Update")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(string name, string surname, string? description, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(string name, string? surname, string? description, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
             return Redirect("/Login");
         }
 
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname))
+        if (string.IsNullOrWhiteSpace(name))
         {
-            TempData["Error"] = "Name and surname are required.";
+            TempData["Error"] = "Name is required.";
             return RedirectToAction(nameof(Index));
         }
 

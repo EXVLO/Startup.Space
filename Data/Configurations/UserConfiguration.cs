@@ -13,7 +13,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Id).HasColumnName("user_id");
 
         builder.Property(u => u.Name).IsRequired().HasMaxLength(100);
-        builder.Property(u => u.Surname).IsRequired().HasMaxLength(100);
+        builder.Property(u => u.Surname).HasMaxLength(100);
         builder.Property(u => u.Email).IsRequired();
 
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_user_normalized_email");

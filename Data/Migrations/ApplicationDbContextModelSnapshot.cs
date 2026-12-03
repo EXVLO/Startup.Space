@@ -871,7 +871,6 @@ namespace StartupLab.Data.Migrations
                         .HasColumnName("security_stamp");
 
                     b.Property<string>("Surname")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("surname");
@@ -1013,6 +1012,10 @@ namespace StartupLab.Data.Migrations
                     b.Property<int>("StartupId")
                         .HasColumnType("integer")
                         .HasColumnName("startup_id");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
 
                     b.HasKey("UserId", "StartupId")
                         .HasName("pk_user_startup");

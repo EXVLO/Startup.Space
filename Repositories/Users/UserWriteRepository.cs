@@ -12,7 +12,7 @@ namespace StartupLab.Repositories.Users;
 public class UserWriteRepository(ApplicationDbContext context) : IUserWriteRepository
 {
     // ConcurrencyStamp is refreshed because Identity's UserManager uses it to detect conflicting updates.
-    public async Task<bool> UpdateProfileAsync(int userId, string name, string surname, string? description, CancellationToken cancellationToken) =>
+    public async Task<bool> UpdateProfileAsync(int userId, string name, string? surname, string? description, CancellationToken cancellationToken) =>
         await context.Users
             .Where(u => u.Id == userId)
             .ExecuteUpdateAsync(s => s

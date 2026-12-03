@@ -18,17 +18,16 @@ public class UserService(
     public async Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken) =>
         await userReadRepository.GetProfileAsync(userId, cancellationToken);
 
-    public async Task<bool> UpdateProfileAsync(int userId, string name, string surname, string? description, CancellationToken cancellationToken)
+    public async Task<bool> UpdateProfileAsync(int userId, string name, string? surname, string? description, CancellationToken cancellationToken)
     {
         name = name.Trim();
-        surname = surname.Trim();
-        if (name.Length == 0 || surname.Length == 0)
+        if (name.Length == 0)
         {
             return false;
         }
 
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        return await userWriteRepository.UpdateProfileAsync(userId, name, surname, normalizedDescription, cancellationToken);
+        return await userWriteRepository.UpdateProfileAsync(userId, name, Normalize(surname), normalizedDescription, cancellationToken);
     }
 
     public async Task<PhotoChange> SetPhotoAsync(int userId, string addressKey, CancellationToken cancellationToken)
@@ -85,6 +84,9 @@ public class UserService(
 
     public async Task<bool> DeleteExperienceAsync(int userId, int experienceId, CancellationToken cancellationToken) =>
         await userWriteRepository.DeleteExperienceAsync(userId, experienceId, cancellationToken);
+
+    public async Task<bool> ActivateAsync(int userId, CancellationToken cancellationToken) =>
+        await userWriteRepository.ActivateAsync(userId, cancellationToken);
 
     public async Task<bool> DeactivateAsync(int userId, CancellationToken cancellationToken) =>
         await userWriteRepository.DeactivateAsync(userId, cancellationToken);
