@@ -19,20 +19,24 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1 gap-2">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="btn btn-outline-primary" href="/Profile">Profile</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="btn btn-outline-primary" href="/Settings">Settings</a>
-                        </li>
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item"><a class="nav-link text-dark" href="/">Home</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" href="/Startups">Startups</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" href="/Founders">Founders</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" href="/News">News</a></li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" href="/Toolkit">Toolkit</a></li>
+                        }
+                        <li class="nav-item"><a class="nav-link text-dark" href="/AboutUs">About Us</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" href="/Archive">Archive</a></li>
                     </ul>
                     <div class="d-flex gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
+                            <a class="btn btn-outline-primary" href="/MyStartups">My Startups</a>
+                            <a class="btn btn-outline-primary" href="/Profile">Profile</a>
+                            <a class="btn btn-outline-primary" href="/Settings">Settings</a>
                             <form method="post" action="/Logout">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-secondary">Logout</button>

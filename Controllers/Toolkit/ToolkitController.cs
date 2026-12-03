@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using StartupLab.Controllers.Users;
 using StartupLab.Services.Toolkit.Interfaces;
 using StartupLab.Services.ToolkitChecklists.Interfaces;
@@ -8,9 +9,21 @@ namespace StartupLab.Controllers.Toolkit;
 /// <summary>
 /// Founders Toolkit pages: <c>/Toolkit</c>, <c>/Toolkit/Videos</c>, <c>/Toolkit/Documents</c>, <c>/Toolkit/Glossary</c>
 /// and <c>/Toolkit/Checklist</c>. Pathway is added by its own feature (Q-TK-1).
+/// Every page needs a signed-in user (team decision for Q-ROLE-6).
 /// </summary>
 public class ToolkitController(IToolkitService toolkitService, IToolkitChecklistService checklistService) : Controller
 {
+    /// <summary>
+    /// Sends visitors who aren't signed in to the login page before any Toolkit action runs.
+    /// </summary>
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (CurrentUser.Id(User) is null)
+        {
+            context.Result = Redirect("/Login");
+        }
+    }
+
     [HttpGet]
     public IActionResult Index()
     {

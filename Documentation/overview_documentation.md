@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.14, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.15, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -639,7 +639,7 @@ Kept for reference. Section 7.1 replaces the founder, mentor, and crew rows.
 | About Us | Public |
 | Archive | Public |
 | Privacy and Policy | Public |
-| Founders Toolkit | public/user required |
+| Founders Toolkit | public/user required. **Team decision (2026-12-03): login required** (Q-ROLE-6) |
 | Booking | user only (founders only, per note). Since v0.5: any logged-in user |
 | Mentor booking page | *(not in the sheet; v0.5)* Mentors only. WIP |
 | My Startups | private/user (added 2026-10-24) |
@@ -709,6 +709,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.12 | 2026-12-01 | Answered Q-PR-2: startups are created and edited on My Startups (`/MyStartups/New`, `/MyStartups/{id}/Edit`). | Nikoloz Khidasheli |
 | 0.13 | 2026-12-01 | Answered Q-AR-1 for founders (inactive users are archived, shown by name only) and Q-AR-2 (`/Archive` has Startups and Founders tabs). | Nikoloz Khidasheli |
 | 0.14 | 2026-12-01 | Answered Q-SU-16: the startup checklist is on `/MyStartups/{id}/Checklist`, private to the startup's founders and admins, and any co-founder can mark items. | Nikoloz Khidasheli |
+| 0.15 | 2026-12-03 | Answered Q-ROLE-6 (and the open part of Q-TK-4): every Toolkit page needs login. | Nikoloz Khidasheli |
 
 ---
 
@@ -755,7 +756,7 @@ These don't block the folder structure. They will be answered when each feature 
 - ~~**Q-ROLE-3:** Are crew members/mentors users who log in, or only admin-managed profiles?~~ **Answered (v0.5):** they are users who log in. The `Crew Member` table is removed.
 - **Q-ROLE-4:** What can an admin do besides giving the mentor role (decided in v0.5)? Is an admin panel needed (manage users, startups, news, toolkit, categories), and what is its route? It isn't in the pages list. **Partly answered (v0.9):** admins can edit and delete any startup (Section 7.4). The rest is still open.
 - ~~**Q-ROLE-5:** What can a logged-in non-founder, non-mentor user do?~~ **Obsolete (v0.5):** every user is a founder.
-- **Q-ROLE-6:** "public/user required" on the Toolkit: which parts are public and which need login?
+- ~~**Q-ROLE-6:** "public/user required" on the Toolkit: which parts are public and which need login?~~ **Answered (2026-12-03):** the whole Toolkit needs login. Visitors are sent to `/Login`, and the Toolkit link is shown only to signed-in users.
 - **Q-ROLE-7:** Can an admin remove the mentor role again? If so, what happens to that mentor's existing bookings?
 - **Q-ROLE-8:** Can an admin give or remove the admin role, or is `is_admin` set only directly in the database?
 
@@ -822,7 +823,7 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-TK-1:** What is a "Founder Pathway": steps, stages, text content? Who manages it?
 - **Q-TK-2:** What are "Requirements": content pages, checklist items, documents? There is no table for them.
 - **Q-TK-3:** Video Tutorials "(Udemy)": are they embedded Udemy links, uploaded videos, or both? What does `address_key` hold for them?
-- **Q-TK-4:** Are Toolkit Documents downloadable files? Public or login-only? **Partly answered (v0.8):** they are links (`toolkit_document.url`) on their own page, `/Toolkit/Documents`. Public or login-only is still open.
+- **Q-TK-4:** Are Toolkit Documents downloadable files? Public or login-only? **Partly answered (v0.8):** they are links (`toolkit_document.url`) on their own page, `/Toolkit/Documents`. Login-only, like the rest of the Toolkit (Q-ROLE-6).
 - ~~**Q-TK-5:** Glossary: why does it have `address_key`? Is it meant to be removed?~~ **Answered (v0.8):** removed.
 - **Q-TK-6:** Checklist: it is per user (`Toolkit_Checklist_Progress`). The Excel says "mentor cannot checklist", but since v0.5 a mentor is also a normal user (founder). Does that rule still apply, and what happens to checklist progress when a user becomes a mentor? Are checklist items the same for everyone?
 - **Q-TK-7:** Can a checklist item be un-completed?
