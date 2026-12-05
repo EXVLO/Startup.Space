@@ -2,6 +2,7 @@ namespace StartupLab.Services.Startups;
 
 /// <summary>
 /// Most parts one startup can have, so a single startup can't fill the storage (team decision).
+/// Each limit is checked before adding, so two uploads at exactly the same moment can still go one over (known gap).
 /// </summary>
 public static class StartupLimits
 {

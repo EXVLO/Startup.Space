@@ -14,24 +14,32 @@ public static class CoverImage
     private const int JpegQuality = 85;
 
     /// <summary>
-    /// Gets the cover as JPEG bytes, or null if the file can't be read as an image.
+    /// Largest image accepted, in pixels (40 megapixels, more than any phone camera).
+    /// </summary>
+    // A small file can hold a huge image (a 5 MB PNG can be 30000x30000), which takes gigabytes to decode.
+    // The size is read from the file header, so a too-big image is rejected before any memory is used.
+    public const long MaxPixels = 40_000_000;
+
+    /// <summary>
+    /// Gets the cover as JPEG bytes, or null if the file can't be read as an image or is larger than <see cref="MaxPixels"/>.
     /// </summary>
     public static byte[]? ToCoverJpeg(Stream source)
     {
         using var codec = SKCodec.Create(source);
-        if (codec is null)
+        if (codec is null || (long)codec.Info.Width * codec.Info.Height > MaxPixels)
         {
             return null;
         }
 
-        using var decoded = SKBitmap.Decode(codec);
+        using var decoded = DecodeSmall(codec);
         if (decoded is null)
         {
             return null;
         }
 
         // Phone photos are often stored sideways with an orientation flag, so the flag is applied first.
-        using var upright = ApplyOrientation(decoded, codec.EncodedOrigin);
+        using var rotated = codec.EncodedOrigin == SKEncodedOrigin.TopLeft ? null : Rotate(decoded, codec.EncodedOrigin);
+        var upright = rotated ?? decoded;
 
         var crop = CenterCrop(upright.Width, upright.Height);
         using var result = new SKBitmap(Width, Height);
@@ -64,13 +72,35 @@ public static class CoverImage
         return new SKRect(0, top, width, top + cropHeight);
     }
 
-    private static SKBitmap ApplyOrientation(SKBitmap bitmap, SKEncodedOrigin origin)
+    /// <summary>
+    /// Decodes the image at the smallest size the format supports that still gives a sharp 1200x675 cover.
+    /// JPEG and WebP can decode smaller directly; other formats decode at full size (they are under <see cref="MaxPixels"/>).
+    /// </summary>
+    private static SKBitmap? DecodeSmall(SKCodec codec)
     {
-        if (origin == SKEncodedOrigin.TopLeft)
+        var info = codec.Info;
+        var sideways = codec.EncodedOrigin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var uprightWidth = sideways ? info.Height : info.Width;
+        var uprightHeight = sideways ? info.Width : info.Height;
+
+        // The 16:9 crop must still be at least 1200 wide after scaling.
+        var cropWidth = Math.Min(uprightWidth, uprightHeight * (float)Width / Height);
+        var scale = Math.Min(1f, Width / cropWidth);
+
+        var size = scale < 1f ? codec.GetScaledDimensions(scale) : info.Size;
+        var target = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var bitmap = new SKBitmap(target);
+        if (codec.GetPixels(target, bitmap.GetPixels()) is SKCodecResult.Success or SKCodecResult.IncompleteInput)
         {
-            return bitmap.Copy();
+            return bitmap;
         }
 
+        bitmap.Dispose();
+        return null;
+    }
+
+    private static SKBitmap Rotate(SKBitmap bitmap, SKEncodedOrigin origin)
+    {
         var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
         var rotated = new SKBitmap(swap ? bitmap.Height : bitmap.Width, swap ? bitmap.Width : bitmap.Height);
         using var canvas = new SKCanvas(rotated);

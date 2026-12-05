@@ -22,16 +22,28 @@ public partial class FileStorageService : IFileStorageService
 
     public async Task<string> SaveAsync(byte[] content, string folder, string extension, CancellationToken cancellationToken)
     {
-        var (addressKey, path) = NewLocation(folder, extension);
-        await File.WriteAllBytesAsync(path, content, cancellationToken);
-        return addressKey;
+        using var stream = new MemoryStream(content, writable: false);
+        return await SaveAsync(stream, folder, extension, cancellationToken);
     }
 
     public async Task<string> SaveAsync(Stream content, string folder, string extension, CancellationToken cancellationToken)
     {
         var (addressKey, path) = NewLocation(folder, extension);
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        await content.CopyToAsync(file, cancellationToken);
+        var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        try
+        {
+            await using (file)
+            {
+                await content.CopyToAsync(file, cancellationToken);
+            }
+        }
+        catch
+        {
+            // A half-written file is useless, so it isn't left behind. Only the file created above is deleted.
+            File.Delete(path);
+            throw;
+        }
+
         return addressKey;
     }
 

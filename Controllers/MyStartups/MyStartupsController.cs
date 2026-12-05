@@ -341,7 +341,7 @@ public class MyStartupsController(IStartupService startupService) : Controller
     private static string ErrorMessage(StartupChange result) =>
         result switch
         {
-            StartupChange.InvalidFile => "Choose a valid file: a cover photo must be JPG, PNG or WebP up to 5 MB, a document PDF, Word, PowerPoint or Excel up to 10 MB.",
+            StartupChange.InvalidFile => "Choose a valid file: a cover photo must be JPG, PNG or WebP up to 5 MB and 40 megapixels, a document PDF, Word, PowerPoint or Excel up to 10 MB.",
             StartupChange.InvalidLink => "Links must be full web addresses starting with http:// or https://.",
             StartupChange.InvalidRole => $"A role can be at most {StartupRoles.MaxLength} characters.",
             StartupChange.LimitReached => $"A startup can have at most {StartupLimits.MaxDocuments} documents, {StartupLimits.MaxLinks} links and {StartupLimits.MaxMembers} team members.",

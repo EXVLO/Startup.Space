@@ -51,6 +51,9 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<int> CountFoundersAsync(int startupId, CancellationToken cancellationToken) =>
+        await context.UserStartups.CountAsync(us => us.StartupId == startupId, cancellationToken);
+
     public async Task<bool> IsFounderAsync(int startupId, int userId, CancellationToken cancellationToken) =>
         await context.UserStartups.AnyAsync(us => us.StartupId == startupId && us.UserId == userId && us.User.IsActive, cancellationToken);
 

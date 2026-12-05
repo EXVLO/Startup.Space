@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.17, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.18, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -719,6 +719,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.15 | 2026-12-03 | Answered Q-ROLE-6 (and the open part of Q-TK-4): every Toolkit page needs login. | Nikoloz Khidasheli |
 | 0.16 | 2026-12-05 | PR review: added `startup.creator_id` and the creator rules (Section 7.4); `startup_photo.is_primary` is the cover photo. Answered Q-SU-2 and Q-DATA-2, partly answered Q-SU-8 (file types, sizes and limits). | Nikoloz Khidasheli |
 | 0.17 | 2026-12-05 | Q-SU-16: the startup checklist moved from the edit page to the startup page (`/Startups/{id}`), still visible and tickable only by the team and admins. | Nikoloz Khidasheli |
+| 0.18 | 2026-12-05 | Q-SU-8: cover photos are also limited to 40 megapixels. | Nikoloz Khidasheli |
 
 ---
 
@@ -777,7 +778,7 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-SU-5:** What fields go in the "Info" section beyond name and description (stage, year, industry, team size, etc.)?
 - **Q-SU-6:** Where does the startup's "Contact Info" come from: the founders' User Contact, or a separate startup contact?
 - **Q-SU-7:** "Website Link whatever it is": is that a single main link or multiple links (the `Startup Link` table allows many)?
-- **Q-SU-8:** What are the allowed file types and size limits for photos, videos, and documents? Are videos uploaded files or links (YouTube, etc.)? **Partly answered (2026-12-05):** cover photo: JPG, PNG or WebP up to 5 MB, cropped to 16:9 and resized to 1200 x 675 JPEG. Documents: PDF, Word, PowerPoint or Excel up to 10 MB, checked by extension and file content, downloadable by everyone. At most 20 documents, 20 links and 20 team members per startup. Other photos and videos are still open.
+- **Q-SU-8:** What are the allowed file types and size limits for photos, videos, and documents? Are videos uploaded files or links (YouTube, etc.)? **Partly answered (2026-12-05):** cover photo: JPG, PNG or WebP up to 5 MB and 40 megapixels, cropped to 16:9 and resized to 1200 x 675 JPEG. Documents: PDF, Word, PowerPoint or Excel up to 10 MB, checked by extension and file content, downloadable by everyone. At most 20 documents, 20 links and 20 team members per startup. Other photos and videos are still open.
 - **Q-SU-9:** What makes a startup "Highlighted" on the Landing page? There is no field for it. **Partly answered (v0.9):** skipped for now. Later a `Highlighted Startup` table will list the startup ids to highlight (Section 6.9). Who manages that list is still open.
 - **Q-SU-10:** What does "Filter by founders" look like: a dropdown, multi-select, or search?
 - **Q-SU-11:** What does the search bar search: name, description, founder, categories?

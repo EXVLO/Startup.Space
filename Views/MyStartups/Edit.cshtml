@@ -74,7 +74,7 @@
         @Html.AntiForgeryToken()
         <div class="col-md-9">
             <input class="form-control" type="file" name="cover" accept="@UploadRules.CoverAccept" required />
-            <div class="form-text">JPG, PNG or WebP, up to 5 MB. It is cropped to 16:9 and resized to 1200 x 675.</div>
+            <div class="form-text">JPG, PNG or WebP, up to 5 MB and 40 megapixels. It is cropped to 16:9 and resized to 1200 x 675.</div>
         </div>
         <div class="col-md-3">
             <button type="submit" class="btn btn-primary w-100">@(Model.CoverUrl is null ? "Upload cover" : "Replace cover")</button>

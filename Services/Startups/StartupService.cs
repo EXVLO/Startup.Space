@@ -234,7 +234,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             cover = ToCover(startup.Cover);
             if (cover is null)
             {
-                return new StartupCreateResult(null, "The cover photo must be a JPG, PNG or WebP image of at most 5 MB.");
+                return new StartupCreateResult(null, "The cover photo must be a JPG, PNG or WebP image of at most 5 MB and 40 megapixels.");
             }
         }
 
@@ -264,23 +264,32 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         var created = await startupWriteRepository.CreateAsync(userId, startup.Name.Trim(), Clean(startup.Description, null), role, cancellationToken);
         var startupId = created.Id;
 
-        await startupWriteRepository.SetCategoriesAsync(startupId, await ActiveCategoryIdsAsync(startup.CategoryIds, cancellationToken), cancellationToken);
-
-        if (cover is not null)
+        // Repositories save step by step, so if a later step fails, the half-made startup and its files are removed.
+        try
         {
-            await SaveCoverAsync(startupId, cover, cancellationToken);
+            await startupWriteRepository.SetCategoriesAsync(startupId, await ActiveCategoryIdsAsync(startup.CategoryIds, cancellationToken), cancellationToken);
+
+            if (cover is not null)
+            {
+                await SaveCoverAsync(startupId, cover, cancellationToken);
+            }
+
+            var order = 1;
+            foreach (var document in startup.Documents)
+            {
+                await SaveDocumentAsync(startupId, document, null, order++, cancellationToken);
+            }
+
+            order = 1;
+            foreach (var (url, title) in links)
+            {
+                await linkWriteRepository.AddAsync(startupId, url, title, null, order++, cancellationToken);
+            }
         }
-
-        var order = 1;
-        foreach (var document in startup.Documents)
+        catch
         {
-            await SaveDocumentAsync(startupId, document, null, order++, cancellationToken);
-        }
-
-        order = 1;
-        foreach (var (url, title) in links)
-        {
-            await linkWriteRepository.AddAsync(startupId, url, title, null, order++, cancellationToken);
+            await RemoveStartupAsync(startupId);
+            throw;
         }
 
         return new StartupCreateResult(startupId, null);
@@ -461,13 +470,13 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             return StartupChange.UserNotFound;
         }
 
-        var startup = await startupReadRepository.GetDetailsAsync(startupId, cancellationToken);
-        if (startup!.UserStartups.Any(us => us.UserId == member.Id) || await startupReadRepository.IsFounderAsync(startupId, member.Id, cancellationToken))
+        if (await startupReadRepository.IsFounderAsync(startupId, member.Id, cancellationToken))
         {
             return StartupChange.AlreadyMember;
         }
 
-        if (startup.UserStartups.Count >= StartupLimits.MaxMembers)
+        // Members with an inactive account count too: they come back if their account is activated again.
+        if (await startupReadRepository.CountFoundersAsync(startupId, cancellationToken) >= StartupLimits.MaxMembers)
         {
             return StartupChange.LimitReached;
         }
@@ -623,8 +632,24 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         var oldCovers = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(p => p.IsPrimary).ToList();
 
         var addressKey = await fileStorage.SaveAsync(cover, $"startups/{startupId}/cover", ".jpg", cancellationToken);
-        var photo = await photoWriteRepository.AddAsync(startupId, addressKey, CoverTitle, null, 0, cancellationToken);
-        await photoWriteRepository.SetPrimaryAsync(startupId, photo.Id, cancellationToken);
+        StartupPhoto? photo = null;
+        try
+        {
+            photo = await photoWriteRepository.AddAsync(startupId, addressKey, CoverTitle, null, 0, cancellationToken);
+            await photoWriteRepository.SetPrimaryAsync(startupId, photo.Id, cancellationToken);
+        }
+        catch
+        {
+            // Without a row pointing to it, the saved file would stay on disk for good.
+            if (photo is not null)
+            {
+                await photoWriteRepository.DeleteAsync(startupId, photo.Id, CancellationToken.None);
+            }
+
+            fileStorage.Delete(addressKey);
+            throw;
+        }
+
         await DeletePhotosAsync(startupId, oldCovers, cancellationToken);
     }
 
@@ -652,7 +677,29 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         await using var stream = upload.OpenReadStream();
         var addressKey = await fileStorage.SaveAsync(stream, $"startups/{startupId}/documents", UploadRules.DocumentExtension(upload.FileName), cancellationToken);
         var shownTitle = Clean(title, MaxTitleLength) ?? Clean(Path.GetFileName(upload.FileName), MaxTitleLength) ?? "Document";
-        await documentWriteRepository.AddAsync(startupId, addressKey, shownTitle, null, displayOrder, cancellationToken);
+        try
+        {
+            await documentWriteRepository.AddAsync(startupId, addressKey, shownTitle, null, displayOrder, cancellationToken);
+        }
+        catch
+        {
+            // Without a row pointing to it, the saved file would stay on disk for good.
+            fileStorage.Delete(addressKey);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Deletes a half-made startup with everything already saved for it, including its files.
+    /// </summary>
+    // CancellationToken.None: the clean-up must finish even when the request that failed was cancelled.
+    private async Task RemoveStartupAsync(int startupId)
+    {
+        var addressKeys = await startupWriteRepository.DeleteAsync(startupId, CancellationToken.None);
+        foreach (var addressKey in addressKeys ?? [])
+        {
+            fileStorage.Delete(addressKey);
+        }
     }
 
     private static string? CleanSearch(string? search)
