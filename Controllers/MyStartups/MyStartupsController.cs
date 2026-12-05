@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using StartupLab.Controllers.Users;
 using StartupLab.Models.ViewModels.Startups;
 using StartupLab.Services.FileStorage;
-using StartupLab.Services.StartupChecklists.Interfaces;
 using StartupLab.Services.Startups;
 using StartupLab.Services.Startups.Interfaces;
 
@@ -10,10 +9,10 @@ namespace StartupLab.Controllers.MyStartups;
 
 /// <summary>
 /// The signed-in user's startups: the list, creating a startup, and the edit page with its sections
-/// (info, cover photo, documents, links, team and roles, checklist). Route: /MyStartups.
+/// (info, cover photo, documents, links, team and roles). The checklist is on the startup page. Route: /MyStartups.
 /// </summary>
 [Route("MyStartups")]
-public class MyStartupsController(IStartupService startupService, IStartupChecklistService checklistService) : Controller
+public class MyStartupsController(IStartupService startupService) : Controller
 {
     // These stop huge requests before they are read. They are twice the file limits, so a file that is only a bit
     // too big still reaches the service and gets a readable message instead of a bare 400 page.
@@ -98,7 +97,6 @@ public class MyStartupsController(IStartupService startupService, IStartupCheckl
             return NotFound();
         }
 
-        model.Checklist = await checklistService.GetChecklistAsync(userId, startupId, cancellationToken);
         return View(model);
     }
 
@@ -122,7 +120,6 @@ public class MyStartupsController(IStartupService startupService, IStartupCheckl
             info.StartupId = startupId;
             info.Categories = model.Info.Categories;
             model.Info = info;
-            model.Checklist = await checklistService.GetChecklistAsync(userId, startupId, cancellationToken);
             return View(model);
         }
 
@@ -278,19 +275,6 @@ public class MyStartupsController(IStartupService startupService, IStartupCheckl
 
         var result = await startupService.TransferCreatorAsync(userId, startupId, newCreatorUserId, cancellationToken);
         return Back(startupId, result, "Creator role transferred.");
-    }
-
-    [HttpPost("{startupId:int}/Checklist")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetChecklistProgress(int startupId, int startupChecklistId, bool isCompleted, CancellationToken cancellationToken)
-    {
-        if (CurrentUser.Id(User) is not int userId)
-        {
-            return Redirect("/Login");
-        }
-
-        var result = await checklistService.SetProgressAsync(userId, startupId, startupChecklistId, isCompleted, cancellationToken);
-        return Back(startupId, result, null);
     }
 
     [HttpPost("{startupId:int}/Archive")]

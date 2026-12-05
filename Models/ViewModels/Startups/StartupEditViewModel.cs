@@ -2,6 +2,7 @@ namespace StartupLab.Models.ViewModels.Startups;
 
 /// <summary>
 /// Data for the edit page (<c>/MyStartups/{id}/Edit</c>). Each section saves on its own.
+/// The checklist is on the startup page, not here.
 /// </summary>
 public class StartupEditViewModel
 {
@@ -45,9 +46,4 @@ public class StartupEditViewModel
     /// Roles the team form suggests.
     /// </summary>
     public IReadOnlyList<string> RoleSuggestions { get; init; } = [];
-
-    /// <summary>
-    /// The startup checklist with this startup's progress. Filled by the controller from the checklist service.
-    /// </summary>
-    public StartupChecklistViewModel? Checklist { get; set; }
 }

@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.16, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.17, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -654,7 +654,7 @@ Kept for reference. Section 7.1 replaces the founder, mentor, and crew rows.
   - add team members (by account email) and remove them, and set each member's role (`User_Startup.role`, for example CEO or CTO; suggested roles or any text up to 50 characters),
   - archive and reactivate the startup,
   - give the creator role to another active team member, who then has these rights instead. The old creator stays on the team with their role.
-- Every other team member edits the content (name, description, categories, cover photo, documents, links, startup checklist) and can leave the startup. The creator can't leave or be removed until they give the creator role to someone else.
+- Every other team member edits the content (name, description, categories, cover photo, documents, links), ticks the startup checklist on the startup page, and can leave the startup. The creator can't leave or be removed until they give the creator role to someone else.
 - Hard delete of a startup is for admins only.
 - **Two kinds of delete:**
   - **Soft delete** sets `is_active = false` and keeps the row and its data. Only tables with `is_active` have it.
@@ -718,6 +718,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.14 | 2026-12-01 | Answered Q-SU-16: the startup checklist is on `/MyStartups/{id}/Checklist`, private to the startup's founders and admins, and any co-founder can mark items. | Nikoloz Khidasheli |
 | 0.15 | 2026-12-03 | Answered Q-ROLE-6 (and the open part of Q-TK-4): every Toolkit page needs login. | Nikoloz Khidasheli |
 | 0.16 | 2026-12-05 | PR review: added `startup.creator_id` and the creator rules (Section 7.4); `startup_photo.is_primary` is the cover photo. Answered Q-SU-2 and Q-DATA-2, partly answered Q-SU-8 (file types, sizes and limits). | Nikoloz Khidasheli |
+| 0.17 | 2026-12-05 | Q-SU-16: the startup checklist moved from the edit page to the startup page (`/Startups/{id}`), still visible and tickable only by the team and admins. | Nikoloz Khidasheli |
 
 ---
 
@@ -784,7 +785,7 @@ These don't block the folder structure. They will be answered when each feature 
 - ~~**Q-SU-13:** What should happen to `startup_count`?~~ **Answered (2026-10-24):** removed from User. Calculate it from `User_Startup`.
 - **Q-SU-14:** "Filter by tags" on Startups List and My Startups: should it use `Category`, or should startups also link to `Tag` (e.g. a `Startup_Tag` table)?
 - **Q-SU-15:** My Startups page: does the search bar search only the user's own startups? Are inactive (`is_active = false`) startups shown there?
-- ~~**Q-SU-16:** Startup checklist (added v0.8): which page shows it (Startup Details, My Startups, or both), and is progress public? Can any co-founder mark items, or only some?~~ **Answered (2026-12-01):** its own page, `/MyStartups/{id}/Checklist`. Progress is private: only the startup's active founders and admins see it, and any of them can mark items.
+- ~~**Q-SU-16:** Startup checklist (added v0.8): which page shows it (Startup Details, My Startups, or both), and is progress public? Can any co-founder mark items, or only some?~~ **Answered (2026-12-01, changed 2026-12-05):** it's a section of the startup page (`/Startups/{id}`), shown only to the startup's active team members and admins, and any of them can tick items. Other visitors don't see it, so progress stays private.
 
 ### 11.6 Founders
 - ~~**Q-FD-1:** Is the Founders List only users with `is_founder = true`?~~ **Answered (v0.5):** `is_founder` is removed; the list shows users (see Q-FD-7 for mentors).

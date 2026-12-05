@@ -114,4 +114,40 @@
     }
 </section>
 
+@if (Model.Checklist is not null)
+{
+    <section class="mb-4 border rounded p-3" id="checklist">
+        <h2 class="h4">Checklist</h2>
+        <p class="text-muted small">Only this startup's team can see and tick the checklist.</p>
+        @if (Model.Checklist.Items.Count == 0)
+        {
+            <p>There are no checklist items yet.</p>
+        }
+        else
+        {
+            <p>@Model.Checklist.CompletedCount of @Model.Checklist.Items.Count done</p>
+            <ul class="list-unstyled">
+                @foreach (var item in Model.Checklist.Items)
+                {
+                    <li class="mb-2">
+                        <form method="post" action="/Startups/@Model.Id/Checklist" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="startupChecklistId" value="@item.Id" />
+                            <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                                @(item.IsCompleted ? "Done" : "Mark done")
+                            </button>
+                        </form>
+                        <span>@item.Label</span>
+                        @if (item.DateCompleted is not null)
+                        {
+                            <span class="text-muted small">(@item.DateCompleted.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
 <a href="/Startups">Back to startups</a>

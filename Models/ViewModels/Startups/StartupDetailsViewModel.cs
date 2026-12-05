@@ -59,4 +59,10 @@ public class StartupDetailsViewModel
     /// Links in display order. Empty when there are none.
     /// </summary>
     public IReadOnlyList<StartupLinkViewModel> Links { get; init; } = [];
+
+    /// <summary>
+    /// The startup checklist with this startup's progress, or null when the viewer isn't on the team or an admin
+    /// (the checklist is private). Filled by the controller from the checklist service.
+    /// </summary>
+    public StartupChecklistViewModel? Checklist { get; set; }
 }
