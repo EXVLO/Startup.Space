@@ -40,6 +40,8 @@ using StartupLab.Services.Archive;
 using StartupLab.Services.Archive.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Founders;
 using StartupLab.Services.Founders.Interfaces;
 using StartupLab.Services.Mentors;
@@ -98,6 +100,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStartupLinkReadRepository, StartupLinkReadRepository>();
         services.AddScoped<IStartupLinkWriteRepository, StartupLinkWriteRepository>();
 
+        services.AddScoped<IFileStorageService, FileStorageService>();
         services.AddScoped<IStartupService, StartupService>();
 
         services.AddScoped<IFounderService, FounderService>();

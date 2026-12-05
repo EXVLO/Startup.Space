@@ -5,6 +5,7 @@ using StartupLab.Repositories.NewsItems.Interfaces;
 using StartupLab.Repositories.NewsPhotos.Interfaces;
 using StartupLab.Repositories.NewsVideos.Interfaces;
 using StartupLab.Repositories.Tags.Interfaces;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.NewsItems.Interfaces;
 
 namespace StartupLab.Services.NewsItems;
@@ -12,7 +13,7 @@ namespace StartupLab.Services.NewsItems;
 /// <summary>
 /// Implementation of <see cref="INewsService"/>.
 /// </summary>
-public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepository newsWriteRepository, INewsPhotoWriteRepository photoWriteRepository, INewsVideoWriteRepository videoWriteRepository, ITagReadRepository tagReadRepository) : INewsService
+public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepository newsWriteRepository, INewsPhotoWriteRepository photoWriteRepository, INewsVideoWriteRepository videoWriteRepository, ITagReadRepository tagReadRepository, IFileStorageService fileStorage) : INewsService
 {
     // Page size is still open (Q-NEWS-6).
     private const int PageSize = 12;
@@ -91,9 +92,17 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
     public async Task<bool> DeleteAsync(int newsId, CancellationToken cancellationToken)
     {
         var addressKeys = await newsWriteRepository.DeleteAsync(newsId, cancellationToken);
+        if (addressKeys is null)
+        {
+            return false;
+        }
 
-        // The photo and video files stay in storage until FileStorageService exists (Q-DATA-2).
-        return addressKeys is not null;
+        foreach (var addressKey in addressKeys)
+        {
+            fileStorage.Delete(addressKey);
+        }
+
+        return true;
     }
 
     public async Task<NewsMediaItemViewModel?> AddPhotoAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
@@ -116,7 +125,7 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
         await photoWriteRepository.SetPrimaryAsync(newsId, photoId, cancellationToken);
 
     public async Task<bool> DeletePhotoAsync(int newsId, int photoId, CancellationToken cancellationToken) =>
-        await photoWriteRepository.DeleteAsync(newsId, photoId, cancellationToken) is not null;
+        DeleteFile(await photoWriteRepository.DeleteAsync(newsId, photoId, cancellationToken));
 
     public async Task<NewsMediaItemViewModel?> AddVideoAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
     {
@@ -138,7 +147,21 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
         await videoWriteRepository.SetPrimaryAsync(newsId, videoId, cancellationToken);
 
     public async Task<bool> DeleteVideoAsync(int newsId, int videoId, CancellationToken cancellationToken) =>
-        await videoWriteRepository.DeleteAsync(newsId, videoId, cancellationToken) is not null;
+        DeleteFile(await videoWriteRepository.DeleteAsync(newsId, videoId, cancellationToken));
+
+    /// <summary>
+    /// Deletes the stored file of a removed photo or video. Returns false when nothing was removed.
+    /// </summary>
+    private bool DeleteFile(string? addressKey)
+    {
+        if (addressKey is null)
+        {
+            return false;
+        }
+
+        fileStorage.Delete(addressKey);
+        return true;
+    }
 
     /// <summary>
     /// Trims a text value and turns a blank one into null.

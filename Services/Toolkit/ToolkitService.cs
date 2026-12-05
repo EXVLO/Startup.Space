@@ -3,6 +3,7 @@ using StartupLab.Models.ViewModels.Toolkit;
 using StartupLab.Repositories.ToolkitDocuments.Interfaces;
 using StartupLab.Repositories.ToolkitGlossaries.Interfaces;
 using StartupLab.Repositories.ToolkitVideos.Interfaces;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Toolkit.Interfaces;
 
 namespace StartupLab.Services.Toolkit;
@@ -10,7 +11,7 @@ namespace StartupLab.Services.Toolkit;
 /// <summary>
 /// Implementation of <see cref="IToolkitService"/>.
 /// </summary>
-public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, IToolkitVideoWriteRepository videoWriteRepository, IToolkitDocumentReadRepository documentReadRepository, IToolkitDocumentWriteRepository documentWriteRepository, IToolkitGlossaryReadRepository glossaryReadRepository, IToolkitGlossaryWriteRepository glossaryWriteRepository) : IToolkitService
+public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, IToolkitVideoWriteRepository videoWriteRepository, IToolkitDocumentReadRepository documentReadRepository, IToolkitDocumentWriteRepository documentWriteRepository, IToolkitGlossaryReadRepository glossaryReadRepository, IToolkitGlossaryWriteRepository glossaryWriteRepository, IFileStorageService fileStorage) : IToolkitService
 {
     private const int MaxVideos = 50;
     private const int MaxDocuments = 50;
@@ -42,9 +43,13 @@ public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, ITo
     public async Task<bool> DeleteVideoAsync(int toolkitVideoId, CancellationToken cancellationToken)
     {
         var addressKey = await videoWriteRepository.DeleteAsync(toolkitVideoId, cancellationToken);
+        if (addressKey is null)
+        {
+            return false;
+        }
 
-        // The file itself stays in storage until FileStorageService exists (Q-DATA-2).
-        return addressKey is not null;
+        fileStorage.Delete(addressKey);
+        return true;
     }
 
     public async Task<ToolkitDocumentsViewModel> GetDocumentsAsync(CancellationToken cancellationToken)
