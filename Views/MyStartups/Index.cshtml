@@ -26,6 +26,11 @@
     </div>
 </form>
 
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
 @if (Model.Items.Count == 0)
 {
     <p>No startups found.</p>
@@ -52,15 +57,14 @@ else
                     }
                     <div class="d-flex gap-2 mt-2">
                         <a href="/MyStartups/@startup.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit</a>
-                        <a href="/MyStartups/@startup.Id/Checklist" class="btn btn-sm btn-outline-secondary">Checklist</a>
-                        @if (startup.IsActive)
+                        @if (Model.ManagedStartupIds.Contains(startup.Id) && startup.IsActive)
                         {
                             <form method="post" action="/MyStartups/@startup.Id/Archive">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-sm btn-outline-warning">Archive</button>
                             </form>
                         }
-                        else
+                        else if (Model.ManagedStartupIds.Contains(startup.Id))
                         {
                             <form method="post" action="/MyStartups/@startup.Id/Reactivate">
                                 @Html.AntiForgeryToken()

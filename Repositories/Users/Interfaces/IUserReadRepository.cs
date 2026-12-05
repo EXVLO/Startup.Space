@@ -13,6 +13,11 @@ public interface IUserReadRepository
     Task<User?> GetByIdAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets a user by email, ignoring case, or null if not found.
+    /// </summary>
+    Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gets a user with their photo, contacts and experiences, or null if not found.
     /// </summary>
     Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken);

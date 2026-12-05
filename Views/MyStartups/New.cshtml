@@ -1,0 +1,84 @@
+@using StartupLab.Services.FileStorage
+@using StartupLab.Services.Startups
+@model StartupLab.Models.ViewModels.Startups.StartupCreateViewModel
+@{
+    ViewData["Title"] = "New startup";
+}
+
+<h1>New startup</h1>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+@foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+{
+    <div class="alert alert-danger">@error.ErrorMessage</div>
+}
+
+<form method="post" action="/MyStartups/New" enctype="multipart/form-data" class="mb-3">
+    @Html.AntiForgeryToken()
+
+    <h2 class="h5 mt-3">Info</h2>
+    <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control" id="name" name="Name" value="@Model.Name" maxlength="@StartupLab.Models.ViewModels.Startups.StartupFormViewModel.MaxNameLength" required />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" name="Description" rows="5" maxlength="@StartupLab.Models.ViewModels.Startups.StartupFormViewModel.MaxDescriptionLength">@Model.Description</textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="role">Your role in the startup (optional)</label>
+        <input class="form-control" id="role" name="Role" value="@Model.Role" list="role-suggestions" maxlength="@StartupRoles.MaxLength" placeholder="For example CEO" />
+        <datalist id="role-suggestions">
+            @foreach (var role in Model.RoleSuggestions)
+            {
+                <option value="@role"></option>
+            }
+        </datalist>
+    </div>
+    <fieldset class="mb-3">
+        <legend class="form-label">Categories</legend>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="text-muted">There are no categories yet.</p>
+        }
+        @foreach (var category in Model.Categories)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="category-@category.Id" name="CategoryIds" value="@category.Id" checked="@Model.CategoryIds.Contains(category.Id)" />
+                <label class="form-check-label" for="category-@category.Id">@category.Title</label>
+            </div>
+        }
+    </fieldset>
+
+    <h2 class="h5 mt-4">Cover photo (optional)</h2>
+    <div class="mb-3">
+        <input class="form-control" type="file" name="cover" accept="@UploadRules.CoverAccept" />
+        <div class="form-text">JPG, PNG or WebP, up to 5 MB. It is cropped to 16:9 and resized to 1200 x 675.</div>
+    </div>
+
+    <h2 class="h5 mt-4">Documents (optional)</h2>
+    <div class="mb-3">
+        <input class="form-control" type="file" name="documents" accept="@UploadRules.DocumentAccept" multiple />
+        <div class="form-text">PDF, Word, PowerPoint or Excel, up to 10 MB each. You can add titles on the edit page.</div>
+    </div>
+
+    <h2 class="h5 mt-4">Links (optional)</h2>
+    @for (var i = 0; i < StartupLimits.LinksOnCreate; i++)
+    {
+        <div class="row g-2 mb-2">
+            <div class="col-md-7">
+                <input class="form-control" type="url" name="LinkUrls[@i]" value="@(i < Model.LinkUrls.Count ? Model.LinkUrls[i] : null)" placeholder="https://..." />
+            </div>
+            <div class="col-md-5">
+                <input class="form-control" name="LinkTitles[@i]" value="@(i < Model.LinkTitles.Count ? Model.LinkTitles[i] : null)" placeholder="Title, for example Website" maxlength="200" />
+            </div>
+        </div>
+    }
+
+    <p class="text-muted mt-3">After creating, you can add team members and their roles on the edit page.</p>
+    <button type="submit" class="btn btn-primary">Create</button>
+    <a href="/MyStartups" class="btn btn-link">Cancel</a>
+</form>

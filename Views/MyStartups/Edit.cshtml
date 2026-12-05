@@ -1,0 +1,288 @@
+@using StartupLab.Services.FileStorage
+@using StartupLab.Services.Startups
+@model StartupLab.Models.ViewModels.Startups.StartupEditViewModel
+@{
+    ViewData["Title"] = "Edit startup";
+    var baseUrl = $"/MyStartups/{Model.StartupId}";
+}
+
+<div class="d-flex justify-content-between align-items-center">
+    <h1>Edit startup</h1>
+    <a href="/Startups/@Model.StartupId" class="btn btn-outline-secondary">View page</a>
+</div>
+
+@if (!Model.IsActive)
+{
+    <p><span class="badge text-bg-warning">Archived</span> This startup is archived.</p>
+}
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@foreach (var modelError in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+{
+    <div class="alert alert-danger">@modelError.ErrorMessage</div>
+}
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Info</h2>
+    <form method="post" action="@baseUrl/Edit">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" id="name" name="Name" value="@Model.Info.Name" maxlength="@StartupLab.Models.ViewModels.Startups.StartupFormViewModel.MaxNameLength" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description">Description</label>
+            <textarea class="form-control" id="description" name="Description" rows="5" maxlength="@StartupLab.Models.ViewModels.Startups.StartupFormViewModel.MaxDescriptionLength">@Model.Info.Description</textarea>
+        </div>
+        <fieldset class="mb-3">
+            <legend class="form-label">Categories</legend>
+            @if (Model.Info.Categories.Count == 0)
+            {
+                <p class="text-muted">There are no categories yet.</p>
+            }
+            @foreach (var category in Model.Info.Categories)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="category-@category.Id" name="CategoryIds" value="@category.Id" checked="@Model.Info.CategoryIds.Contains(category.Id)" />
+                    <label class="form-check-label" for="category-@category.Id">@category.Title</label>
+                </div>
+            }
+        </fieldset>
+        <button type="submit" class="btn btn-primary">Save info</button>
+    </form>
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Cover photo</h2>
+    @if (Model.CoverUrl is not null)
+    {
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span>A cover photo is set.</span>
+            <form method="post" action="@baseUrl/Cover/Remove">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove cover</button>
+            </form>
+        </div>
+    }
+    <form method="post" action="@baseUrl/Cover" enctype="multipart/form-data" class="row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-9">
+            <input class="form-control" type="file" name="cover" accept="@UploadRules.CoverAccept" required />
+            <div class="form-text">JPG, PNG or WebP, up to 5 MB. It is cropped to 16:9 and resized to 1200 x 675.</div>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">@(Model.CoverUrl is null ? "Upload cover" : "Replace cover")</button>
+        </div>
+    </form>
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Documents</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p class="text-muted">No documents.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled">
+            @foreach (var document in Model.Documents)
+            {
+                <li class="d-flex align-items-center gap-2 mb-2">
+                    <a href="@document.Url">@document.Title</a>
+                    <form method="post" action="@baseUrl/Documents/@document.Id/Remove">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Documents.Count < StartupLimits.MaxDocuments)
+    {
+        <form method="post" action="@baseUrl/Documents" enctype="multipart/form-data" class="row g-2">
+            @Html.AntiForgeryToken()
+            <div class="col-md-5">
+                <input class="form-control" type="file" name="document" accept="@UploadRules.DocumentAccept" required />
+            </div>
+            <div class="col-md-4">
+                <input class="form-control" name="title" placeholder="Title (optional)" maxlength="200" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Upload document</button>
+            </div>
+            <div class="form-text">PDF, Word, PowerPoint or Excel, up to 10 MB. Without a title, the file name is shown.</div>
+        </form>
+    }
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Links</h2>
+    @if (Model.Links.Count == 0)
+    {
+        <p class="text-muted">No links.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled">
+            @foreach (var link in Model.Links)
+            {
+                <li class="d-flex align-items-center gap-2 mb-2">
+                    <a href="@link.Url" target="_blank" rel="noopener noreferrer">@(link.Title ?? link.Url)</a>
+                    <form method="post" action="@baseUrl/Links/@link.Id/Remove">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Links.Count < StartupLimits.MaxLinks)
+    {
+        <form method="post" action="@baseUrl/Links" class="row g-2">
+            @Html.AntiForgeryToken()
+            <div class="col-md-5">
+                <input class="form-control" type="url" name="url" placeholder="https://..." required />
+            </div>
+            <div class="col-md-4">
+                <input class="form-control" name="title" placeholder="Title (optional)" maxlength="200" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Add link</button>
+            </div>
+        </form>
+    }
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Team and roles</h2>
+    @if (!Model.CanManageTeam)
+    {
+        <p class="text-muted">Only the creator manages the team and roles.</p>
+    }
+    <ul class="list-unstyled">
+        @foreach (var member in Model.Team)
+        {
+            <li class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span>
+                    @member.Name @member.Surname
+                    @if (member.Role is not null)
+                    {
+                        <span>- @member.Role</span>
+                    }
+                    @if (member.IsCreator)
+                    {
+                        <span class="badge text-bg-primary">Creator</span>
+                    }
+                </span>
+                @if (Model.CanManageTeam)
+                {
+                    <form method="post" action="@baseUrl/Team/@member.UserId/Role" class="d-flex gap-1">
+                        @Html.AntiForgeryToken()
+                        <input class="form-control form-control-sm" name="role" value="@member.Role" list="role-suggestions" maxlength="@StartupRoles.MaxLength" placeholder="Role" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save role</button>
+                    </form>
+                    @if (!member.IsCreator)
+                    {
+                        <form method="post" action="@baseUrl/Team/@member.UserId/Remove">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    }
+                }
+                else if (member.UserId == Model.CurrentUserId && !member.IsCreator)
+                {
+                    <form method="post" action="@baseUrl/Team/@member.UserId/Remove">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Leave startup</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+    <datalist id="role-suggestions">
+        @foreach (var role in Model.RoleSuggestions)
+        {
+            <option value="@role"></option>
+        }
+    </datalist>
+
+    @if (Model.CanManageTeam)
+    {
+        @if (Model.Team.Count < StartupLimits.MaxMembers)
+        {
+            <h3 class="h6 mt-3">Add a team member</h3>
+            <form method="post" action="@baseUrl/Team" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-5">
+                    <input class="form-control" type="email" name="email" placeholder="Their account email" required />
+                </div>
+                <div class="col-md-4">
+                    <input class="form-control" name="role" list="role-suggestions" maxlength="@StartupRoles.MaxLength" placeholder="Role, for example CTO" />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Add member</button>
+                </div>
+            </form>
+        }
+
+        @if (Model.Team.Any(m => !m.IsCreator))
+        {
+            <h3 class="h6 mt-4">Transfer the creator role</h3>
+            <p class="text-muted small">The new creator manages the team, roles and archiving. You stay on the team but lose those rights.</p>
+            <form method="post" action="@baseUrl/Creator" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-9">
+                    <select class="form-select" name="newCreatorUserId" required>
+                        @foreach (var member in Model.Team.Where(m => !m.IsCreator))
+                        {
+                            <option value="@member.UserId">@member.Name @member.Surname</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-warning w-100">Transfer</button>
+                </div>
+            </form>
+        }
+    }
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Checklist</h2>
+    @if (Model.Checklist is null || Model.Checklist.Items.Count == 0)
+    {
+        <p class="text-muted">There are no checklist items yet.</p>
+    }
+    else
+    {
+        <p>@Model.Checklist.CompletedCount of @Model.Checklist.Items.Count done</p>
+        <ul class="list-unstyled">
+            @foreach (var item in Model.Checklist.Items)
+            {
+                <li class="mb-2">
+                    <form method="post" action="@baseUrl/Checklist" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="startupChecklistId" value="@item.Id" />
+                        <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                        <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                            @(item.IsCompleted ? "Done" : "Mark done")
+                        </button>
+                    </form>
+                    <span>@item.Label</span>
+                    @if (item.DateCompleted is not null)
+                    {
+                        <span class="text-muted small">(@item.DateCompleted.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<a href="/MyStartups">Back to My Startups</a>

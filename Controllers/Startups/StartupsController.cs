@@ -5,8 +5,8 @@ using StartupLab.Services.Startups.Interfaces;
 namespace StartupLab.Controllers.Startups;
 
 /// <summary>
-/// The public startup pages: the list (<c>/Startups</c>) and one startup (<c>/Startups/{id}</c>).
-/// Creating and editing come with My Startups (Q-PR-2).
+/// The public startup pages: the list (<c>/Startups</c>), one startup (<c>/Startups/{id}</c>), its cover photo
+/// and its document downloads. Creating and editing are on My Startups.
 /// </summary>
 [Route("Startups")]
 public class StartupsController(IStartupService startupService) : Controller
@@ -28,5 +28,29 @@ public class StartupsController(IStartupService startupService) : Controller
         }
 
         return View(model);
+    }
+
+    [HttpGet("{startupId:int}/Cover")]
+    public async Task<IActionResult> Cover(int startupId, CancellationToken cancellationToken)
+    {
+        var file = await startupService.GetCoverAsync(startupId, cancellationToken);
+        if (file is null)
+        {
+            return NotFound();
+        }
+
+        return File(file.Content, file.ContentType);
+    }
+
+    [HttpGet("{startupId:int}/Documents/{documentId:int}")]
+    public async Task<IActionResult> Document(int startupId, int documentId, CancellationToken cancellationToken)
+    {
+        var file = await startupService.GetDocumentAsync(startupId, documentId, cancellationToken);
+        if (file is null)
+        {
+            return NotFound();
+        }
+
+        return File(file.Content, file.ContentType, file.DownloadName);
     }
 }

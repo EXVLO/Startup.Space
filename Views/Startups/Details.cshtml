@@ -3,6 +3,11 @@
     ViewData["Title"] = Model.Name;
 }
 
+@if (Model.CoverUrl is not null)
+{
+    <img src="@Model.CoverUrl" alt="@Model.Name cover photo" class="img-fluid rounded mb-3 w-100" style="aspect-ratio: 16 / 9; object-fit: cover;" />
+}
+
 <h1>@Model.Name</h1>
 
 @if (!Model.IsActive)
@@ -14,29 +19,6 @@
 {
     <p><a href="/MyStartups/@Model.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit startup</a></p>
 }
-
-<section class="mb-4">
-    <h2 class="h4">Who did it</h2>
-    @if (Model.Founders.Count == 0)
-    {
-        <p>No active founders.</p>
-    }
-    else
-    {
-        <ul>
-            @foreach (var founder in Model.Founders)
-            {
-                <li>
-                    @founder.Name @founder.Surname
-                    @if (founder.Role is not null)
-                    {
-                        <span class="text-muted">(@founder.Role)</span>
-                    }
-                </li>
-            }
-        </ul>
-    }
-</section>
 
 <section class="mb-4">
     <h2 class="h4">Info</h2>
@@ -51,6 +33,54 @@
 </section>
 
 <section class="mb-4">
+    <h2 class="h4">Team</h2>
+    @if (Model.Founders.Count == 0)
+    {
+        <p>No active team members.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var member in Model.Founders)
+            {
+                <li>
+                    <a href="/Founders/@member.UserId">@member.Name @member.Surname</a>
+                    @if (member.Role is not null)
+                    {
+                        <span>- @member.Role</span>
+                    }
+                    @if (member.IsCreator)
+                    {
+                        <span class="badge text-bg-primary">Creator</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Photos and videos</h2>
+    @if (Model.Photos.Count == 0 && Model.Videos.Count == 0)
+    {
+        <p>No photos or videos.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var photo in Model.Photos)
+            {
+                <li>Photo: @(photo.Title ?? "Untitled")</li>
+            }
+            @foreach (var video in Model.Videos)
+            {
+                <li>Video: @(video.Title ?? "Untitled")</li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
     <h2 class="h4">Documents</h2>
     @if (Model.Documents.Count == 0)
     {
@@ -61,7 +91,7 @@
         <ul>
             @foreach (var document in Model.Documents)
             {
-                <li>@(document.Title ?? "Untitled document")</li>
+                <li><a href="@document.Url">@document.Title</a></li>
             }
         </ul>
     }
@@ -79,27 +109,6 @@
             @foreach (var link in Model.Links)
             {
                 <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@(link.Title ?? link.Url)</a></li>
-            }
-        </ul>
-    }
-</section>
-
-<section class="mb-4">
-    <h2 class="h4">Photos and videos</h2>
-    @if (Model.Photos.Count == 0 && Model.Videos.Count == 0)
-    {
-        <p>No photos or videos.</p>
-    }
-    else
-    {
-        <ul>
-            @foreach (var photo in Model.Photos)
-            {
-                <li>Photo: @(photo.Title ?? "Untitled") @(photo.IsPrimary ? "(main)" : "")</li>
-            }
-            @foreach (var video in Model.Videos)
-            {
-                <li>Video: @(video.Title ?? "Untitled")</li>
             }
         </ul>
     }

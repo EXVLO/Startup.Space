@@ -7,8 +7,9 @@ using StartupLab.Repositories.StartupDocuments.Interfaces;
 using StartupLab.Repositories.StartupLinks.Interfaces;
 using StartupLab.Repositories.StartupPhotos.Interfaces;
 using StartupLab.Repositories.Startups.Interfaces;
-using StartupLab.Repositories.StartupVideos.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Startups.Interfaces;
 
 namespace StartupLab.Services.Startups;
@@ -16,21 +17,19 @@ namespace StartupLab.Services.Startups;
 /// <summary>
 /// Implementation of <see cref="IStartupService"/>.
 /// </summary>
-public class StartupService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IStartupPhotoWriteRepository photoWriteRepository, IStartupVideoWriteRepository videoWriteRepository, IStartupDocumentWriteRepository documentWriteRepository, IStartupLinkWriteRepository linkWriteRepository, ICategoryReadRepository categoryReadRepository, IUserReadRepository userReadRepository) : IStartupService
+public class StartupService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IStartupPhotoReadRepository photoReadRepository, IStartupPhotoWriteRepository photoWriteRepository, IStartupDocumentReadRepository documentReadRepository, IStartupDocumentWriteRepository documentWriteRepository, IStartupLinkWriteRepository linkWriteRepository, ICategoryReadRepository categoryReadRepository, IUserReadRepository userReadRepository, IFileStorageService fileStorage) : IStartupService
 {
     // Page size is still open (Q-SU-12).
     private const int PageSize = 12;
     private const int MaxCategories = 200;
     private const int MaxSearchLength = 100;
     private const int MaxOwnStartups = 100;
+    private const int MaxTitleLength = 200;
+    private const string CoverTitle = "Cover";
 
     public async Task<StartupListViewModel> GetStartupsPageAsync(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
     {
-        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        if (search?.Length > MaxSearchLength)
-        {
-            search = search[..MaxSearchLength];
-        }
+        search = CleanSearch(search);
 
         var categories = await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken);
         if (categoryId is not null && !categories.Any(c => c.Id == categoryId))
@@ -44,7 +43,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             var founder = await userReadRepository.GetByIdAsync(id, cancellationToken);
             if (founder is { IsActive: true })
             {
-                founderName = $"{founder.Name} {founder.Surname}".Trim();
+                founderName = FullName(founder.Name, founder.Surname);
             }
             else
             {
@@ -89,39 +88,46 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             DateCreated = startup.DateCreated,
             IsActive = startup.IsActive,
             CanEdit = canEdit,
-            Founders = startup.UserStartups
-                .Select(us => new StartupFounderViewModel
-                {
-                    UserId = us.UserId,
-                    Name = us.User.Name,
-                    Surname = us.User.Surname,
-                    Role = us.Role,
-                    PhotoAddressKey = us.User.Photo?.AddressKey
-                })
-                .ToList(),
+            CoverUrl = CoverUrl(startup),
+            Founders = ToTeam(startup),
             Categories = ActiveCategories(startup),
             Photos = startup.Photos
-                .Select(p => ToMedia(p.Id, p.AddressKey, p.Title, p.Description, p.DisplayOrder, p.IsPrimary))
+                .Where(p => !p.IsPrimary)
+                .Select(p => ToMedia(p.Id, p.AddressKey, p.Title, p.Description, p.DisplayOrder, false))
                 .ToList(),
             Videos = startup.Videos
                 .Select(v => ToMedia(v.Id, v.AddressKey, v.Title, v.Description, v.DisplayOrder, false))
                 .ToList(),
-            Documents = startup.Documents
-                .Select(d => ToMedia(d.Id, d.AddressKey, d.Title, d.Description, d.DisplayOrder, false))
-                .ToList(),
-            Links = startup.Links
-                .Select(l => new StartupLinkViewModel { Id = l.Id, Url = l.Link, Title = l.Title, Description = l.Description, DisplayOrder = l.DisplayOrder })
-                .ToList()
+            Documents = ToDocuments(startup),
+            Links = ToLinks(startup)
         };
+    }
+
+    public async Task<StoredFile?> GetCoverAsync(int startupId, CancellationToken cancellationToken)
+    {
+        var cover = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).FirstOrDefault(p => p.IsPrimary);
+        var content = cover is null ? null : fileStorage.OpenRead(cover.AddressKey);
+        return content is null ? null : new StoredFile(content, UploadRules.ContentTypeFor(cover!.AddressKey), null);
+    }
+
+    public async Task<StoredFile?> GetDocumentAsync(int startupId, int documentId, CancellationToken cancellationToken)
+    {
+        var document = await documentReadRepository.GetByIdAsync(startupId, documentId, cancellationToken);
+        var content = document is null ? null : fileStorage.OpenRead(document.AddressKey);
+        if (content is null)
+        {
+            return null;
+        }
+
+        var extension = Path.GetExtension(document!.AddressKey);
+        var title = string.IsNullOrWhiteSpace(document.Title) ? "document" : document.Title;
+        var downloadName = title.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? title : title + extension;
+        return new StoredFile(content, UploadRules.ContentTypeFor(document.AddressKey), downloadName);
     }
 
     public async Task<MyStartupsViewModel> GetMyStartupsAsync(int userId, string? search, int? categoryId, CancellationToken cancellationToken)
     {
-        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        if (search?.Length > MaxSearchLength)
-        {
-            search = search[..MaxSearchLength];
-        }
+        search = CleanSearch(search);
 
         var categories = await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken);
         if (categoryId is not null && !categories.Any(c => c.Id == categoryId))
@@ -131,6 +137,9 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
 
         // One user has few startups, so the search and filter run on the loaded list.
         var startups = await startupReadRepository.GetByFounderAsync(userId, MaxOwnStartups, cancellationToken);
+        var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
+        var isAdmin = user is { IsActive: true, IsAdmin: true };
+
         var cards = startups
             .Where(st => search is null || st.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
             .Select(ToCard)
@@ -142,193 +151,436 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             Items = cards,
             Categories = categories.Select(ToCategory).ToList(),
             Search = search,
-            SelectedCategoryId = categoryId
+            SelectedCategoryId = categoryId,
+            ManagedStartupIds = startups
+                .Where(st => isAdmin || st.CreatorId == userId)
+                .Select(st => st.Id)
+                .ToHashSet()
         };
     }
 
-    public async Task<StartupFormViewModel?> GetFormAsync(int userId, int? startupId, CancellationToken cancellationToken)
-    {
-        var categories = (await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken))
-            .Select(ToCategory)
-            .ToList();
-
-        if (startupId is not int id)
+    public async Task<StartupCreateViewModel> GetCreateFormAsync(CancellationToken cancellationToken) =>
+        new()
         {
-            return new StartupFormViewModel { Categories = categories };
-        }
+            Categories = await GetCategoryOptionsAsync(cancellationToken),
+            RoleSuggestions = StartupRoles.Suggestions
+        };
 
-        if (await CheckAsync(userId, id, cancellationToken) != StartupChange.Saved)
+    public async Task<StartupEditViewModel?> GetEditAsync(int userId, int startupId, CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(userId, startupId, cancellationToken);
+        if (!access.CanEdit)
         {
             return null;
         }
 
-        var startup = await startupReadRepository.GetDetailsAsync(id, cancellationToken);
+        var startup = await startupReadRepository.GetDetailsAsync(startupId, cancellationToken);
         if (startup is null)
         {
             return null;
         }
 
-        return new StartupFormViewModel
+        return new StartupEditViewModel
         {
             StartupId = startup.Id,
-            Name = startup.Name,
-            Description = startup.Description,
-            CategoryIds = startup.StartupCategories.Select(sc => sc.CategoryId).ToList(),
+            Info = new StartupFormViewModel
+            {
+                StartupId = startup.Id,
+                Name = startup.Name,
+                Description = startup.Description,
+                CategoryIds = startup.StartupCategories.Select(sc => sc.CategoryId).ToList(),
+                IsActive = startup.IsActive,
+                Categories = await GetCategoryOptionsAsync(cancellationToken)
+            },
             IsActive = startup.IsActive,
-            Categories = categories
+            CoverUrl = CoverUrl(startup),
+            Documents = ToDocuments(startup),
+            Links = ToLinks(startup),
+            Team = ToTeam(startup),
+            CurrentUserId = userId,
+            CanManageTeam = access.CanManage,
+            RoleSuggestions = StartupRoles.Suggestions
         };
     }
 
-    public async Task<bool> CanEditAsync(int startupId, int userId, CancellationToken cancellationToken) =>
-        await CheckAsync(userId, startupId, cancellationToken) == StartupChange.Saved;
+    public async Task<IReadOnlyList<CategoryItemViewModel>> GetCategoryOptionsAsync(CancellationToken cancellationToken) =>
+        (await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken))
+            .Select(ToCategory)
+            .ToList();
 
-    public async Task<int?> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken)
+    public async Task<bool> CanEditAsync(int startupId, int userId, CancellationToken cancellationToken) =>
+        (await GetAccessAsync(userId, startupId, cancellationToken)).CanEdit;
+
+    public async Task<StartupCreateResult> CreateAsync(int userId, NewStartup startup, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(startup.Name);
 
         var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
         if (user is not { IsActive: true })
         {
-            return null;
+            return new StartupCreateResult(null, "Your account is inactive.");
         }
 
-        var startup = await startupWriteRepository.CreateAsync(userId, name.Trim(), Clean(description), Clean(role), cancellationToken);
-        return startup.Id;
+        // Everything is checked first, so a bad file or link doesn't leave a half-created startup behind.
+        var role = CleanRole(startup.Role, out var roleValid);
+        if (!roleValid)
+        {
+            return new StartupCreateResult(null, $"Role can be at most {StartupRoles.MaxLength} characters.");
+        }
+
+        byte[]? cover = null;
+        if (startup.Cover is not null)
+        {
+            cover = ToCover(startup.Cover);
+            if (cover is null)
+            {
+                return new StartupCreateResult(null, "The cover photo must be a JPG, PNG or WebP image of at most 5 MB.");
+            }
+        }
+
+        if (startup.Documents.Count > StartupLimits.MaxDocuments)
+        {
+            return new StartupCreateResult(null, $"A startup can have at most {StartupLimits.MaxDocuments} documents.");
+        }
+
+        var badDocument = startup.Documents.FirstOrDefault(d => !UploadRules.IsAllowedDocument(d));
+        if (badDocument is not null)
+        {
+            return new StartupCreateResult(null, $"\"{Path.GetFileName(badDocument.FileName)}\" must be a PDF, Word, PowerPoint or Excel file of at most 10 MB.");
+        }
+
+        var links = new List<(string Url, string? Title)>();
+        foreach (var (url, title) in startup.Links.Where(l => !string.IsNullOrWhiteSpace(l.Url)))
+        {
+            var checkedUrl = CheckUrl(url!);
+            if (checkedUrl is null)
+            {
+                return new StartupCreateResult(null, $"\"{url!.Trim()}\" isn't a full web address. Links must start with http:// or https://.");
+            }
+
+            links.Add((checkedUrl, Clean(title, MaxTitleLength)));
+        }
+
+        var created = await startupWriteRepository.CreateAsync(userId, startup.Name.Trim(), Clean(startup.Description, null), role, cancellationToken);
+        var startupId = created.Id;
+
+        await startupWriteRepository.SetCategoriesAsync(startupId, await ActiveCategoryIdsAsync(startup.CategoryIds, cancellationToken), cancellationToken);
+
+        if (cover is not null)
+        {
+            await SaveCoverAsync(startupId, cover, cancellationToken);
+        }
+
+        var order = 1;
+        foreach (var document in startup.Documents)
+        {
+            await SaveDocumentAsync(startupId, document, null, order++, cancellationToken);
+        }
+
+        order = 1;
+        foreach (var (url, title) in links)
+        {
+            await linkWriteRepository.AddAsync(startupId, url, title, null, order++, cancellationToken);
+        }
+
+        return new StartupCreateResult(startupId, null);
     }
 
-    public async Task<StartupChange> UpdateAsync(int userId, int startupId, string name, string? description, CancellationToken cancellationToken)
+    public async Task<StartupChange> UpdateInfoAsync(int userId, int startupId, string name, string? description, IReadOnlyCollection<int> categoryIds, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        return await ChangeAsync(userId, startupId, () => startupWriteRepository.UpdateAsync(startupId, name.Trim(), Clean(description), cancellationToken), cancellationToken);
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        await startupWriteRepository.UpdateAsync(startupId, name.Trim(), Clean(description, null), cancellationToken);
+        await startupWriteRepository.SetCategoriesAsync(startupId, await ActiveCategoryIdsAsync(categoryIds, cancellationToken), cancellationToken);
+        return StartupChange.Saved;
     }
 
     public async Task<StartupChange> ActivateAsync(int userId, int startupId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => startupWriteRepository.ActivateAsync(startupId, cancellationToken), cancellationToken);
+        await ManageAsync(userId, startupId, () => startupWriteRepository.ActivateAsync(startupId, cancellationToken), cancellationToken);
 
     public async Task<StartupChange> DeactivateAsync(int userId, int startupId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => startupWriteRepository.DeactivateAsync(startupId, cancellationToken), cancellationToken);
+        await ManageAsync(userId, startupId, () => startupWriteRepository.DeactivateAsync(startupId, cancellationToken), cancellationToken);
 
     public async Task<StartupChange> DeleteAsync(int userId, int startupId, CancellationToken cancellationToken)
     {
-        if (await startupReadRepository.GetByIdAsync(startupId, cancellationToken) is null)
+        var access = await GetAccessAsync(userId, startupId, cancellationToken);
+        if (!access.Exists)
         {
             return StartupChange.NotFound;
         }
 
-        // Only admins may hard delete a startup (team decision); founders use DeactivateAsync.
-        var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
-        if (user is not { IsActive: true, IsAdmin: true })
+        // Only admins may hard delete a startup (team decision); the creator archives it instead.
+        if (!access.IsAdmin)
         {
             return StartupChange.NotAllowed;
         }
 
-        // The photo, video and document files stay in storage until FileStorageService exists (Q-DATA-2).
-        return await startupWriteRepository.DeleteAsync(startupId, cancellationToken) is null ? StartupChange.NotFound : StartupChange.Saved;
-    }
-
-    public async Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, string? role, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => startupWriteRepository.AddFounderAsync(startupId, founderUserId, Clean(role), cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> RemoveFounderAsync(int userId, int startupId, int founderUserId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => startupWriteRepository.RemoveFounderAsync(startupId, founderUserId, cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> SetCategoriesAsync(int userId, int startupId, IReadOnlyCollection<int> categoryIds, CancellationToken cancellationToken)
-    {
-        var activeIds = (await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken))
-            .Select(c => c.Id)
-            .ToHashSet();
-
-        var allowedIds = categoryIds
-            .Where(activeIds.Contains)
-            .Distinct()
-            .ToList();
-
-        return await ChangeAsync(userId, startupId, () => startupWriteRepository.SetCategoriesAsync(startupId, allowedIds, cancellationToken), cancellationToken);
-    }
-
-    public async Task<StartupChange> AddPhotoAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressKey);
-
-        return await ChangeAsync(userId, startupId, async () =>
+        var addressKeys = await startupWriteRepository.DeleteAsync(startupId, cancellationToken);
+        if (addressKeys is null)
         {
-            await photoWriteRepository.AddAsync(startupId, addressKey.Trim(), Clean(title), Clean(description), displayOrder, cancellationToken);
-            return true;
-        }, cancellationToken);
-    }
+            return StartupChange.NotFound;
+        }
 
-    public async Task<StartupChange> UpdatePhotoAsync(int userId, int startupId, int photoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => photoWriteRepository.UpdateAsync(startupId, photoId, Clean(title), Clean(description), displayOrder, cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> SetPrimaryPhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => photoWriteRepository.SetPrimaryAsync(startupId, photoId, cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> DeletePhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, async () => await photoWriteRepository.DeleteAsync(startupId, photoId, cancellationToken) is not null, cancellationToken);
-
-    public async Task<StartupChange> AddVideoAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressKey);
-
-        return await ChangeAsync(userId, startupId, async () =>
+        foreach (var key in addressKeys)
         {
-            await videoWriteRepository.AddAsync(startupId, addressKey.Trim(), Clean(title), Clean(description), displayOrder, cancellationToken);
-            return true;
-        }, cancellationToken);
+            fileStorage.Delete(key);
+        }
+
+        return StartupChange.Saved;
     }
 
-    public async Task<StartupChange> UpdateVideoAsync(int userId, int startupId, int videoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => videoWriteRepository.UpdateAsync(startupId, videoId, Clean(title), Clean(description), displayOrder, cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> DeleteVideoAsync(int userId, int startupId, int videoId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, async () => await videoWriteRepository.DeleteAsync(startupId, videoId, cancellationToken) is not null, cancellationToken);
-
-    public async Task<StartupChange> AddDocumentAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressKey);
-
-        return await ChangeAsync(userId, startupId, async () =>
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
         {
-            await documentWriteRepository.AddAsync(startupId, addressKey.Trim(), Clean(title), Clean(description), displayOrder, cancellationToken);
-            return true;
-        }, cancellationToken);
+            return check;
+        }
+
+        var cover = ToCover(upload);
+        if (cover is null)
+        {
+            return StartupChange.InvalidFile;
+        }
+
+        await SaveCoverAsync(startupId, cover, cancellationToken);
+        return StartupChange.Saved;
     }
 
-    public async Task<StartupChange> UpdateDocumentAsync(int userId, int startupId, int documentId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => documentWriteRepository.UpdateAsync(startupId, documentId, Clean(title), Clean(description), displayOrder, cancellationToken), cancellationToken);
-
-    public async Task<StartupChange> DeleteDocumentAsync(int userId, int startupId, int documentId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, async () => await documentWriteRepository.DeleteAsync(startupId, documentId, cancellationToken) is not null, cancellationToken);
-
-    public async Task<StartupChange> AddLinkAsync(int userId, int startupId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<StartupChange> RemoveCoverAsync(int userId, int startupId, CancellationToken cancellationToken)
     {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var covers = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(p => p.IsPrimary).ToList();
+        return await DeletePhotosAsync(startupId, covers, cancellationToken) > 0 ? StartupChange.Saved : StartupChange.NotFound;
+    }
+
+    public async Task<StartupChange> AddDocumentAsync(int userId, int startupId, FileUpload upload, string? title, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        if (!UploadRules.IsAllowedDocument(upload))
+        {
+            return StartupChange.InvalidFile;
+        }
+
+        var documents = await documentReadRepository.GetByStartupIdAsync(startupId, cancellationToken);
+        if (documents.Count >= StartupLimits.MaxDocuments)
+        {
+            return StartupChange.LimitReached;
+        }
+
+        await SaveDocumentAsync(startupId, upload, title, documents.Count + 1, cancellationToken);
+        return StartupChange.Saved;
+    }
+
+    public async Task<StartupChange> DeleteDocumentAsync(int userId, int startupId, int documentId, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var addressKey = await documentWriteRepository.DeleteAsync(startupId, documentId, cancellationToken);
+        if (addressKey is null)
+        {
+            return StartupChange.NotFound;
+        }
+
+        fileStorage.Delete(addressKey);
+        return StartupChange.Saved;
+    }
+
+    public async Task<StartupChange> AddLinkAsync(int userId, int startupId, string url, string? title, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
         var checkedUrl = CheckUrl(url);
-
-        return await ChangeAsync(userId, startupId, async () =>
+        if (checkedUrl is null)
         {
-            await linkWriteRepository.AddAsync(startupId, checkedUrl, Clean(title), Clean(description), displayOrder, cancellationToken);
-            return true;
-        }, cancellationToken);
+            return StartupChange.InvalidLink;
+        }
+
+        var startup = await startupReadRepository.GetDetailsAsync(startupId, cancellationToken);
+        if (startup!.Links.Count >= StartupLimits.MaxLinks)
+        {
+            return StartupChange.LimitReached;
+        }
+
+        await linkWriteRepository.AddAsync(startupId, checkedUrl, Clean(title, MaxTitleLength), null, startup.Links.Count + 1, cancellationToken);
+        return StartupChange.Saved;
     }
 
-    public async Task<StartupChange> UpdateLinkAsync(int userId, int startupId, int linkId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<StartupChange> DeleteLinkAsync(int userId, int startupId, int linkId, CancellationToken cancellationToken)
     {
-        var checkedUrl = CheckUrl(url);
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
 
-        return await ChangeAsync(userId, startupId, () => linkWriteRepository.UpdateAsync(startupId, linkId, checkedUrl, Clean(title), Clean(description), displayOrder, cancellationToken), cancellationToken);
+        return await linkWriteRepository.DeleteAsync(startupId, linkId, cancellationToken) ? StartupChange.Saved : StartupChange.NotFound;
     }
 
-    public async Task<StartupChange> DeleteLinkAsync(int userId, int startupId, int linkId, CancellationToken cancellationToken) =>
-        await ChangeAsync(userId, startupId, () => linkWriteRepository.DeleteAsync(startupId, linkId, cancellationToken), cancellationToken);
+    public async Task<StartupChange> AddMemberAsync(int userId, int startupId, string email, string? role, CancellationToken cancellationToken)
+    {
+        var check = await CheckManageAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var cleanRole = CleanRole(role, out var roleValid);
+        if (!roleValid)
+        {
+            return StartupChange.InvalidRole;
+        }
+
+        var member = string.IsNullOrWhiteSpace(email) ? null : await userReadRepository.GetByEmailAsync(email, cancellationToken);
+        if (member is not { IsActive: true })
+        {
+            return StartupChange.UserNotFound;
+        }
+
+        var startup = await startupReadRepository.GetDetailsAsync(startupId, cancellationToken);
+        if (startup!.UserStartups.Any(us => us.UserId == member.Id) || await startupReadRepository.IsFounderAsync(startupId, member.Id, cancellationToken))
+        {
+            return StartupChange.AlreadyMember;
+        }
+
+        if (startup.UserStartups.Count >= StartupLimits.MaxMembers)
+        {
+            return StartupChange.LimitReached;
+        }
+
+        return await startupWriteRepository.AddFounderAsync(startupId, member.Id, cleanRole, cancellationToken) ? StartupChange.Saved : StartupChange.UserNotFound;
+    }
+
+    public async Task<StartupChange> SetMemberRoleAsync(int userId, int startupId, int memberUserId, string? role, CancellationToken cancellationToken)
+    {
+        var check = await CheckManageAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var cleanRole = CleanRole(role, out var roleValid);
+        if (!roleValid)
+        {
+            return StartupChange.InvalidRole;
+        }
+
+        return await startupWriteRepository.SetFounderRoleAsync(startupId, memberUserId, cleanRole, cancellationToken) ? StartupChange.Saved : StartupChange.NotFound;
+    }
+
+    public async Task<StartupChange> RemoveMemberAsync(int userId, int startupId, int memberUserId, CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(userId, startupId, cancellationToken);
+        if (!access.Exists)
+        {
+            return StartupChange.NotFound;
+        }
+
+        if (access.CreatorId == memberUserId)
+        {
+            return access.CanManage || userId == memberUserId ? StartupChange.CreatorMustTransferFirst : StartupChange.NotAllowed;
+        }
+
+        // The creator or an admin removes anyone else; any other member may only leave on their own.
+        var leaving = userId == memberUserId && access.IsMember;
+        if (!access.CanManage && !leaving)
+        {
+            return StartupChange.NotAllowed;
+        }
+
+        return await startupWriteRepository.RemoveFounderAsync(startupId, memberUserId, cancellationToken) ? StartupChange.Saved : StartupChange.NotFound;
+    }
+
+    public async Task<StartupChange> TransferCreatorAsync(int userId, int startupId, int newCreatorUserId, CancellationToken cancellationToken)
+    {
+        var check = await CheckManageAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        // The new creator must be an active member, so the role never goes to someone who can't use it.
+        if (!await startupReadRepository.IsFounderAsync(startupId, newCreatorUserId, cancellationToken))
+        {
+            return StartupChange.NotFound;
+        }
+
+        return await startupWriteRepository.SetCreatorAsync(startupId, newCreatorUserId, cancellationToken) ? StartupChange.Saved : StartupChange.NotFound;
+    }
 
     /// <summary>
-    /// Checks that the startup exists and the user may change it, then runs <paramref name="change"/>.
-    /// The change returns false when the part it changes doesn't exist.
+    /// What the user may do with the startup.
     /// </summary>
-    private async Task<StartupChange> ChangeAsync(int userId, int startupId, Func<Task<bool>> change, CancellationToken cancellationToken)
+    private sealed record Access(bool Exists, int? CreatorId, bool IsMember, bool IsAdmin, bool IsCreator)
     {
-        var check = await CheckAsync(userId, startupId, cancellationToken);
+        /// <summary>
+        /// Content: any active team member or an admin.
+        /// </summary>
+        public bool CanEdit => Exists && (IsMember || IsAdmin);
+
+        /// <summary>
+        /// Team, roles, archiving and the creator role: the creator or an admin.
+        /// </summary>
+        public bool CanManage => Exists && (IsCreator || IsAdmin);
+    }
+
+    private async Task<Access> GetAccessAsync(int userId, int startupId, CancellationToken cancellationToken)
+    {
+        var startup = await startupReadRepository.GetByIdAsync(startupId, cancellationToken);
+        if (startup is null)
+        {
+            return new Access(false, null, false, false, false);
+        }
+
+        var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
+        if (user is not { IsActive: true })
+        {
+            return new Access(true, startup.CreatorId, false, false, false);
+        }
+
+        var isMember = await startupReadRepository.IsFounderAsync(startupId, userId, cancellationToken);
+        return new Access(true, startup.CreatorId, isMember, user.IsAdmin, isMember && startup.CreatorId == userId);
+    }
+
+    private async Task<StartupChange> CheckEditAsync(int userId, int startupId, CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(userId, startupId, cancellationToken);
+        return !access.Exists ? StartupChange.NotFound : access.CanEdit ? StartupChange.Saved : StartupChange.NotAllowed;
+    }
+
+    private async Task<StartupChange> CheckManageAsync(int userId, int startupId, CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(userId, startupId, cancellationToken);
+        return !access.Exists ? StartupChange.NotFound : access.CanManage ? StartupChange.Saved : StartupChange.NotAllowed;
+    }
+
+    private async Task<StartupChange> ManageAsync(int userId, int startupId, Func<Task<bool>> change, CancellationToken cancellationToken)
+    {
+        var check = await CheckManageAsync(userId, startupId, cancellationToken);
         if (check != StartupChange.Saved)
         {
             return check;
@@ -337,53 +589,145 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         return await change() ? StartupChange.Saved : StartupChange.NotFound;
     }
 
-    /// <summary>
-    /// Returns <see cref="StartupChange.Saved"/> when the startup exists and the user is active and either
-    /// one of its active founders or an admin.
-    /// </summary>
-    private async Task<StartupChange> CheckAsync(int userId, int startupId, CancellationToken cancellationToken)
+    private async Task<List<int>> ActiveCategoryIdsAsync(IReadOnlyCollection<int> categoryIds, CancellationToken cancellationToken)
     {
-        if (await startupReadRepository.GetByIdAsync(startupId, cancellationToken) is null)
-        {
-            return StartupChange.NotFound;
-        }
+        var activeIds = (await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken))
+            .Select(c => c.Id)
+            .ToHashSet();
 
-        var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
-        if (user is not { IsActive: true })
-        {
-            return StartupChange.NotAllowed;
-        }
-
-        if (user.IsAdmin || await startupReadRepository.IsFounderAsync(startupId, userId, cancellationToken))
-        {
-            return StartupChange.Saved;
-        }
-
-        return StartupChange.NotAllowed;
+        return categoryIds
+            .Where(activeIds.Contains)
+            .Distinct()
+            .ToList();
     }
 
     /// <summary>
-    /// Trims a text value and turns a blank one into null.
+    /// Checks the upload and turns it into cover JPEG bytes, or returns null if it isn't an allowed image.
     /// </summary>
-    private static string? Clean(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static byte[]? ToCover(FileUpload upload)
+    {
+        if (!UploadRules.IsAllowedCover(upload))
+        {
+            return null;
+        }
+
+        using var stream = upload.OpenReadStream();
+        return CoverImage.ToCoverJpeg(stream);
+    }
 
     /// <summary>
-    /// Returns the trimmed URL, or throws if it isn't an absolute http or https address.
+    /// Saves the cover as the startup's primary photo and removes the previous cover and its file.
     /// </summary>
-    private static string CheckUrl(string url)
+    private async Task SaveCoverAsync(int startupId, byte[] cover, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+        var oldCovers = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(p => p.IsPrimary).ToList();
 
-        // Only http and https are allowed, so a "javascript:" link can't end up in a page.
+        var addressKey = await fileStorage.SaveAsync(cover, $"startups/{startupId}/cover", ".jpg", cancellationToken);
+        var photo = await photoWriteRepository.AddAsync(startupId, addressKey, CoverTitle, null, 0, cancellationToken);
+        await photoWriteRepository.SetPrimaryAsync(startupId, photo.Id, cancellationToken);
+        await DeletePhotosAsync(startupId, oldCovers, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes the photos and their files. Returns how many were deleted.
+    /// </summary>
+    private async Task<int> DeletePhotosAsync(int startupId, IEnumerable<StartupPhoto> photos, CancellationToken cancellationToken)
+    {
+        var deleted = 0;
+        foreach (var photo in photos)
+        {
+            var addressKey = await photoWriteRepository.DeleteAsync(startupId, photo.Id, cancellationToken);
+            if (addressKey is not null)
+            {
+                fileStorage.Delete(addressKey);
+                deleted++;
+            }
+        }
+
+        return deleted;
+    }
+
+    private async Task SaveDocumentAsync(int startupId, FileUpload upload, string? title, int displayOrder, CancellationToken cancellationToken)
+    {
+        await using var stream = upload.OpenReadStream();
+        var addressKey = await fileStorage.SaveAsync(stream, $"startups/{startupId}/documents", UploadRules.DocumentExtension(upload.FileName), cancellationToken);
+        var shownTitle = Clean(title, MaxTitleLength) ?? Clean(Path.GetFileName(upload.FileName), MaxTitleLength) ?? "Document";
+        await documentWriteRepository.AddAsync(startupId, addressKey, shownTitle, null, displayOrder, cancellationToken);
+    }
+
+    private static string? CleanSearch(string? search)
+    {
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        return search?.Length > MaxSearchLength ? search[..MaxSearchLength] : search;
+    }
+
+    /// <summary>
+    /// Trims a text value, turns a blank one into null, and cuts it to <paramref name="maxLength"/> when given.
+    /// </summary>
+    private static string? Clean(string? value, int? maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return maxLength is int max && trimmed.Length > max ? trimmed[..max] : trimmed;
+    }
+
+    /// <summary>
+    /// Trims a role and turns a blank one into null. <paramref name="valid"/> is false when it's too long.
+    /// </summary>
+    private static string? CleanRole(string? role, out bool valid)
+    {
+        var cleaned = Clean(role, null);
+        valid = cleaned is null || cleaned.Length <= StartupRoles.MaxLength;
+        return cleaned;
+    }
+
+    /// <summary>
+    /// Returns the trimmed URL, or null if it isn't an absolute http or https address.
+    /// </summary>
+    // Only http and https are allowed, so a "javascript:" link can't end up in a page.
+    private static string? CheckUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
         var trimmed = url.Trim();
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            throw new ArgumentException("The URL must be an absolute http or https address.", nameof(url));
-        }
-
-        return trimmed;
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? trimmed : null;
     }
+
+    private static string FullName(string name, string? surname) =>
+        $"{name} {surname}".Trim();
+
+    private static string? CoverUrl(Startup startup) =>
+        startup.Photos.Any(p => p.IsPrimary) ? $"/Startups/{startup.Id}/Cover" : null;
+
+    private static List<StartupFounderViewModel> ToTeam(Startup startup) =>
+        startup.UserStartups
+            .Select(us => new StartupFounderViewModel
+            {
+                UserId = us.UserId,
+                Name = us.User.Name,
+                Surname = us.User.Surname,
+                Role = us.Role,
+                IsCreator = us.UserId == startup.CreatorId,
+                PhotoAddressKey = us.User.Photo?.AddressKey
+            })
+            .ToList();
+
+    private static List<StartupDocumentViewModel> ToDocuments(Startup startup) =>
+        startup.Documents
+            .Select(d => new StartupDocumentViewModel { Id = d.Id, Title = d.Title ?? "Document", Url = $"/Startups/{startup.Id}/Documents/{d.Id}" })
+            .ToList();
+
+    private static List<StartupLinkViewModel> ToLinks(Startup startup) =>
+        startup.Links
+            .Select(l => new StartupLinkViewModel { Id = l.Id, Url = l.Link, Title = l.Title, Description = l.Description, DisplayOrder = l.DisplayOrder })
+            .ToList();
 
     private static StartupCardViewModel ToCard(Startup startup) =>
         new()

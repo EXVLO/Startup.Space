@@ -1,7 +1,7 @@
 namespace StartupLab.Models.ViewModels.Startups;
 
 /// <summary>
-/// One active founder on the startup details page ("Who did it").
+/// One active team member of a startup, shown as "User - Role".
 /// </summary>
 public class StartupFounderViewModel
 {
@@ -17,7 +17,12 @@ public class StartupFounderViewModel
     public string? Role { get; init; }
 
     /// <summary>
-    /// Key of the founder's photo file, or null if they have none.
+    /// True for the startup's creator, who manages the team, roles and archiving.
+    /// </summary>
+    public bool IsCreator { get; init; }
+
+    /// <summary>
+    /// Key of the person's photo file, or null if they have none.
     /// </summary>
     public string? PhotoAddressKey { get; init; }
 }

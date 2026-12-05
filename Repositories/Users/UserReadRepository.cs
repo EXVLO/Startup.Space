@@ -18,6 +18,12 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .AsNoTracking()
             .SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
+    // Identity stores NormalizedEmail in upper case, and the column has a unique index.
+    public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
+        await context.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(u => u.NormalizedEmail == email.Trim().ToUpperInvariant(), cancellationToken);
+
     public async Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken) =>
         await context.Users
             .AsNoTracking()

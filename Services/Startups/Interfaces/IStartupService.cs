@@ -1,12 +1,14 @@
 using StartupLab.Models.ViewModels.MyStartups;
 using StartupLab.Models.ViewModels.Startups;
+using StartupLab.Services.FileStorage;
 
 namespace StartupLab.Services.Startups.Interfaces;
 
 /// <summary>
-/// Startups: the public list and details, and creating, changing and deleting a startup and its founders,
-/// categories, photos, videos, documents and links. Only the startup's active founders and admins may change it
-/// (overview §7.4); every change method checks that first.
+/// Startups: the public list and details, and everything on My Startups. Content (info, categories, cover photo,
+/// documents, links) may be changed by any active team member or an admin. The team, roles, archiving and the
+/// creator role are managed only by the creator or an admin (team decisions, overview §7.4). Every change method
+/// checks this first.
 /// </summary>
 public interface IStartupService
 {
@@ -17,11 +19,21 @@ public interface IStartupService
     Task<StartupListViewModel> GetStartupsPageAsync(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets a startup with its founders, categories, photos, videos, documents and links, or null if not found.
+    /// Gets a startup with its cover, team, categories, photos, videos, documents and links, or null if not found.
     /// Inactive startups are returned too, so the Archive can link to them. <paramref name="userId"/> is the
     /// signed-in user, used only to fill <see cref="StartupDetailsViewModel.CanEdit"/>.
     /// </summary>
     Task<StartupDetailsViewModel?> GetDetailsAsync(int startupId, int? userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the startup's cover photo, or null if it has none or the file is missing.
+    /// </summary>
+    Task<StoredFile?> GetCoverAsync(int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets one of the startup's documents for download, or null if it doesn't exist or the file is missing.
+    /// </summary>
+    Task<StoredFile?> GetDocumentAsync(int startupId, int documentId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets the user's own startups, active and inactive, sorted by name, for My Startups.
@@ -30,122 +42,102 @@ public interface IStartupService
     Task<MyStartupsViewModel> GetMyStartupsAsync(int userId, string? search, int? categoryId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets the create form (when <paramref name="startupId"/> is null) or the edit form for a startup, with the
-    /// categories to choose from. Returns null if the startup doesn't exist or the user may not change it.
+    /// Gets an empty create form with the categories and roles to choose from.
     /// </summary>
-    Task<StartupFormViewModel?> GetFormAsync(int userId, int? startupId, CancellationToken cancellationToken);
+    Task<StartupCreateViewModel> GetCreateFormAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Checks whether the user may change the startup: they are active and either one of its active founders or an admin.
-    /// Returns false if the startup or the user doesn't exist.
+    /// Gets the edit page for a startup, without the checklist. Returns null if the startup doesn't exist
+    /// or the user isn't an active team member or an admin.
+    /// </summary>
+    Task<StartupEditViewModel?> GetEditAsync(int userId, int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the categories to choose from on the forms, sorted by title.
+    /// </summary>
+    Task<IReadOnlyList<Models.ViewModels.Categories.CategoryItemViewModel>> GetCategoryOptionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks whether the user may change the startup's content: they are active and either one of its active team
+    /// members or an admin. Returns false if the startup or the user doesn't exist.
     /// </summary>
     Task<bool> CanEditAsync(int startupId, int userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds a startup with the user as its first founder and returns its new id, or null if the user doesn't exist or is inactive.
-    /// <paramref name="role"/> is the user's role in the startup, for example CEO, or null.
+    /// Creates a startup with the user as its creator and first team member, then adds the categories, cover photo,
+    /// documents and links. Every file and link is checked before anything is saved.
     /// </summary>
-    Task<int?> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken);
+    Task<StartupCreateResult> CreateAsync(int userId, NewStartup startup, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the startup's name and description.
+    /// Changes the startup's name, description and categories. Inactive or missing categories are skipped.
     /// </summary>
-    Task<StartupChange> UpdateAsync(int userId, int startupId, string name, string? description, CancellationToken cancellationToken);
+    Task<StartupChange> UpdateInfoAsync(int userId, int startupId, string name, string? description, IReadOnlyCollection<int> categoryIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Makes an inactive startup active again, so it leaves the Archive.
+    /// Makes an archived startup active again. Creator or admin only.
     /// </summary>
     Task<StartupChange> ActivateAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Makes the startup inactive (soft delete), which moves it to the Archive.
+    /// Archives the startup (soft delete). Creator or admin only.
     /// </summary>
     Task<StartupChange> DeactivateAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the startup for good (hard delete), with everything that belongs to it. Only admins may do this.
+    /// Deletes the startup for good (hard delete), with everything that belongs to it and its stored files. Admins only.
     /// </summary>
     Task<StartupChange> DeleteAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds another user as a founder with their role in the startup, or null for no role.
-    /// Returns <see cref="StartupChange.NotFound"/> if that user doesn't exist or is inactive.
+    /// Sets the cover photo, cropped to 16:9 and resized to 1200x675 JPEG. A previous cover is replaced and its file deleted.
     /// </summary>
-    Task<StartupChange> AddFounderAsync(int userId, int startupId, int founderUserId, string? role, CancellationToken cancellationToken);
+    Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes a founder. If no active founders are left, the startup becomes inactive.
-    /// Returns <see cref="StartupChange.NotFound"/> if that user wasn't a founder.
+    /// Removes the cover photo and deletes its file. Returns <see cref="StartupChange.NotFound"/> if there is no cover.
     /// </summary>
-    Task<StartupChange> RemoveFounderAsync(int userId, int startupId, int founderUserId, CancellationToken cancellationToken);
+    Task<StartupChange> RemoveCoverAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces the startup's categories. Ids of categories that don't exist or are inactive are skipped.
+    /// Uploads a document (PDF, Word, PowerPoint or Excel, up to 10 MB). A blank <paramref name="title"/> uses the file name.
     /// </summary>
-    Task<StartupChange> SetCategoriesAsync(int userId, int startupId, IReadOnlyCollection<int> categoryIds, CancellationToken cancellationToken);
+    Task<StartupChange> AddDocumentAsync(int userId, int startupId, FileUpload upload, string? title, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds a photo to the startup. New photos are not primary.
-    /// </summary>
-    Task<StartupChange> AddPhotoAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Changes a photo's title, description and position.
-    /// </summary>
-    Task<StartupChange> UpdatePhotoAsync(int userId, int startupId, int photoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Makes the photo the startup's primary photo, and every other photo of the startup not primary.
-    /// </summary>
-    Task<StartupChange> SetPrimaryPhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Deletes a photo.
-    /// </summary>
-    Task<StartupChange> DeletePhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Adds a video to the startup.
-    /// </summary>
-    Task<StartupChange> AddVideoAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Changes a video's title, description and position.
-    /// </summary>
-    Task<StartupChange> UpdateVideoAsync(int userId, int startupId, int videoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Deletes a video.
-    /// </summary>
-    Task<StartupChange> DeleteVideoAsync(int userId, int startupId, int videoId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Adds a document to the startup.
-    /// </summary>
-    Task<StartupChange> AddDocumentAsync(int userId, int startupId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Changes a document's title, description and position.
-    /// </summary>
-    Task<StartupChange> UpdateDocumentAsync(int userId, int startupId, int documentId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Deletes a document.
+    /// Deletes a document and its file.
     /// </summary>
     Task<StartupChange> DeleteDocumentAsync(int userId, int startupId, int documentId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds a link to the startup. The URL must be an absolute http or https address.
+    /// Adds a link. The URL must be an absolute http or https address; a blank title shows the URL instead.
     /// </summary>
-    Task<StartupChange> AddLinkAsync(int userId, int startupId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Changes a link's URL, title, description and position. The URL must be an absolute http or https address.
-    /// </summary>
-    Task<StartupChange> UpdateLinkAsync(int userId, int startupId, int linkId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+    Task<StartupChange> AddLinkAsync(int userId, int startupId, string url, string? title, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes a link.
     /// </summary>
     Task<StartupChange> DeleteLinkAsync(int userId, int startupId, int linkId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds the active user with that email to the team, with a role or none. Creator or admin only.
+    /// </summary>
+    Task<StartupChange> AddMemberAsync(int userId, int startupId, string email, string? role, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes a team member's role; a blank role clears it. Creator or admin only.
+    /// </summary>
+    Task<StartupChange> SetMemberRoleAsync(int userId, int startupId, int memberUserId, string? role, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a team member. The creator or an admin can remove anyone except the creator; any other member can
+    /// remove themselves (Leave). If no active members are left, the startup becomes inactive.
+    /// </summary>
+    Task<StartupChange> RemoveMemberAsync(int userId, int startupId, int memberUserId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives the creator role to another active team member, who then manages the team. The old creator stays on the
+    /// team with their role. Creator or admin only.
+    /// </summary>
+    Task<StartupChange> TransferCreatorAsync(int userId, int startupId, int newCreatorUserId, CancellationToken cancellationToken);
 }

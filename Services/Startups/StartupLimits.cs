@@ -1,0 +1,16 @@
+namespace StartupLab.Services.Startups;
+
+/// <summary>
+/// Most parts one startup can have, so a single startup can't fill the storage (team decision).
+/// </summary>
+public static class StartupLimits
+{
+    public const int MaxDocuments = 20;
+    public const int MaxLinks = 20;
+    public const int MaxMembers = 20;
+
+    /// <summary>
+    /// How many links the create form offers. More can be added on the edit page.
+    /// </summary>
+    public const int LinksOnCreate = 3;
+}

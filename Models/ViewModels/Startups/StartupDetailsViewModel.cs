@@ -21,12 +21,17 @@ public class StartupDetailsViewModel
     public bool IsActive { get; init; }
 
     /// <summary>
-    /// True when the signed-in user may edit and delete the startup: one of its active founders or an admin.
+    /// True when the signed-in user may edit the startup: one of its active team members or an admin.
     /// </summary>
     public bool CanEdit { get; init; }
 
     /// <summary>
-    /// Active founders, sorted by user id. Empty when it has none.
+    /// Where the cover photo is shown from (<c>/Startups/{id}/Cover</c>), or null when the startup has no cover.
+    /// </summary>
+    public string? CoverUrl { get; init; }
+
+    /// <summary>
+    /// Active team members, sorted by user id. Empty when it has none.
     /// </summary>
     public IReadOnlyList<StartupFounderViewModel> Founders { get; init; } = [];
 
@@ -36,7 +41,7 @@ public class StartupDetailsViewModel
     public IReadOnlyList<CategoryItemViewModel> Categories { get; init; } = [];
 
     /// <summary>
-    /// Photos in display order. Empty when there are none.
+    /// Photos other than the cover, in display order. Empty when there are none.
     /// </summary>
     public IReadOnlyList<StartupMediaItemViewModel> Photos { get; init; } = [];
 
@@ -48,7 +53,7 @@ public class StartupDetailsViewModel
     /// <summary>
     /// Documents in display order. Empty when there are none.
     /// </summary>
-    public IReadOnlyList<StartupMediaItemViewModel> Documents { get; init; } = [];
+    public IReadOnlyList<StartupDocumentViewModel> Documents { get; init; } = [];
 
     /// <summary>
     /// Links in display order. Empty when there are none.

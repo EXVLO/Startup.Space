@@ -27,4 +27,9 @@ public class MyStartupsViewModel
     /// The category the list is filtered by, or null for all categories.
     /// </summary>
     public int? SelectedCategoryId { get; init; }
+
+    /// <summary>
+    /// Ids of the startups the user may archive and reactivate: the ones they created, or all of them for an admin.
+    /// </summary>
+    public IReadOnlySet<int> ManagedStartupIds { get; init; } = new HashSet<int>();
 }
