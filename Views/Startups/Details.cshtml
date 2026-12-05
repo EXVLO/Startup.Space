@@ -5,7 +5,7 @@
 
 @if (Model.CoverUrl is not null)
 {
-    <img src="@Model.CoverUrl" alt="@Model.Name cover photo" class="rounded mb-3 w-100" style="height: 280px; object-fit: cover;" />
+    <img src="@Model.CoverUrl" alt="@Model.Name cover photo" class="rounded mb-3 w-100 d-block" style="max-width: 640px; aspect-ratio: 16 / 9;" />
 }
 
 <h1>@Model.Name</h1>
