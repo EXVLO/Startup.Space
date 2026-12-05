@@ -8,7 +8,7 @@ namespace StartupLab.Repositories.Startups.Interfaces;
 public interface IStartupWriteRepository
 {
     /// <summary>
-    /// Adds a startup with the user as its first founder and returns it with its new id.
+    /// Adds a startup with the user as its first founder and its creator, and returns it with its new id.
     /// <paramref name="role"/> is that founder's role in the startup, for example founder or CEO, or null.
     /// </summary>
     Task<Startup> CreateAsync(int userId, string name, string? description, string? role, CancellationToken cancellationToken);
@@ -46,6 +46,11 @@ public interface IStartupWriteRepository
     /// Returns false if they are not a founder of the startup.
     /// </summary>
     Task<bool> SetFounderRoleAsync(int startupId, int userId, string? role, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives the creator role to the user. Returns false if the startup doesn't exist or the user isn't one of its founders.
+    /// </summary>
+    Task<bool> SetCreatorAsync(int startupId, int userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the user from the startup's founders. If no active founders are left, the startup becomes inactive.

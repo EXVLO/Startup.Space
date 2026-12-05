@@ -297,6 +297,10 @@ namespace StartupLab.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CreatorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("creator_id");
+
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date_created");
@@ -320,6 +324,9 @@ namespace StartupLab.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_startup");
+
+                    b.HasIndex("CreatorId")
+                        .HasDatabaseName("ix_startup_creator_id");
 
                     b.ToTable("startup", (string)null);
                 });
@@ -1099,6 +1106,17 @@ namespace StartupLab.Data.Migrations
                         .HasConstraintName("fk_news_video_news_news_id");
 
                     b.Navigation("News");
+                });
+
+            modelBuilder.Entity("StartupLab.Models.Entities.Startup", b =>
+                {
+                    b.HasOne("StartupLab.Models.Entities.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_startup_asp_net_users_creator_id");
+
+                    b.Navigation("Creator");
                 });
 
             modelBuilder.Entity("StartupLab.Models.Entities.StartupCategory", b =>
