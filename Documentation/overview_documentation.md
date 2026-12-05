@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.15, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.16, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -344,6 +344,7 @@ One user can have many experience entries. Any user can add them, not only mento
 | 4 | date_created | |
 | 5 | date_modified | nullable |
 | 6 | is_active | |
+| 7 | creator_id | FK to User, nullable. **Added 2026-12-05:** the user who created the startup or received the creator role (Section 7.4). Set to null if that user is deleted. |
 
 **Startup Photo**
 | # | Column | Notes |
@@ -354,7 +355,7 @@ One user can have many experience entries. Any user can add them, not only mento
 | 4 | title | nullable |
 | 5 | description | nullable |
 | 6 | display_order | |
-| 7 | is_primary | |
+| 7 | is_primary | The startup's cover photo (team decision, 2026-12-05): at most one, shown as a banner on the startup page. |
 | 8 | date_created | |
 
 **Startup Video**
@@ -649,6 +650,12 @@ Kept for reference. Section 7.1 replaces the founder, mentor, and crew rows.
 ### 7.4 Startup ownership and deletion (team decision, v0.9)
 
 - **Who can change a startup:** any of its active founders (users linked through `User_Startup`) and any admin. They can edit it and delete it. Nobody else can.
+- **Creator (team decision, 2026-12-05):** every startup has one creator (`startup.creator_id`), at first the user who created it. Only the creator and admins:
+  - add team members (by account email) and remove them, and set each member's role (`User_Startup.role`, for example CEO or CTO; suggested roles or any text up to 50 characters),
+  - archive and reactivate the startup,
+  - give the creator role to another active team member, who then has these rights instead. The old creator stays on the team with their role.
+- Every other team member edits the content (name, description, categories, cover photo, documents, links, startup checklist) and can leave the startup. The creator can't leave or be removed until they give the creator role to someone else.
+- Hard delete of a startup is for admins only.
 - **Two kinds of delete:**
   - **Soft delete** sets `is_active = false` and keeps the row and its data. Only tables with `is_active` have it.
   - **Hard delete** removes the row for good, together with everything that belongs to it.
@@ -710,6 +717,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.13 | 2026-12-01 | Answered Q-AR-1 for founders (inactive users are archived, shown by name only) and Q-AR-2 (`/Archive` has Startups and Founders tabs). | Nikoloz Khidasheli |
 | 0.14 | 2026-12-01 | Answered Q-SU-16: the startup checklist is on `/MyStartups/{id}/Checklist`, private to the startup's founders and admins, and any co-founder can mark items. | Nikoloz Khidasheli |
 | 0.15 | 2026-12-03 | Answered Q-ROLE-6 (and the open part of Q-TK-4): every Toolkit page needs login. | Nikoloz Khidasheli |
+| 0.16 | 2026-12-05 | PR review: added `startup.creator_id` and the creator rules (Section 7.4); `startup_photo.is_primary` is the cover photo. Answered Q-SU-2 and Q-DATA-2, partly answered Q-SU-8 (file types, sizes and limits). | Nikoloz Khidasheli |
 
 ---
 
@@ -762,13 +770,13 @@ These don't block the folder structure. They will be answered when each feature 
 
 ### 11.5 Startups
 - ~~**Q-SU-1:** Who can create a startup? Only users with `is_founder`?~~ **Answered (v0.5):** any user (there is no `is_founder` any more).
-- **Q-SU-2:** Can a startup have multiple founders (`User_Startup` suggests yes)? How are co-founders added: invitation, search, approval?
+- ~~**Q-SU-2:** Can a startup have multiple founders (`User_Startup` suggests yes)? How are co-founders added: invitation, search, approval?~~ **Answered (2026-12-05):** yes. The creator adds them by their account email, with a role (Section 7.4).
 - **Q-SU-3:** Does an admin need to approve a startup before it is public?
 - ~~**Q-SU-4:** Who can edit or delete a startup: any co-founder, only the creator, an admin?~~ **Answered (v0.9):** any of its founders and any admin (Section 7.4).
 - **Q-SU-5:** What fields go in the "Info" section beyond name and description (stage, year, industry, team size, etc.)?
 - **Q-SU-6:** Where does the startup's "Contact Info" come from: the founders' User Contact, or a separate startup contact?
 - **Q-SU-7:** "Website Link whatever it is": is that a single main link or multiple links (the `Startup Link` table allows many)?
-- **Q-SU-8:** What are the allowed file types and size limits for photos, videos, and documents? Are videos uploaded files or links (YouTube, etc.)?
+- **Q-SU-8:** What are the allowed file types and size limits for photos, videos, and documents? Are videos uploaded files or links (YouTube, etc.)? **Partly answered (2026-12-05):** cover photo: JPG, PNG or WebP up to 5 MB, cropped to 16:9 and resized to 1200 x 675 JPEG. Documents: PDF, Word, PowerPoint or Excel up to 10 MB, checked by extension and file content, downloadable by everyone. At most 20 documents, 20 links and 20 team members per startup. Other photos and videos are still open.
 - **Q-SU-9:** What makes a startup "Highlighted" on the Landing page? There is no field for it. **Partly answered (v0.9):** skipped for now. Later a `Highlighted Startup` table will list the startup ids to highlight (Section 6.9). Who manages that list is still open.
 - **Q-SU-10:** What does "Filter by founders" look like: a dropdown, multi-select, or search?
 - **Q-SU-11:** What does the search bar search: name, description, founder, categories?
@@ -848,7 +856,7 @@ These don't block the folder structure. They will be answered when each feature 
 
 ### 11.14 Data model
 - **Q-DATA-1:** Are all columns not marked "nullable" required?
-- **Q-DATA-2:** What exactly is `address_key`: a file path, a cloud storage key (S3/Azure Blob), or a URL? Where will files be stored?
+- ~~**Q-DATA-2:** What exactly is `address_key`: a file path, a cloud storage key (S3/Azure Blob), or a URL? Where will files be stored?~~ **Answered (2026-12-05):** files are stored in a local folder outside `wwwroot` (`App_Data/uploads`, or `FileStorage:RootPath` in the settings) and served by the app. `address_key` is the file's path inside that folder, for example `startups/21/documents/<random>.pdf`. Cloud storage can replace it later behind `FileStorageService`.
 - **Q-DATA-3:** Should `email` be unique on User? (The Crew Member table was removed in v0.5.)
 - **Q-DATA-4:** "Tags" vs "Category". **Partly answered (2026-10-24):** they are separate tables. `Tag` is for News and `Category` is for Startups. Startup tags are still open (Q-SU-14).
 - ~~**Q-DATA-5:** Should deletes be soft (via `is_active`) or hard? Tables like Startup Photo have no `is_active`.~~ **Answered (v0.9):** users and startups support both. Other tables with `is_active` are only soft deleted, and tables without it are only hard deleted (Section 7.4).

@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.33. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/{id}/Checklist`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.34. This is the planned structure. Built so far: the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -50,7 +50,7 @@ Startup.Lab/
 │   │   └── NewsController.cs
 │   ├── AboutUs/                     # /AboutUs, /AboutUs/Team
 │   │   └── AboutUsController.cs
-│   ├── MyStartups/                  # /MyStartups: own startups, create, edit, archive, reactivate, checklist (uses StartupService and StartupChecklistService)
+│   ├── MyStartups/                  # /MyStartups, /MyStartups/New, /MyStartups/{id}/Edit (info, cover, documents, links, team, checklist), archive (uses StartupService and StartupChecklistService)
 │   │   └── MyStartupsController.cs
 │   ├── Booking/                     # /Booking; mentor booking page (pending: Q-BOOK-14)
 │   ├── Admin/                       # give mentor role (pending: route, Q-ROLE-4)
@@ -102,7 +102,10 @@ Startup.Lab/
 │       │   ├── StartupFounderViewModel.cs   # one founder in "Who did it"
 │       │   ├── StartupMediaItemViewModel.cs # one photo, video or document
 │       │   ├── StartupLinkViewModel.cs
-│       │   ├── StartupFormViewModel.cs      # create/edit form on My Startups
+│       │   ├── StartupDocumentViewModel.cs  # title and download address
+│       │   ├── StartupCreateViewModel.cs    # create form on My Startups (files are sent next to it)
+│       │   ├── StartupEditViewModel.cs      # edit page: info, cover, documents, links, team, checklist
+│       │   ├── StartupFormViewModel.cs      # name, description and categories (the Info section)
 │       │   ├── StartupChecklistViewModel.cs # startup checklist with this startup's progress (/MyStartups/{id}/Checklist)
 │       │   └── StartupChecklistItemViewModel.cs
 │       ├── MyStartups/
@@ -161,10 +164,14 @@ Startup.Lab/
 │   │   │   └── IAccountService.cs
 │   │   ├── AccountResult.cs         # success, or messages safe to show on the form
 │   │   └── AccountService.cs
-│   ├── Startups/                    # list, details, and founder/admin-checked changes
+│   ├── Startups/                    # list, details, My Startups; member/creator/admin-checked changes
 │   │   ├── Interfaces/
 │   │   │   └── IStartupService.cs
-│   │   ├── StartupChange.cs         # result of a change: saved, not found, or not allowed
+│   │   ├── NewStartup.cs            # everything the create form sends
+│   │   ├── StartupChange.cs         # result of a change: saved, not found, not allowed, or what was wrong
+│   │   ├── StartupCreateResult.cs   # new startup id, or the message to show
+│   │   ├── StartupLimits.cs         # 20 documents, 20 links, 20 team members per startup
+│   │   ├── StartupRoles.cs          # suggested roles (CEO, CTO, ...) and the 50-character limit
 │   │   └── StartupService.cs
 │   ├── Founders/                    # founder list and details (every active user is a founder)
 │   │   ├── Interfaces/
@@ -200,7 +207,14 @@ Startup.Lab/
 │   │   ├── Interfaces/
 │   │   │   └── IArchiveService.cs
 │   │   └── ArchiveService.cs
-│   └── FileStorage/                 # (pending: Q-DATA-2, what address_key is)
+│   └── FileStorage/                 # uploaded files in App_Data/uploads (outside wwwroot); address_key is the path inside it
+│       ├── Interfaces/
+│       │   └── IFileStorageService.cs
+│       ├── CoverImage.cs            # crop to 16:9, resize to 1200x675 JPEG (SkiaSharp)
+│       ├── FileStorageService.cs
+│       ├── FileUpload.cs            # an upload without IFormFile, so services don't depend on ASP.NET Core forms
+│       ├── StoredFile.cs            # a file to send to the browser
+│       └── UploadRules.cs           # allowed types and sizes, checked by extension and the file's first bytes
 │
 ├── Repositories/                    # one folder per entity group; every group has the same four files as Users/
 │   ├── Users/                       # User, UserExperience (mentors are users with IsMentor); soft (DeactivateAsync) and hard (DeleteAsync) delete; both deactivate startups left with no active founders
@@ -334,7 +348,7 @@ Startup.Lab/
 │   ├── News/                        # Index
 │   ├── AboutUs/                     # Index, Team, _MentorCard (shared card partial)
 │   ├── Profile/                     # Index
-│   ├── MyStartups/                  # Index
+│   ├── MyStartups/                  # Index, New, Edit
 │   ├── Settings/                    # Index
 │   ├── Booking/                     # Index, Mentor (pending: Q-BOOK-14)
 │   ├── Admin/                       # Users (give mentor role) (pending: Q-ROLE-4)
@@ -350,7 +364,7 @@ Startup.Lab/
 |---|---|---|
 | `AccountService` | Register, login, and logout. Lives in `Services/Account/`. Uses ASP.NET Core Identity (`UserManager`, `SignInManager`) because the password is not a column on `User`. Email must be unique. An inactive user cannot sign in. Forgot password is still open (Q-AUTH-7). Email confirmation is not required (Q-AUTH-6) | Identity, not a repository |
 | `UserService` | Profile data, photos, contacts, experience, and deactivating or deleting the account. Lives in `Services/Users/`. `Controllers/Users/ProfileController` (`/Profile`) and `SettingsController` (`/Settings`) are the callers. The signed-in user comes from `CurrentUser`, which reads the id set by `AccountService`. Password and email changes stay open (Q-PR-3) | `IUserReadRepository`, `IUserWriteRepository`, `IUserPhotoWriteRepository`, `IUserContactWriteRepository` |
-| `StartupService` | Startup list (search, filters, pagination), details, create/edit, founders (including each person's role in the startup) and categories, photos/videos/documents/links, the user's own startups for My Startups. Only the startup's founders (`IsFounderAsync`) and admins may change or delete it (overview §7.4). Lives in `Services/Startups/`; `Controllers/Startups/StartupsController` (`/Startups`, `/Startups/{id}`) is the caller. Every change method takes the signed-in user's id, checks the rule, and returns a `StartupChange` (saved, not found, not allowed). Founders soft delete (`DeactivateAsync`); only admins hard delete. 12 startups per page until Q-SU-12 is answered. `MyStartupsController` (`/MyStartups`) uses it too, through `GetMyStartupsAsync` and `GetFormAsync` | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoWriteRepository`, `IStartupVideoWriteRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository`, `IUserReadRepository` |
+| `StartupService` | Startup list (search, filters, pagination), details with cover photo and document downloads, My Startups (list, create, edit page). Lives in `Services/Startups/`; `StartupsController` (`/Startups`, `/Startups/{id}`, `/Startups/{id}/Cover`, `/Startups/{id}/Documents/{documentId}`) and `MyStartupsController` are the callers. Content (info, categories, cover, documents, links) can be changed by any active team member or an admin; the team, roles, archiving and the creator role only by the creator or an admin (overview §7.4). Every change returns a `StartupChange`. Create checks every file and link before saving anything. Only admins hard delete; deleted files are removed from storage. 12 startups per page until Q-SU-12 is answered | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository`, `IUserReadRepository`, `IFileStorageService` |
 | `FounderService` | Founder list and details (every user is a founder). Lives in `Services/Founders/`; `Controllers/Founders/FoundersController` (`/Founders`, `/Founders/{id}`) is the caller. Lists active users (mentors too, Q-FD-7) with a name search (Q-FD-5), 12 per page. Details show the first 3 active startups with a "More startups" link to `/Startups?founderId=`, experience, and contacts for signed-in viewers only (Q-FD-6). Inactive users return 404 | `IUserReadRepository`, `IStartupReadRepository` |
 | `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`). Lives in `Services/NewsItems/`; `Controllers/News/NewsController` (`/News`) is the caller. 12 items per page until Q-NEWS-6 is answered; the featured item shows on the first page without a tag filter. Only active tags can be used as filters or added to news. Create, edit and delete have no page yet (Q-NEWS-3, Q-ROLE-4) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoWriteRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page. Lives in `Services/Mentors/`; `Controllers/AboutUs/AboutUsController` (`/AboutUs`, `/AboutUs/Team`) is the caller. About Us shows the first 3 mentors (the wireframe), the Team page up to 100. Only active mentors are shown. Landing and Booking don't use it yet | `IUserReadRepository` |
@@ -358,10 +372,10 @@ Startup.Lab/
 | `CategoryService` | Categories (Startups) and tags (News): lists for filters (up to 200, sorted by title), and create, edit, deactivate and activate. Lives in `Services/Categories/`. It has no controller of its own: the Startups and News pages use the lists as filters, and managing them waits for the admin area (Q-ROLE-4). Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
 | `ToolkitService` | Toolkit videos, documents (links), glossary, pathways; create, edit and delete for videos, documents and glossary entries. They have no `is_active`, so they are only hard deleted. Lives in `Services/Toolkit/`; `Controllers/Toolkit/ToolkitController` is the caller. Lists are capped (50 videos, 50 documents, 200 glossary entries), and document URLs must be http or https. Pathways wait for Q-TK-1 | `IToolkitVideoReadRepository`, `IToolkitVideoWriteRepository`, `IToolkitDocumentReadRepository`, `IToolkitDocumentWriteRepository`, `IToolkitGlossaryReadRepository`, `IToolkitGlossaryWriteRepository` |
 | `ToolkitChecklistService` | Founder checklist in the Toolkit and each user's progress. Lives in `Services/ToolkitChecklists/`; `Controllers/Toolkit/ToolkitController` (`/Toolkit/Checklist`) is the caller. Signed-in users see the items and mark them done or not done (the whole Toolkit needs login, Q-ROLE-6). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4). Whether mentors may use it is still open (Q-TK-6) | `IToolkitChecklistReadRepository`, `IToolkitChecklistWriteRepository` |
-| `StartupChecklistService` | Startup checklist and each startup's progress. Lives in `Services/StartupChecklists/`; `Controllers/MyStartups/MyStartupsController` (`/MyStartups/{id}/Checklist`) is the caller. Only the startup's active founders and admins see and mark it, and the progress is not public (team decision for Q-SU-16). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4); the caller must check the admin flag | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository`, `IUserReadRepository` |
+| `StartupChecklistService` | Startup checklist and each startup's progress. Lives in `Services/StartupChecklists/`; `Controllers/MyStartups/MyStartupsController` is the caller: the checklist is a section of the edit page (`/MyStartups/{id}/Edit`, POST `/MyStartups/{id}/Checklist`). Only the startup's active founders and admins see and mark it, and the progress is not public (team decision for Q-SU-16). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4); the caller must check the admin flag | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository`, `IUserReadRepository` |
 | `BookingService` | Users booking mentors, mentor availability, mentor booking page (pending: Q-BOOK-14) | `IBookingReadRepository`, `IBookingWriteRepository`, `IUserReadRepository` |
 | `ArchiveService` | Inactive startups and founders. Lives in `Services/Archive/`; `Controllers/Archive/ArchiveController` (`/Archive`, `?tab=founders`) is the caller. Two tabs with total counts, a name search and 12 per page. Archived startups link to their details page, which shows an Archived note. Archived founders are listed by name only, with no profile link (team decision for Q-AR-1) | `IStartupReadRepository`, `IUserReadRepository` |
-| `FileStorageService` | Saving/reading files referenced by `address_key` | none (file storage, pending Q-DATA-2) |
+| `FileStorageService` | Saving, reading and deleting uploaded files. Lives in `Services/FileStorage/`. Files go to `App_Data/uploads` (or `FileStorage:RootPath`), outside `wwwroot`, so they are only served through controllers that check the database row. Only generated paths are accepted, so a stored key can't point outside the folder. `StartupService`, `NewsService` and `ToolkitService` delete files when their rows are deleted | none (local disk) |
 
 ## 4. Not in the structure yet
 
@@ -411,3 +425,4 @@ Startup.Lab/
 | 0.31 | 2026-12-01 | Added `Services/Archive/` (`IArchiveService`) and `Controllers/Archive/` with `/Archive`: a Startups tab (inactive startups as cards, linking to their details page) and a Founders tab (`?tab=founders`, inactive users by name only). Both tabs show their total, have a name search and 12 items per page. | Nikoloz Khidasheli |
 | 0.32 | 2026-12-01 | Added `Services/StartupChecklists/` (`IStartupChecklistService`) and the startup checklist page `/MyStartups/{id}/Checklist` (POST to the same address marks an item done or not done), linked from each card on My Startups. Team decision for Q-SU-16: any active co-founder and admins see and mark it, and progress is private. `StartupChecklistService` also reads users, to check the admin flag. Dates on the News and checklist pages are formatted with the invariant culture, so a machine set to the Thai Buddhist calendar shows 2026, not 2569. | Nikoloz Khidasheli |
 | 0.33 | 2026-12-03 | The layout's top bar links every section: Home, Startups, Founders, News, Toolkit (signed in only), About Us and Archive. My Startups, Profile and Settings show only when signed in, Login and Register only when signed out. The home page lists the same sections. Team decision for Q-ROLE-6: `ToolkitController` sends visitors who aren't signed in to `/Login` before any Toolkit page runs. | Nikoloz Khidasheli |
+| 0.34 | 2026-12-05 | PR #16 review. Added `Services/FileStorage/` (`IFileStorageService`, `UploadRules`, `CoverImage` with SkiaSharp) and `startup.creator_id`. `StartupService` was reworked: create with role, categories, cover, documents and up to 3 links; an edit page with sections that save on their own (info, cover photo, documents, links, team and roles, checklist); add members by email, set roles, leave, transfer the creator role. The separate `/MyStartups/{id}/Checklist` page is gone (it's a section of Edit now). The startup page shows the cover, then Info, Team ("User - Role", Creator badge), Photos and videos, Documents, Links. `IUserReadRepository.GetByEmailAsync` finds team members. Uploaded files are not committed (`App_Data/` in `.gitignore`). | Nikoloz Khidasheli |
