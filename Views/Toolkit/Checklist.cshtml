@@ -1,0 +1,41 @@
+@model ToolkitChecklistViewModel
+@{
+    ViewData["Title"] = "Checklist";
+}
+
+<h1>Founder Checklist</h1>
+
+@if (Model.Items.Count == 0)
+{
+    <p>There are no checklist items yet.</p>
+}
+else
+{
+    @if (Model.IsSignedIn)
+    {
+        <p>@Model.CompletedCount of @Model.Items.Count done</p>
+    }
+    else
+    {
+        <p><a href="/Login">Log in</a> to track your progress.</p>
+    }
+
+    <ul class="list-unstyled">
+        @foreach (var item in Model.Items)
+        {
+            <li class="mb-2">
+                @if (Model.IsSignedIn)
+                {
+                    <form asp-action="Checklist" method="post" class="d-inline">
+                        <input type="hidden" name="toolkitChecklistId" value="@item.Id" />
+                        <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                        <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                            @(item.IsCompleted ? "Done" : "Mark done")
+                        </button>
+                    </form>
+                }
+                <span>@item.Label</span>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,11 @@
+@model StartupLab.Models.ViewModels.AboutUs.MentorCardViewModel
+
+<article class="col-md-4 mb-3">
+    <div class="border rounded p-3 h-100">
+        <h3 class="h5"><a href="/Founders/@Model.UserId">@Model.Name @Model.Surname</a></h3>
+        @if (Model.Description is not null)
+        {
+            <p>@Model.Description</p>
+        }
+    </div>
+</article>

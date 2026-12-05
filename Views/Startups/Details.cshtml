@@ -1,0 +1,153 @@
+@model StartupLab.Models.ViewModels.Startups.StartupDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+@if (Model.CoverUrl is not null)
+{
+    <img src="@Model.CoverUrl" alt="@Model.Name cover photo" class="rounded mb-3 w-100 d-block" style="max-width: 640px; aspect-ratio: 16 / 9;" />
+}
+
+<h1>@Model.Name</h1>
+
+@if (!Model.IsActive)
+{
+    <p><span class="badge text-bg-warning">Archived</span> This startup is inactive.</p>
+}
+
+@if (Model.CanEdit)
+{
+    <p><a href="/MyStartups/@Model.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit startup</a></p>
+}
+
+<section class="mb-4">
+    <h2 class="h4">Info</h2>
+    @if (Model.Description is not null)
+    {
+        <p>@Model.Description</p>
+    }
+    @foreach (var category in Model.Categories)
+    {
+        <span class="badge text-bg-secondary">@category.Title</span>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Team</h2>
+    @if (Model.Founders.Count == 0)
+    {
+        <p>No active team members.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var member in Model.Founders)
+            {
+                <li>
+                    <a href="/Founders/@member.UserId">@member.Name @member.Surname</a>
+                    @if (member.Role is not null)
+                    {
+                        <span>- @member.Role</span>
+                    }
+                    @if (member.IsCreator)
+                    {
+                        <span class="badge text-bg-primary">Creator</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Photos and videos</h2>
+    @if (Model.Photos.Count == 0 && Model.Videos.Count == 0)
+    {
+        <p>No photos or videos.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var photo in Model.Photos)
+            {
+                <li>Photo: @(photo.Title ?? "Untitled")</li>
+            }
+            @foreach (var video in Model.Videos)
+            {
+                <li>Video: @(video.Title ?? "Untitled")</li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Documents</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p>No documents.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var document in Model.Documents)
+            {
+                <li><a href="@document.Url">@document.Title</a></li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Links</h2>
+    @if (Model.Links.Count == 0)
+    {
+        <p>No links.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var link in Model.Links)
+            {
+                <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@(link.Title ?? link.Url)</a></li>
+            }
+        </ul>
+    }
+</section>
+
+@if (Model.Checklist is not null)
+{
+    <section class="mb-4 border rounded p-3" id="checklist">
+        <h2 class="h4">Checklist</h2>
+        <p class="text-muted small">Only this startup's team can see and tick the checklist.</p>
+        @if (Model.Checklist.Items.Count == 0)
+        {
+            <p>There are no checklist items yet.</p>
+        }
+        else
+        {
+            <p>@Model.Checklist.CompletedCount of @Model.Checklist.Items.Count done</p>
+            <ul class="list-unstyled">
+                @foreach (var item in Model.Checklist.Items)
+                {
+                    <li class="mb-2">
+                        <form method="post" action="/Startups/@Model.Id/Checklist" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="startupChecklistId" value="@item.Id" />
+                            <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                                @(item.IsCompleted ? "Done" : "Mark done")
+                            </button>
+                        </form>
+                        <span>@item.Label</span>
+                        @if (item.DateCompleted is not null)
+                        {
+                            <span class="text-muted small">(@item.DateCompleted.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+<a href="/Startups">Back to startups</a>

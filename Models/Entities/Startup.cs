@@ -20,6 +20,14 @@ public class Startup
     /// </summary>
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// The user who created the startup, or who received the creator role later. Only the creator (and admins)
+    /// manage the team, roles and archiving. Null when that user was deleted.
+    /// </summary>
+    public int? CreatorId { get; set; }
+
+    public User? Creator { get; set; }
+
     public ICollection<StartupPhoto> Photos { get; set; } = [];
 
     public ICollection<StartupVideo> Videos { get; set; } = [];

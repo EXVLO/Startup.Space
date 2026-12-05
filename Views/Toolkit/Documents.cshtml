@@ -1,0 +1,26 @@
+@model ToolkitDocumentsViewModel
+@{
+    ViewData["Title"] = "Documents";
+}
+
+<h1>Documents</h1>
+
+@if (Model.Documents.Count == 0)
+{
+    <p>There are no documents yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var document in Model.Documents)
+        {
+            <li>
+                <a href="@document.Url" target="_blank" rel="noopener noreferrer">@(document.Title ?? document.Url)</a>
+                @if (document.Description is not null)
+                {
+                    <p>@document.Description</p>
+                }
+            </li>
+        }
+    </ul>
+}

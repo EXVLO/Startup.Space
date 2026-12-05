@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.2.
+> **Status:** Draft v0.3.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -57,7 +57,11 @@ dotnet run
 
 Open `http://localhost:5226`. `dotnet run` uses the Development settings, including the connection string. Starting the app without that environment leaves the connection string empty and registration fails before it can reach PostgreSQL.
 
-## 4. Try the pages
+## 4. Uploaded files
+
+Cover photos and documents are saved in `App_Data/uploads` inside the project folder. The folder is created on the first upload and is ignored by git. To start over, delete the folder together with the startups that use it (their rows still point to the files), or recreate the database.
+
+## 5. Try the pages
 
 | Page | Address | What to check |
 |---|---|---|
@@ -82,3 +86,4 @@ An inactive account cannot sign in. Deactivate on Settings, then Activate on the
 |---|---|---|---|
 | 0.1 | 2026-11-21 | How to start the local PostgreSQL container, apply migrations, run the site, and try register, login, profile, and settings. | Aleksandre Nadirashvili |
 | 0.2 | 2026-12-02 | Surname is optional. Signed-in visitors do not see Login and Register on the home page. A deactivated account can be activated from Settings, or from Login after logout. | Aleksandre Nadirashvili |
+| 0.3 | 2026-12-05 | Uploaded cover photos and documents are stored in `App_Data/uploads`. | Nikoloz Khidasheli |

@@ -1,0 +1,87 @@
+@using StartupLab.Models.ViewModels.Archive
+@model ArchiveViewModel
+@{
+    ViewData["Title"] = "Archive";
+    var tabName = Model.Tab == ArchiveTab.Founders ? "founders" : "startups";
+}
+
+<h1>Archive</h1>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(Model.Tab == ArchiveTab.Startups ? "active" : "")" href="/Archive?tab=startups">Startups (@Model.StartupCount)</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model.Tab == ArchiveTab.Founders ? "active" : "")" href="/Archive?tab=founders">Founders (@Model.FounderCount)</a>
+    </li>
+</ul>
+
+<form method="get" action="/Archive" class="row g-2 mb-3">
+    <input type="hidden" name="tab" value="@tabName" />
+    <div class="col-md-10">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name" maxlength="100" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (Model.Tab == ArchiveTab.Startups)
+{
+    @if (Model.Startups.Count == 0)
+    {
+        <p>No archived startups.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var startup in Model.Startups)
+            {
+                <article class="col-md-4 mb-3">
+                    <div class="border rounded p-3 h-100">
+                        <h2 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h2>
+                        @if (startup.Description is not null)
+                        {
+                            <p>@startup.Description</p>
+                        }
+                        @foreach (var category in startup.Categories)
+                        {
+                            <span class="badge text-bg-secondary">@category.Title</span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+}
+else
+{
+    @if (Model.Founders.Count == 0)
+    {
+        <p>No archived founders.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var founder in Model.Founders)
+            {
+                <li>@founder.Name @founder.Surname</li>
+            }
+        </ul>
+    }
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a href="/Archive?tab=@tabName&search=@Uri.EscapeDataString(Model.Search ?? "")&page=@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="/Archive?tab=@tabName&search=@Uri.EscapeDataString(Model.Search ?? "")&page=@(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
+        }
+    </nav>
+}

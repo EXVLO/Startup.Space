@@ -36,6 +36,26 @@ using StartupLab.Repositories.Users;
 using StartupLab.Repositories.Users.Interfaces;
 using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
+using StartupLab.Services.Archive;
+using StartupLab.Services.Archive.Interfaces;
+using StartupLab.Services.Categories;
+using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Founders;
+using StartupLab.Services.Founders.Interfaces;
+using StartupLab.Services.Mentors;
+using StartupLab.Services.Mentors.Interfaces;
+using StartupLab.Services.NewsItems;
+using StartupLab.Services.NewsItems.Interfaces;
+using StartupLab.Services.StartupChecklists;
+using StartupLab.Services.StartupChecklists.Interfaces;
+using StartupLab.Services.Startups;
+using StartupLab.Services.Startups.Interfaces;
+using StartupLab.Services.Toolkit;
+using StartupLab.Services.Toolkit.Interfaces;
+using StartupLab.Services.ToolkitChecklists;
+using StartupLab.Services.ToolkitChecklists.Interfaces;
 using StartupLab.Services.Users;
 using StartupLab.Services.Users.Interfaces;
 
@@ -57,6 +77,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IMentorService, MentorService>();
 
         services.AddScoped<IUserPhotoReadRepository, UserPhotoReadRepository>();
         services.AddScoped<IUserPhotoWriteRepository, UserPhotoWriteRepository>();
@@ -79,6 +100,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStartupLinkReadRepository, StartupLinkReadRepository>();
         services.AddScoped<IStartupLinkWriteRepository, StartupLinkWriteRepository>();
 
+        services.AddScoped<IFileStorageService, FileStorageService>();
+        services.AddScoped<IStartupService, StartupService>();
+
+        services.AddScoped<IFounderService, FounderService>();
+        services.AddScoped<IArchiveService, ArchiveService>();
+
         services.AddScoped<INewsReadRepository, NewsReadRepository>();
         services.AddScoped<INewsWriteRepository, NewsWriteRepository>();
 
@@ -88,11 +115,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INewsVideoReadRepository, NewsVideoReadRepository>();
         services.AddScoped<INewsVideoWriteRepository, NewsVideoWriteRepository>();
 
+        services.AddScoped<INewsService, NewsService>();
+
         services.AddScoped<ICategoryReadRepository, CategoryReadRepository>();
         services.AddScoped<ICategoryWriteRepository, CategoryWriteRepository>();
 
         services.AddScoped<ITagReadRepository, TagReadRepository>();
         services.AddScoped<ITagWriteRepository, TagWriteRepository>();
+
+        services.AddScoped<ICategoryService, CategoryService>();
 
         services.AddScoped<IToolkitVideoReadRepository, ToolkitVideoReadRepository>();
         services.AddScoped<IToolkitVideoWriteRepository, ToolkitVideoWriteRepository>();
@@ -103,11 +134,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IToolkitGlossaryReadRepository, ToolkitGlossaryReadRepository>();
         services.AddScoped<IToolkitGlossaryWriteRepository, ToolkitGlossaryWriteRepository>();
 
+        services.AddScoped<IToolkitService, ToolkitService>();
+
         services.AddScoped<IToolkitChecklistReadRepository, ToolkitChecklistReadRepository>();
         services.AddScoped<IToolkitChecklistWriteRepository, ToolkitChecklistWriteRepository>();
 
+        services.AddScoped<IToolkitChecklistService, ToolkitChecklistService>();
+
         services.AddScoped<IStartupChecklistReadRepository, StartupChecklistReadRepository>();
         services.AddScoped<IStartupChecklistWriteRepository, StartupChecklistWriteRepository>();
+
+        services.AddScoped<IStartupChecklistService, StartupChecklistService>();
 
         return services;
     }
