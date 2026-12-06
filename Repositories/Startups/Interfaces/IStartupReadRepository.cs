@@ -34,6 +34,11 @@ public interface IStartupReadRepository
     Task<IReadOnlyList<Startup>> GetByFounderAsync(int userId, int max, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Counts all of the startup's founders, including those whose account is inactive.
+    /// </summary>
+    Task<int> CountFoundersAsync(int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Checks whether the user is one of the startup's founders and is active.
     /// </summary>
     Task<bool> IsFounderAsync(int startupId, int userId, CancellationToken cancellationToken);

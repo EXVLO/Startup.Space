@@ -481,3 +481,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 .DS_Store
+
+# Uploaded files (cover photos, documents) saved by FileStorageService
+App_Data/

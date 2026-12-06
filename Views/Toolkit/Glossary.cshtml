@@ -1,0 +1,21 @@
+@model ToolkitGlossaryViewModel
+@{
+    ViewData["Title"] = "Glossary";
+}
+
+<h1>Glossary</h1>
+
+@if (Model.Entries.Count == 0)
+{
+    <p>There are no glossary entries yet.</p>
+}
+else
+{
+    <dl>
+        @foreach (var entry in Model.Entries)
+        {
+            <dt>@entry.Term</dt>
+            <dd>@entry.Definition</dd>
+        }
+    </dl>
+}

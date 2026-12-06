@@ -1,0 +1,94 @@
+@model StartupLab.Models.ViewModels.Founders.FounderDetailsViewModel
+@{
+    ViewData["Title"] = $"{Model.Name} {Model.Surname}".Trim();
+}
+
+<h1>@Model.Name @Model.Surname</h1>
+
+@if (Model.IsMentor)
+{
+    <p><span class="badge text-bg-info">Mentor</span></p>
+}
+
+<section class="mb-4">
+    <h2 class="h4">Info</h2>
+    @if (Model.Description is not null)
+    {
+        <p>@Model.Description</p>
+    }
+    else
+    {
+        <p>No description yet.</p>
+    }
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Startups</h2>
+    @if (Model.Startups.Count == 0)
+    {
+        <p>No startups yet.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var startup in Model.Startups)
+            {
+                <article class="col-md-4 mb-3">
+                    <div class="border rounded p-3 h-100">
+                        <h3 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h3>
+                        @if (startup.Description is not null)
+                        {
+                            <p>@startup.Description</p>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+        @if (Model.HasMoreStartups)
+        {
+            <a href="/Startups?founderId=@Model.UserId">More startups by this founder</a>
+        }
+    }
+</section>
+
+@if (Model.Experiences.Count > 0)
+{
+    <section class="mb-4">
+        <h2 class="h4">Experience</h2>
+        <ul>
+            @foreach (var experience in Model.Experiences)
+            {
+                <li>
+                    <strong>@experience.Title</strong>
+                    @if (experience.Description is not null)
+                    {
+                        <span>: @experience.Description</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<section class="mb-4">
+    <h2 class="h4">Contact Info</h2>
+    @if (!Model.CanSeeContacts)
+    {
+        <p><a href="/Login">Log in</a> to see contact info.</p>
+    }
+    else if (Model.Contacts.Count == 0)
+    {
+        <p>No contact info.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var contact in Model.Contacts)
+            {
+                <li>@contact</li>
+            }
+        </ul>
+    }
+</section>
+
+<a href="/Founders">Back to founders</a>

@@ -5,13 +5,25 @@
 <div class="text-center">
     <h1 class="display-4">Welcome</h1>
     <p>Pages that are built so far.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+        <a class="btn btn-outline-primary" href="/Startups">Startups</a>
+        <a class="btn btn-outline-primary" href="/Founders">Founders</a>
+        <a class="btn btn-outline-primary" href="/News">News</a>
+        <a class="btn btn-outline-primary" href="/AboutUs">About Us</a>
+        <a class="btn btn-outline-primary" href="/Archive">Archive</a>
+    </div>
     <div class="d-flex flex-wrap justify-content-center gap-2">
-        @if (User.Identity?.IsAuthenticated != true)
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-primary" href="/MyStartups">My Startups</a>
+            <a class="btn btn-outline-primary" href="/Toolkit">Toolkit</a>
+            <a class="btn btn-outline-secondary" href="/Profile">Profile</a>
+            <a class="btn btn-outline-secondary" href="/Settings">Settings</a>
+        }
+        else
         {
             <a class="btn btn-outline-secondary" href="/Login">Login</a>
             <a class="btn btn-primary" href="/Register">Register</a>
         }
-        <a class="btn btn-outline-primary" href="/Profile">Profile</a>
-        <a class="btn btn-outline-primary" href="/Settings">Settings</a>
     </div>
 </div>

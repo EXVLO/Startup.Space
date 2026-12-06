@@ -16,7 +16,8 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
         {
             Name = name,
             Description = description,
-            DateCreated = DateTime.UtcNow
+            DateCreated = DateTime.UtcNow,
+            CreatorId = userId
         };
         startup.UserStartups.Add(new UserStartup { UserId = userId, Role = role });
 
@@ -82,6 +83,14 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
         await context.UserStartups
             .Where(us => us.StartupId == startupId && us.UserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(us => us.Role, role), cancellationToken) > 0;
+
+    public async Task<bool> SetCreatorAsync(int startupId, int userId, CancellationToken cancellationToken) =>
+        await context.Startups
+            .Where(st => st.Id == startupId && st.UserStartups.Any(us => us.UserId == userId))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(st => st.CreatorId, userId)
+                .SetProperty(st => st.DateModified, DateTime.UtcNow),
+                cancellationToken) > 0;
 
     public async Task<bool> RemoveFounderAsync(int startupId, int userId, CancellationToken cancellationToken)
     {

@@ -1,0 +1,77 @@
+@model StartupLab.Models.ViewModels.Startups.StartupListViewModel
+@{
+    ViewData["Title"] = "Startups";
+}
+
+<h1>Startups</h1>
+
+<form method="get" action="/Startups" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name" maxlength="100" />
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" name="categoryId">
+            <option value="">All categories</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(Model.SelectedCategoryId == category.Id)">@category.Title</option>
+            }
+        </select>
+    </div>
+    @if (Model.SelectedFounderId is not null)
+    {
+        <input type="hidden" name="founderId" value="@Model.SelectedFounderId" />
+    }
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (Model.SelectedFounderName is not null)
+{
+    <p>
+        Startups by <strong>@Model.SelectedFounderName</strong>
+        <a href="/Startups" class="ms-2">Show all</a>
+    </p>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p>No startups found.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var startup in Model.Items)
+        {
+            <article class="col-md-4 mb-3">
+                <div class="border rounded p-3 h-100">
+                    <h2 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h2>
+                    @if (startup.Description is not null)
+                    {
+                        <p>@startup.Description</p>
+                    }
+                    @foreach (var category in startup.Categories)
+                    {
+                        <span class="badge text-bg-secondary">@category.Title</span>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a href="/Startups?search=@Uri.EscapeDataString(Model.Search ?? "")&categoryId=@Model.SelectedCategoryId&founderId=@Model.SelectedFounderId&page=@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="/Startups?search=@Uri.EscapeDataString(Model.Search ?? "")&categoryId=@Model.SelectedCategoryId&founderId=@Model.SelectedFounderId&page=@(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
+        }
+    </nav>
+}

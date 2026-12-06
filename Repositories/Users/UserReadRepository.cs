@@ -10,10 +10,19 @@ namespace StartupLab.Repositories.Users;
 /// </summary>
 public class UserReadRepository(ApplicationDbContext context) : IUserReadRepository
 {
+    // Npgsql sends ESCAPE '' when no escape character is given, so it has to be passed explicitly.
+    private const string LikeEscapeCharacter = @"\";
+
     public async Task<User?> GetByIdAsync(int userId, CancellationToken cancellationToken) =>
         await context.Users
             .AsNoTracking()
             .SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
+
+    // Identity stores NormalizedEmail in upper case, and the column has a unique index.
+    public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
+        await context.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(u => u.NormalizedEmail == email.Trim().ToUpperInvariant(), cancellationToken);
 
     public async Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken) =>
         await context.Users
@@ -24,11 +33,10 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .AsSplitQuery()
             .SingleOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
-    public async Task<IReadOnlyList<User>> GetUsersAsync(bool isActive, int skip, int take, CancellationToken cancellationToken) =>
-        await context.Users
+    public async Task<IReadOnlyList<User>> GetUsersAsync(bool isActive, string? search, int skip, int take, CancellationToken cancellationToken) =>
+        await Filter(isActive, search)
             .AsNoTracking()
             .Include(u => u.Photo)
-            .Where(u => u.IsActive == isActive)
             .OrderBy(u => u.Name)
             .ThenBy(u => u.Surname)
             .ThenBy(u => u.Id)
@@ -36,8 +44,8 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public async Task<int> CountUsersAsync(bool isActive, CancellationToken cancellationToken) =>
-        await context.Users.CountAsync(u => u.IsActive == isActive, cancellationToken);
+    public async Task<int> CountUsersAsync(bool isActive, string? search, CancellationToken cancellationToken) =>
+        await Filter(isActive, search).CountAsync(cancellationToken);
 
     public async Task<IReadOnlyList<User>> GetMentorsAsync(int max, CancellationToken cancellationToken) =>
         await context.Users
@@ -60,4 +68,26 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .ThenBy(u => u.Id)
             .Take(max)
             .ToListAsync(cancellationToken);
+
+    private IQueryable<User> Filter(bool isActive, string? search)
+    {
+        var query = context.Users.Where(u => u.IsActive == isActive);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{EscapeLikePattern(search.Trim())}%";
+            query = query.Where(u =>
+                EF.Functions.ILike(u.Name, pattern, LikeEscapeCharacter)
+                || (u.Surname != null && EF.Functions.ILike(u.Surname, pattern, LikeEscapeCharacter))
+                || (u.Surname != null && EF.Functions.ILike(u.Name + " " + u.Surname, pattern, LikeEscapeCharacter)));
+        }
+
+        return query;
+    }
+
+    private static string EscapeLikePattern(string value) =>
+        value
+            .Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter)
+            .Replace("%", LikeEscapeCharacter + "%")
+            .Replace("_", LikeEscapeCharacter + "_");
 }

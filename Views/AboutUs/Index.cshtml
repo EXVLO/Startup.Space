@@ -1,0 +1,31 @@
+@model StartupLab.Models.ViewModels.AboutUs.AboutUsViewModel
+@{
+    ViewData["Title"] = "About Us";
+}
+
+<h1>About Us</h1>
+
+<section class="mb-4">
+    <p>
+        Startup.Lab is where students show the startups they are building. Founders publish their startups,
+        learn with the Founders Toolkit, follow the news, and get advice from our mentors.
+    </p>
+</section>
+
+<section class="mb-4">
+    <h2 class="h4">Our mentors</h2>
+    @if (Model.Mentors.Count == 0)
+    {
+        <p>There are no mentors yet.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var mentor in Model.Mentors)
+            {
+                <partial name="_MentorCard" model="mentor" />
+            }
+        </div>
+    }
+    <a href="/AboutUs/Team">@(Model.HasMoreMentors ? "See all mentors" : "Team & Mentors")</a>
+</section>
