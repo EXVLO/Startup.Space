@@ -35,11 +35,13 @@ Must end with `Build succeeded`. Fix warnings as well as errors; they often poin
 ### 2.2 Formatting (CI check: `Format`)
 
 ```bash
-dotnet format
-dotnet format --verify-no-changes
+dotnet format Startup.Lab.csproj
+dotnet format UnitTests/UnitTests.csproj
+dotnet format Startup.Lab.csproj --verify-no-changes
+dotnet format UnitTests/UnitTests.csproj --verify-no-changes
 ```
 
-The first command fixes formatting. The second is exactly what CI runs: no output means it passed. Commit any files the first command changed.
+The first two commands fix formatting. The last two are exactly what CI runs: no output means it passed. Commit any files the first commands changed.
 
 ### 2.3 Vulnerable packages (CI check: `Vulnerable packages`)
 
@@ -75,31 +77,31 @@ Rules:
 - Never edit or delete a migration that is already on `main`. Add a new one instead.
 - Commit the generated files in `Data/Migrations/` together with the entity change.
 
-### 2.5 Tests (no CI check yet)
+### 2.5 Tests (CI check: `Test`)
 
-Applies once a test project exists. CI will get a `Test` check at that point.
+Runs on every push, and on a pull request into `main`.
 
 ```bash
-dotnet test --configuration Release
+dotnet test UnitTests/UnitTests.csproj --configuration Release
 ```
+
+Service tests live in `UnitTests/ServicesTest/`, one class per service (`FounderServiceTest` for `FounderService`). Repositories are replaced with substitutes, so the tests do not need PostgreSQL.
 
 ### 2.6 All checks in one command
 
 Stops at the first failure.
 
 ```bash
-dotnet restore \
-  && dotnet build --no-restore --configuration Release \
-  && dotnet format --verify-no-changes \
-  && ! dotnet list package --vulnerable --include-transitive | grep -q "has the following vulnerable packages" \
-  && echo "All checks passed"
-```
-
-Once Entity Framework and tests are added, append before the `echo`:
-
-```bash
+dotnet restore Startup.Lab.csproj \
+  && dotnet restore UnitTests/UnitTests.csproj \
+  && dotnet build Startup.Lab.csproj --no-restore --configuration Release \
+  && dotnet format Startup.Lab.csproj --verify-no-changes \
+  && dotnet format UnitTests/UnitTests.csproj --verify-no-changes \
+  && ! dotnet list Startup.Lab.csproj package --vulnerable --include-transitive | grep -q "has the following vulnerable packages" \
+  && ! dotnet list UnitTests/UnitTests.csproj package --vulnerable --include-transitive | grep -q "has the following vulnerable packages" \
   && dotnet ef migrations has-pending-model-changes \
-  && dotnet test --configuration Release \
+  && dotnet test UnitTests/UnitTests.csproj --configuration Release \
+  && echo "All checks passed"
 ```
 
 ---
@@ -112,6 +114,7 @@ Once Entity Framework and tests are added, append before the `echo`:
 | `Format` | Run `dotnet format` and commit the changes. |
 | `Vulnerable packages` | Find the listed package in the run log and update it (section 2.3). |
 | `EF migrations` | Run `dotnet ef migrations add <Name>` and commit the migration files. |
+| `Test` | Open the failed run in the **Actions** tab, fix the first failing test, re-run section 2.5. |
 | `Analyze (csharp)` (CodeQL) | Open **Security and quality → Code scanning**, read the alert (for example SQL injection or XSS), fix the code. Runs only while the repository is public; skipped when private. |
 
 Pushing new commits to the same branch re-runs the checks.
@@ -127,3 +130,4 @@ Pushing new commits to the same branch re-runs the checks.
 | 0.3 | 2026-10-18 | Added CodeQL to the CI failure table. | Aleksandre Nadirashvili |
 | 0.4 | 2026-10-24 | Project renamed from MentorBooking to Startup.Lab. | Aleksandre Nadirashvili |
 | 0.5 | 2026-11-21 | Linked the local testing guide for the PostgreSQL container and the running site. | Aleksandre Nadirashvili |
+| 0.6 | 2026-12-06 | Added the `Test` CI check. `dotnet test` runs `UnitTests` on every push and on a pull request into `main`. | Aleksandre Nadirashvili |

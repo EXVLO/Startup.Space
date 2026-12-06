@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Not "Startup.Lab": a root namespace named Startup hides the Startup entity class (CS0118). -->
     <RootNamespace>StartupLab</RootNamespace>
+    <!-- UnitTests is its own project. The web SDK would otherwise compile those files into the site. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);UnitTests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
