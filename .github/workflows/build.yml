@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -43,7 +42,9 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Check formatting
-        run: dotnet format --verify-no-changes --verbosity diagnostic
+        run: |
+          dotnet format Startup.Lab.csproj --verify-no-changes --verbosity diagnostic
+          dotnet format UnitTests/UnitTests.csproj --verify-no-changes --verbosity diagnostic
 
   vulnerable-packages:
     name: Vulnerable packages
@@ -63,7 +64,10 @@ jobs:
       # `dotnet list package --vulnerable` exits 0 even when it finds vulnerabilities.
       - name: Check for vulnerable packages
         run: |
-          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          {
+            dotnet list Startup.Lab.csproj package --vulnerable --include-transitive
+            dotnet list UnitTests/UnitTests.csproj package --vulnerable --include-transitive
+          } 2>&1 | tee vulnerable.txt
           if grep -q "has the following vulnerable packages" vulnerable.txt; then
             echo "::error::Vulnerable NuGet packages found. Update them before merging."
             exit 1
@@ -103,3 +107,18 @@ jobs:
       - name: Check for model changes without a migration
         if: steps.detect.outputs.enabled == 'true'
         run: dotnet ef migrations has-pending-model-changes --no-build --configuration Release
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Test
+        run: dotnet test UnitTests/UnitTests.csproj --configuration Release
