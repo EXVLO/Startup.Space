@@ -19,6 +19,14 @@ public class ToolkitChecklistReadRepository(ApplicationDbContext context) : IToo
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ToolkitChecklist>> GetAllItemsAsync(int max, CancellationToken cancellationToken) =>
+        await context.ToolkitChecklists
+            .AsNoTracking()
+            .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ToolkitChecklistProgress>> GetProgressAsync(int userId, CancellationToken cancellationToken) =>
         await context.ToolkitChecklistProgress
             .AsNoTracking()

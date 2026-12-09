@@ -1,0 +1,30 @@
+@model IReadOnlyList<ToolkitChecklistItemViewModel>
+@{
+    ViewData["Title"] = "Pathway checklist";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Pathway checklist</h1>
+<p>This is the general checklist on <a href="/Toolkit/Pathway">/Toolkit/Pathway</a>. Every signed-in user tracks their own progress. Hidden items stay in the list here but disappear on the site.</p>
+
+<form method="post" action="/Admin/Checklists/Pathway" class="border rounded p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <div class="mb-2"><input class="form-control" name="label" placeholder="Label" required maxlength="500" /></div>
+    <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="0" /></div>
+    <button class="btn btn-primary" type="submit">Add item</button>
+</form>
+
+@foreach (var item in Model)
+{
+    <form method="post" action="/Admin/Checklists/Pathway/@item.Id" class="border rounded p-3 mb-2">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><input class="form-control" name="label" value="@item.Label" required maxlength="500" /></div>
+        <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="@item.DisplayOrder" /></div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="isActive" value="true" id="active-@item.Id" @(item.IsActive ? "checked" : null) />
+            <label class="form-check-label" for="active-@item.Id">Shown on the site</label>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+    </form>
+}

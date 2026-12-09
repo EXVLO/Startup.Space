@@ -14,9 +14,9 @@ public class NewsVideo
     public string? Description { get; set; }
 
     /// <summary>
-    /// Key of the stored file. Its format is not decided yet.
+    /// Link to the video, for example a YouTube address.
     /// </summary>
-    public string AddressKey { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
 
     /// <summary>
     /// Position in the list. Lower numbers come first.

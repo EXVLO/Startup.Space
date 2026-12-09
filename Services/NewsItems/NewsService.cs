@@ -5,7 +5,9 @@ using StartupLab.Repositories.NewsItems.Interfaces;
 using StartupLab.Repositories.NewsPhotos.Interfaces;
 using StartupLab.Repositories.NewsVideos.Interfaces;
 using StartupLab.Repositories.Tags.Interfaces;
+using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Markdown.Interfaces;
 using StartupLab.Services.NewsItems.Interfaces;
 
 namespace StartupLab.Services.NewsItems;
@@ -13,7 +15,7 @@ namespace StartupLab.Services.NewsItems;
 /// <summary>
 /// Implementation of <see cref="INewsService"/>.
 /// </summary>
-public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepository newsWriteRepository, INewsPhotoWriteRepository photoWriteRepository, INewsVideoWriteRepository videoWriteRepository, ITagReadRepository tagReadRepository, IFileStorageService fileStorage) : INewsService
+public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepository newsWriteRepository, INewsPhotoWriteRepository photoWriteRepository, INewsPhotoReadRepository photoReadRepository, INewsVideoWriteRepository videoWriteRepository, ITagReadRepository tagReadRepository, IFileStorageService fileStorage, IMarkdownRenderer markdown) : INewsService
 {
     // Page size is still open (Q-NEWS-6).
     private const int PageSize = 12;
@@ -127,27 +129,69 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
     public async Task<bool> DeletePhotoAsync(int newsId, int photoId, CancellationToken cancellationToken) =>
         DeleteFile(await photoWriteRepository.DeleteAsync(newsId, photoId, cancellationToken));
 
-    public async Task<NewsMediaItemViewModel?> AddVideoAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<NewsFileChange> AddPhotoFileAsync(int newsId, FileUpload upload, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressKey);
+        if (await newsReadRepository.GetByIdAsync(newsId, cancellationToken) is null)
+        {
+            return NewsFileChange.NotFound;
+        }
 
+        if (!UploadRules.IsAllowedCover(upload))
+        {
+            return NewsFileChange.InvalidFile;
+        }
+
+        await using var source = upload.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await source.CopyToAsync(buffer, cancellationToken);
+        buffer.Position = 0;
+        if (!CoverImage.IsWithinPixelLimit(buffer))
+        {
+            return NewsFileChange.InvalidFile;
+        }
+
+        buffer.Position = 0;
+        var extension = Path.GetExtension(upload.FileName);
+        var addressKey = await fileStorage.SaveAsync(buffer, $"news/{newsId}/photos", extension, cancellationToken);
+        try
+        {
+            await photoWriteRepository.AddAsync(newsId, addressKey, Clean(title), Clean(description), displayOrder, cancellationToken);
+        }
+        catch
+        {
+            fileStorage.Delete(addressKey);
+            throw;
+        }
+
+        return NewsFileChange.Saved;
+    }
+
+    public async Task<StoredFile?> OpenPhotoAsync(int newsId, int photoId, CancellationToken cancellationToken)
+    {
+        var photo = await photoReadRepository.GetByIdAsync(newsId, photoId, cancellationToken);
+        var content = photo is null ? null : fileStorage.OpenRead(photo.AddressKey);
+        return content is null ? null : new StoredFile(content, UploadRules.ContentTypeFor(photo!.AddressKey), null);
+    }
+
+    public async Task<NewsMediaItemViewModel?> AddVideoAsync(int newsId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    {
         if (await newsReadRepository.GetByIdAsync(newsId, cancellationToken) is null)
         {
             return null;
         }
 
-        var video = await videoWriteRepository.AddAsync(newsId, addressKey.Trim(), Clean(title), Clean(description), displayOrder, cancellationToken);
+        var video = await videoWriteRepository.AddAsync(newsId, HttpUrl.Normalize(url), Clean(title), Clean(description), displayOrder, cancellationToken);
         return ToMedia(video);
     }
 
-    public async Task<bool> UpdateVideoAsync(int newsId, int videoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
-        await videoWriteRepository.UpdateAsync(newsId, videoId, Clean(title), Clean(description), displayOrder, cancellationToken);
+    public async Task<bool> UpdateVideoAsync(int newsId, int videoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
+        await videoWriteRepository.UpdateAsync(newsId, videoId, HttpUrl.Normalize(url), Clean(title), Clean(description), displayOrder, cancellationToken);
 
     public async Task<bool> SetPrimaryVideoAsync(int newsId, int videoId, CancellationToken cancellationToken) =>
         await videoWriteRepository.SetPrimaryAsync(newsId, videoId, cancellationToken);
 
     public async Task<bool> DeleteVideoAsync(int newsId, int videoId, CancellationToken cancellationToken) =>
-        DeleteFile(await videoWriteRepository.DeleteAsync(newsId, videoId, cancellationToken));
+        await videoWriteRepository.DeleteAsync(newsId, videoId, cancellationToken);
 
     /// <summary>
     /// Deletes the stored file of a removed photo or video. Returns false when nothing was removed.
@@ -169,12 +213,13 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static NewsCardViewModel ToCard(News news) =>
+    private NewsCardViewModel ToCard(News news) =>
         new()
         {
             Id = news.Id,
             Title = news.Title,
             Description = news.Description,
+            DescriptionHtml = markdown.ToHtml(news.Description),
             DateCreated = news.DateCreated,
             IsPrimary = news.IsPrimary,
             PrimaryPhotoAddressKey = news.Photos.FirstOrDefault(p => p.IsPrimary)?.AddressKey,
@@ -184,12 +229,13 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
                 .ToList()
         };
 
-    private static NewsDetailsViewModel ToDetails(News news) =>
+    private NewsDetailsViewModel ToDetails(News news) =>
         new()
         {
             Id = news.Id,
             Title = news.Title,
             Description = news.Description,
+            DescriptionHtml = markdown.ToHtml(news.Description),
             DateCreated = news.DateCreated,
             DateModified = news.DateModified,
             IsPrimary = news.IsPrimary,
@@ -213,7 +259,8 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
         new()
         {
             Id = video.Id,
-            AddressKey = video.AddressKey,
+            Url = video.Url,
+            EmbedUrl = HttpUrl.EmbedUrl(video.Url),
             Title = video.Title,
             Description = video.Description,
             DisplayOrder = video.DisplayOrder,

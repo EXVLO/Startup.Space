@@ -42,4 +42,25 @@ public interface IUserReadRepository
     /// Gets up to <paramref name="max"/> active investors with their photo, sorted by name and surname.
     /// </summary>
     Task<IReadOnlyList<User>> GetInvestorsAsync(int max, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets one page of users, active and inactive, sorted by name and surname.
+    /// <paramref name="search"/> matches part of the name, the surname, both, or the email, ignoring case.
+    /// </summary>
+    Task<IReadOnlyList<User>> GetForAdminAsync(string? search, int skip, int take, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts the users that <see cref="GetForAdminAsync"/> would return with the same search.
+    /// </summary>
+    Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts users who have the admin role, active or not.
+    /// </summary>
+    Task<int> CountAdminsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts active users who have the admin role.
+    /// </summary>
+    Task<int> CountActiveAdminsAsync(CancellationToken cancellationToken);
 }

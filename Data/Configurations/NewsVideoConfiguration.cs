@@ -14,7 +14,7 @@ public class NewsVideoConfiguration : IEntityTypeConfiguration<NewsVideo>
         builder.Property(v => v.Id).HasColumnName("news_video_id");
 
         builder.Property(v => v.NewsId).HasColumnName("news_id");
-        builder.Property(v => v.AddressKey).IsRequired();
+        builder.Property(v => v.Url).IsRequired().HasMaxLength(2000);
 
         builder.HasOne(v => v.News)
             .WithMany(n => n.Videos)

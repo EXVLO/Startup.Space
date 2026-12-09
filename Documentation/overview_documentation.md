@@ -175,6 +175,7 @@ Base domain: `incubation.harbour.space`
 | 20 | `/Toolkit/Checklist` | Toolkit / Checklist (team decision, v0.8) |
 | 21 | `/Toolkit/Documents` | Toolkit / Documents (team decision, v0.8) |
 | 22 | `/Toolkit/Glossary` | Toolkit / Glossary (team decision, v0.8) |
+| 23 | `/FAQ` | FAQ (team decision, 2026-12-09). The text is edited by an admin. |
 
 ### 5.3 Common layout
 
@@ -720,6 +721,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.16 | 2026-12-05 | PR review: added `startup.creator_id` and the creator rules (Section 7.4); `startup_photo.is_primary` is the cover photo. Answered Q-SU-2 and Q-DATA-2, partly answered Q-SU-8 (file types, sizes and limits). | Nikoloz Khidasheli |
 | 0.17 | 2026-12-05 | Q-SU-16: the startup checklist moved from the edit page to the startup page (`/Startups/{id}`), still visible and tickable only by the team and admins. | Nikoloz Khidasheli |
 | 0.18 | 2026-12-05 | Q-SU-8: cover photos are also limited to 40 megapixels. | Nikoloz Khidasheli |
+| 0.19 | 2026-12-09 | Admin area at `/Admin`: users, startups, news, toolkit, both checklists, categories, tags, Privacy Policy and FAQ. The pathway is the general toolkit checklist. Toolkit and news videos are links. Answered Q-ROLE-4, Q-TK-1, Q-TK-3, Q-TK-9, Q-NEWS-3 and Q-PRIV-1. Added `/FAQ`. | Aleksandre Nadirashvili |
 
 ---
 
@@ -764,7 +766,7 @@ These don't block the folder structure. They will be answered when each feature 
 - ~~**Q-ROLE-1:** Please confirm the full list of roles.~~ **Answered (v0.5):** visitor, user (= founder), mentor, admin. Investor added in v0.8 (`User.is_investor`); what investors can do is Q-INV-1.
 - ~~**Q-ROLE-2:** How is "mentor" stored?~~ **Answered (v0.5):** `User.is_mentor`.
 - ~~**Q-ROLE-3:** Are crew members/mentors users who log in, or only admin-managed profiles?~~ **Answered (v0.5):** they are users who log in. The `Crew Member` table is removed.
-- **Q-ROLE-4:** What can an admin do besides giving the mentor role (decided in v0.5)? Is an admin panel needed (manage users, startups, news, toolkit, categories), and what is its route? It isn't in the pages list. **Partly answered (v0.9):** admins can edit and delete any startup (Section 7.4). The rest is still open.
+- ~~**Q-ROLE-4:** What can an admin do besides giving the mentor role (decided in v0.5)? Is an admin panel needed (manage users, startups, news, toolkit, categories), and what is its route? It isn't in the pages list.~~ **Answered (2026-12-09):** `/Admin`. An active admin can give or remove the mentor, investor and admin roles, deactivate, reactivate or permanently delete a user (not themselves, and not the last active admin), and manage startups the same way a creator can, including the permanent delete. They also add and edit news (including the featured item, tags, photos and video links), toolkit videos, documents and glossary, both checklists, categories, tags, the Privacy Policy and the FAQ. The first admin is the account named in `Admin:BootstrapEmail`, and only when no admin exists yet.
 - ~~**Q-ROLE-5:** What can a logged-in non-founder, non-mentor user do?~~ **Obsolete (v0.5):** every user is a founder.
 - ~~**Q-ROLE-6:** "public/user required" on the Toolkit: which parts are public and which need login?~~ **Answered (2026-12-03):** the whole Toolkit needs login. Visitors are sent to `/Login`, and the Toolkit link is shown only to signed-in users.
 - **Q-ROLE-7:** Can an admin remove the mentor role again? If so, what happens to that mentor's existing bookings?
@@ -806,7 +808,7 @@ These don't block the folder structure. They will be answered when each feature 
 ### 11.8 News / Update feed
 - **Q-NEWS-1:** Are "Update feed", "News Feed", and "News" the same feature?
 - **Q-NEWS-2:** Is "main news" / "thumbnail" a featured top news item chosen with `News.is_primary` (added 2026-10-24)? Can only one news item be primary at a time?
-- **Q-NEWS-3:** Who creates news: admins only, or founders too (startup updates)?
+- ~~**Q-NEWS-3:** Who creates news: admins only, or founders too (startup updates)?~~ **Answered (2026-12-09):** admins only, at `/Admin/News`. They can add, edit and delete items, choose the featured item, set tags, upload photos and add video links. The description is Markdown.
 - ~~**Q-NEWS-4:** "Filter by tags" for news: what tags?~~ **Answered (2026-10-24):** a separate `Tag` table, linked through `News_Tag`.
 - **Q-NEWS-5:** Is there a news detail page (`/News/{id}`)? It isn't in Routes.
 - **Q-NEWS-6:** Page size for news pagination?
@@ -830,15 +832,15 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-BOOK-15:** Can a mentor book a session with another mentor?
 
 ### 11.10 Founders Toolkit
-- **Q-TK-1:** What is a "Founder Pathway": steps, stages, text content? Who manages it?
+- ~~**Q-TK-1:** What is a "Founder Pathway": steps, stages, text content? Who manages it?~~ **Answered (2026-12-09):** the pathway is the general toolkit checklist. `/Toolkit/Pathway` shows it (and `/Toolkit/Checklist` redirects there). Each signed-in user has their own progress. An admin adds, edits, reorders and hides the items at `/Admin/Checklists/Pathway`. It is not the startup checklist.
 - **Q-TK-2:** What are "Requirements": content pages, checklist items, documents? There is no table for them.
-- **Q-TK-3:** Video Tutorials "(Udemy)": are they embedded Udemy links, uploaded videos, or both? What does `address_key` hold for them?
+- ~~**Q-TK-3:** Video Tutorials "(Udemy)": are they embedded Udemy links, uploaded videos, or both? What does `address_key` hold for them?~~ **Answered (2026-12-09):** they are links. `toolkit_video.address_key` was renamed to `url`. YouTube and Vimeo links are embedded; any other http or https link is shown as a link. News videos are links the same way.
 - **Q-TK-4:** Are Toolkit Documents downloadable files? Public or login-only? **Partly answered (v0.8):** they are links (`toolkit_document.url`) on their own page, `/Toolkit/Documents`. Login-only, like the rest of the Toolkit (Q-ROLE-6).
 - ~~**Q-TK-5:** Glossary: why does it have `address_key`? Is it meant to be removed?~~ **Answered (v0.8):** removed.
 - **Q-TK-6:** Checklist: it is per user (`Toolkit_Checklist_Progress`). The Excel says "mentor cannot checklist", but since v0.5 a mentor is also a normal user (founder). Does that rule still apply, and what happens to checklist progress when a user becomes a mentor? Are checklist items the same for everyone?
 - **Q-TK-7:** Can a checklist item be un-completed?
 - ~~**Q-TK-8:** Is there a separate checklist page route ("View Your Checklist Page")? It isn't in Routes.~~ **Answered (v0.8):** yes, `/Toolkit/Checklist`.
-- **Q-TK-9:** Who manages toolkit content: admins only?
+- ~~**Q-TK-9:** Who manages toolkit content: admins only?~~ **Answered (2026-12-09):** yes. Admins edit videos, documents and the glossary at `/Admin/Toolkit`. Glossary definitions are Markdown.
 
 ### 11.11 Crew / Mentors / About Us
 - ~~**Q-CREW-1:** Are "Crew", "Team", and "Mentors" the same people?~~ **Answered (v0.5):** yes, users with `is_mentor = true`.
@@ -868,7 +870,7 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-DATA-9:** (added v0.9) When a user or a startup is deleted on the website, is it a soft delete (can be restored) or a hard delete (gone for good)? Both exist in the repositories (Section 7.4). Can admins choose, for example soft for founders and hard for admins?
 
 ### 11.15 Privacy and data
-- **Q-PRIV-1:** Who writes the Privacy Policy text?
+- ~~**Q-PRIV-1:** Who writes the Privacy Policy text?~~ **Answered (2026-12-09):** an admin, at `/Admin/Pages/privacy`. The FAQ (`/FAQ`, edited at `/Admin/Pages/faq`) works the same way. Both are Markdown.
 - **Q-PRIV-2:** Is there any data retention rule (e.g. delete inactive accounts after X)?
 - **Q-PRIV-3:** Can users delete their account and data?
 

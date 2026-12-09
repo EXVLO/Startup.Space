@@ -69,6 +69,41 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<User>> GetForAdminAsync(string? search, int skip, int take, CancellationToken cancellationToken) =>
+        await Search(search)
+            .AsNoTracking()
+            .OrderBy(u => u.Name)
+            .ThenBy(u => u.Surname)
+            .ThenBy(u => u.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+    public async Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken) =>
+        await Search(search).CountAsync(cancellationToken);
+
+    public async Task<int> CountAdminsAsync(CancellationToken cancellationToken) =>
+        await context.Users.CountAsync(u => u.IsAdmin, cancellationToken);
+
+    public async Task<int> CountActiveAdminsAsync(CancellationToken cancellationToken) =>
+        await context.Users.CountAsync(u => u.IsAdmin && u.IsActive, cancellationToken);
+
+    private IQueryable<User> Search(string? search)
+    {
+        var query = context.Users.AsQueryable();
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return query;
+        }
+
+        var pattern = $"%{EscapeLikePattern(search.Trim())}%";
+        return query.Where(u =>
+            EF.Functions.ILike(u.Name, pattern, LikeEscapeCharacter)
+            || (u.Surname != null && EF.Functions.ILike(u.Surname, pattern, LikeEscapeCharacter))
+            || (u.Surname != null && EF.Functions.ILike(u.Name + " " + u.Surname, pattern, LikeEscapeCharacter))
+            || (u.Email != null && EF.Functions.ILike(u.Email, pattern, LikeEscapeCharacter)));
+    }
+
     private IQueryable<User> Filter(bool isActive, string? search)
     {
         var query = context.Users.Where(u => u.IsActive == isActive);

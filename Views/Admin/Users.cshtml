@@ -1,0 +1,110 @@
+@model StartupLab.Models.ViewModels.Admin.AdminUserListViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Users</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name or email" maxlength="100" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </div>
+</form>
+
+@if (Model.Users.Count == 0)
+{
+    <p>No users match that search.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Roles</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    var self = user.Id == Model.ActorUserId;
+                    <tr>
+                        <td>@user.Name @user.Surname</td>
+                        <td>@user.Email</td>
+                        <td>@(user.IsActive ? "Active" : "Inactive")</td>
+                        <td>
+                            <form method="post" action="/Admin/Users/@user.Id/Mentor" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="isMentor" value="@(user.IsMentor ? "false" : "true")" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <button class="btn btn-sm @(user.IsMentor ? "btn-primary" : "btn-outline-secondary")" type="submit">Mentor</button>
+                            </form>
+                            <form method="post" action="/Admin/Users/@user.Id/Investor" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="isInvestor" value="@(user.IsInvestor ? "false" : "true")" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <button class="btn btn-sm @(user.IsInvestor ? "btn-primary" : "btn-outline-secondary")" type="submit">Investor</button>
+                            </form>
+                            <form method="post" action="/Admin/Users/@user.Id/Admin" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="isAdmin" value="@(user.IsAdmin ? "false" : "true")" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <button class="btn btn-sm @(user.IsAdmin ? "btn-dark" : "btn-outline-secondary")" type="submit" @(self ? "disabled" : null)>Admin</button>
+                            </form>
+                            @if (user.IsActive)
+                            {
+                                <form method="post" action="/Admin/Users/@user.Id/Deactivate" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" @(self ? "disabled" : null)>Deactivate</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" action="/Admin/Users/@user.Id/Activate" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Activate</button>
+                                </form>
+                            }
+                            <form method="post" action="/Admin/Users/@user.Id/Delete" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <button class="btn btn-sm btn-outline-danger" type="submit" @(self ? "disabled" : null)>Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/Users?search=@Model.Search&page=@(Model.Page - 1)">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/Users?search=@Model.Search&page=@(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

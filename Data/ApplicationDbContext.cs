@@ -53,6 +53,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<ToolkitChecklist> ToolkitChecklists => Set<ToolkitChecklist>();
 
+    public DbSet<SitePage> SitePages => Set<SitePage>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

@@ -19,6 +19,14 @@ public class StartupChecklistReadRepository(ApplicationDbContext context) : ISta
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StartupChecklist>> GetAllItemsAsync(int max, CancellationToken cancellationToken) =>
+        await context.StartupChecklists
+            .AsNoTracking()
+            .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<StartupChecklistProgress>> GetProgressAsync(int startupId, CancellationToken cancellationToken) =>
         await context.StartupChecklistProgress
             .AsNoTracking()

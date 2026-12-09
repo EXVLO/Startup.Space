@@ -1,0 +1,54 @@
+@model StartupLab.Models.ViewModels.Admin.TaxonomyListViewModel
+@{
+    var kind = Model.IsCategory ? "category" : "tag";
+    var path = Model.IsCategory ? "/Admin/Categories" : "/Admin/Tags";
+    ViewData["Title"] = Model.IsCategory ? "Categories" : "Tags";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>@ViewData["Title"]</h1>
+<p>@(Model.IsCategory ? "Categories are used by startups." : "Tags are used by news.") Hiding one removes it from the public filters. It can be shown again.</p>
+
+<form method="post" action="@path" class="border rounded p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <h2 class="h5">Add a @kind</h2>
+    <div class="mb-2"><input class="form-control" name="title" placeholder="Title" required maxlength="200" /></div>
+    <div class="mb-2"><input class="form-control" name="description" placeholder="Description (optional)" maxlength="2000" /></div>
+    <button class="btn btn-primary" type="submit">Add</button>
+</form>
+
+@if (Model.IsCategory)
+{
+    foreach (var item in Model.Categories)
+    {
+        <form method="post" action="@path/@item.Id" class="border rounded p-3 mb-2">
+            @Html.AntiForgeryToken()
+            <div class="mb-2"><input class="form-control" name="title" value="@item.Title" required maxlength="200" /></div>
+            <div class="mb-2"><input class="form-control" name="description" value="@item.Description" maxlength="2000" /></div>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+            <span class="badge text-bg-secondary">@(item.IsActive ? "Shown" : "Hidden")</span>
+        </form>
+        <form method="post" action="@path/@item.Id/@(item.IsActive ? "Deactivate" : "Activate")" class="mb-3">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-secondary" type="submit">@(item.IsActive ? "Hide" : "Show")</button>
+        </form>
+    }
+}
+else
+{
+    foreach (var item in Model.Tags)
+    {
+        <form method="post" action="@path/@item.Id" class="border rounded p-3 mb-2">
+            @Html.AntiForgeryToken()
+            <div class="mb-2"><input class="form-control" name="title" value="@item.Title" required maxlength="200" /></div>
+            <div class="mb-2"><input class="form-control" name="description" value="@item.Description" maxlength="2000" /></div>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+            <span class="badge text-bg-secondary">@(item.IsActive ? "Shown" : "Hidden")</span>
+        </form>
+        <form method="post" action="@path/@item.Id/@(item.IsActive ? "Deactivate" : "Activate")" class="mb-3">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-secondary" type="submit">@(item.IsActive ? "Hide" : "Show")</button>
+        </form>
+    }
+}

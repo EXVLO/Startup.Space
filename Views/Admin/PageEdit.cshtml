@@ -1,0 +1,28 @@
+@model StartupLab.Models.ViewModels.Admin.SitePageFormViewModel
+@{
+    ViewData["Title"] = Model.Title ?? "Page";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>@Model.Slug</h1>
+
+<form method="post" action="/Admin/Pages/@Model.Slug">
+    @Html.AntiForgeryToken()
+    <div class="mb-3">
+        <label class="form-label" asp-for="Title">Title</label>
+        <input class="form-control" asp-for="Title" />
+        <span class="text-danger" asp-validation-for="Title"></span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" asp-for="Content">Content (Markdown)</label>
+        <textarea class="form-control" asp-for="Content" rows="12"></textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.ContentHtml))
+{
+    <h2 class="h5 mt-4">Preview</h2>
+    <div class="border rounded p-3">@Html.Raw(Model.ContentHtml)</div>
+}

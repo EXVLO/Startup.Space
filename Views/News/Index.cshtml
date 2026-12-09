@@ -13,7 +13,7 @@
         <p class="text-muted">@Model.Featured.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
         @if (Model.Featured.Description is not null)
         {
-            <p>@Model.Featured.Description</p>
+            <div>@Html.Raw(Model.Featured.DescriptionHtml)</div>
         }
     </section>
 }
@@ -44,7 +44,7 @@ else
                     <p class="text-muted small">@item.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
                     @if (item.Description is not null)
                     {
-                        <p>@item.Description</p>
+                        <div>@Html.Raw(item.DescriptionHtml)</div>
                     }
                     @foreach (var tag in item.Tags)
                     {

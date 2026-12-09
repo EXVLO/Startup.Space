@@ -15,7 +15,7 @@ else
         @foreach (var entry in Model.Entries)
         {
             <dt>@entry.Term</dt>
-            <dd>@entry.Definition</dd>
+            <dd>@Html.Raw(entry.DefinitionHtml)</dd>
         }
     </dl>
 }

@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.37. This is the planned structure. Built so far: the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Checklist`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.38. This is the planned structure. Built so far: the admin area (`Controllers/Admin/` at `/Admin`, `Services/Admin/`, `Services/SitePages/`, `Services/Markdown/`), the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Pathway`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -53,10 +53,10 @@ Startup.Lab/
 │   ├── MyStartups/                  # /MyStartups, /MyStartups/New, /MyStartups/{id}/Edit (info, cover, documents, links, team), archive (uses StartupService)
 │   │   └── MyStartupsController.cs
 │   ├── Booking/                     # /Booking; mentor booking page (pending: Q-BOOK-14)
-│   ├── Admin/                       # give mentor role (pending: route, Q-ROLE-4)
+│   ├── Admin/                       # /Admin: users, startups, news, toolkit, both checklists, categories, tags, pages
 │   ├── Archive/                     # /Archive (Startups and Founders tabs)
 │   │   └── ArchiveController.cs
-│   └── Toolkit/                     # /Toolkit, /Toolkit/Videos, /Toolkit/Documents, /Toolkit/Glossary, /Toolkit/Checklist; login required (Q-ROLE-6); Pathway planned
+│   └── Toolkit/                     # /Toolkit, /Toolkit/Videos, /Toolkit/Documents, /Toolkit/Glossary, /Toolkit/Pathway (the general checklist); /Toolkit/Checklist redirects there; login required
 │       └── ToolkitController.cs
 │
 ├── Models/
@@ -185,12 +185,12 @@ Startup.Lab/
 │   │   ├── Interfaces/
 │   │   │   └── IMentorService.cs
 │   │   └── MentorService.cs
-│   ├── Admin/                       # (planned, Q-ROLE-4)
+│   ├── Admin/                       # who is an admin, user roles, activate, deactivate and delete; the first admin comes from Admin:BootstrapEmail
 │   ├── Categories/                  # startup categories and news tags; no controller of its own
 │   │   ├── Interfaces/
 │   │   │   └── ICategoryService.cs
 │   │   └── CategoryService.cs
-│   ├── Toolkit/                     # videos, documents, glossary; pathways planned (Q-TK-1)
+│   ├── Toolkit/                     # videos (links), documents (links), glossary (Markdown)
 │   │   ├── Interfaces/
 │   │   │   └── IToolkitService.cs
 │   │   └── ToolkitService.cs
@@ -207,7 +207,9 @@ Startup.Lab/
 │   │   ├── Interfaces/
 │   │   │   └── IArchiveService.cs
 │   │   └── ArchiveService.cs
-│   └── FileStorage/                 # uploaded files in App_Data/uploads (outside wwwroot); address_key is the path inside it
+│   ├── FileStorage/                 # uploaded files in App_Data/uploads (outside wwwroot); address_key is the path inside it
+│   ├── SitePages/                   # Privacy Policy and FAQ (Markdown stored in site_page)
+│   └── Markdown/                    # turns Markdown into HTML and removes scripts, javascript links and event attributes
 │       ├── Interfaces/
 │       │   └── IFileStorageService.cs
 │       ├── CoverImage.cs            # crop to 16:9, resize to 1200x675 JPEG (SkiaSharp); rejects images over 40 megapixels
@@ -368,7 +370,9 @@ Startup.Lab/
 | `FounderService` | Founder list and details (every user is a founder). Lives in `Services/Founders/`; `Controllers/Founders/FoundersController` (`/Founders`, `/Founders/{id}`) is the caller. Lists active users (mentors too, Q-FD-7) with a name search (Q-FD-5), 12 per page. Details show the first 3 active startups with a "More startups" link to `/Startups?founderId=`, experience, and contacts for signed-in viewers only (Q-FD-6). Inactive users return 404 | `IUserReadRepository`, `IStartupReadRepository` |
 | `NewsService` | News list (pagination, tag filter), featured news (`is_primary`), create/edit/delete, photos and videos. News is only hard deleted (no `is_active`). Lives in `Services/NewsItems/`; `Controllers/News/NewsController` (`/News`) is the caller. 12 items per page until Q-NEWS-6 is answered; the featured item shows on the first page without a tag filter. Only active tags can be used as filters or added to news. Create, edit and delete have no page yet (Q-NEWS-3, Q-ROLE-4) | `INewsReadRepository`, `INewsWriteRepository`, `INewsPhotoWriteRepository`, `INewsVideoWriteRepository`, `ITagReadRepository` |
 | `MentorService` | Mentors (users with `IsMentor`) for About Us, Landing "Meet the Crew", and the booking page. Lives in `Services/Mentors/`; `Controllers/AboutUs/AboutUsController` (`/AboutUs`, `/AboutUs/Team`) is the caller. About Us shows the first 3 mentors (the wireframe), the Team page up to 100. Only active mentors are shown. Landing and Booking don't use it yet | `IUserReadRepository` |
-| `AdminService` | Give the mentor or investor role to any user (only admins). Other admin actions are pending (Q-ROLE-4) | `IUserReadRepository`, `IUserWriteRepository` |
+| `AdminService` | Checks the admin role on every `/Admin` request. Gives or removes mentor, investor and admin roles, and activates, deactivates or permanently deletes a user. An admin can't remove their own admin role or delete themselves, and the last active admin can't be removed. Also lists every startup for the admin page. The first admin is the account in `Admin:BootstrapEmail`, and only when no admin exists yet | `IUserReadRepository`, `IUserWriteRepository`, `IStartupReadRepository`, `IFileStorageService` |
+| `SitePageService` | Privacy Policy (`/PP`) and FAQ (`/FAQ`). An admin edits the Markdown at `/Admin/Pages` | `ISitePageReadRepository`, `ISitePageWriteRepository`, `IMarkdownRenderer` |
+| `MarkdownRenderer` | Turns Markdown into HTML and removes script tags, javascript links and event attributes. Glossary definitions, news descriptions and the site pages use it | none |
 | `CategoryService` | Categories (Startups) and tags (News): lists for filters (up to 200, sorted by title), and create, edit, deactivate and activate. Lives in `Services/Categories/`. It has no controller of its own: the Startups and News pages use the lists as filters, and managing them waits for the admin area (Q-ROLE-4). Assigning them to a startup or a news item stays in those repositories | `ICategoryReadRepository`, `ICategoryWriteRepository`, `ITagReadRepository`, `ITagWriteRepository` |
 | `ToolkitService` | Toolkit videos, documents (links), glossary, pathways; create, edit and delete for videos, documents and glossary entries. They have no `is_active`, so they are only hard deleted. Lives in `Services/Toolkit/`; `Controllers/Toolkit/ToolkitController` is the caller. Lists are capped (50 videos, 50 documents, 200 glossary entries), and document URLs must be http or https. Pathways wait for Q-TK-1 | `IToolkitVideoReadRepository`, `IToolkitVideoWriteRepository`, `IToolkitDocumentReadRepository`, `IToolkitDocumentWriteRepository`, `IToolkitGlossaryReadRepository`, `IToolkitGlossaryWriteRepository` |
 | `ToolkitChecklistService` | Founder checklist in the Toolkit and each user's progress. Lives in `Services/ToolkitChecklists/`; `Controllers/Toolkit/ToolkitController` (`/Toolkit/Checklist`) is the caller. Signed-in users see the items and mark them done or not done (the whole Toolkit needs login, Q-ROLE-6). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4). Whether mentors may use it is still open (Q-TK-6) | `IToolkitChecklistReadRepository`, `IToolkitChecklistWriteRepository` |
@@ -381,9 +385,9 @@ Startup.Lab/
 
 - **Investors:** `User.IsInvestor` exists (with `SetInvestorAsync` / `GetInvestorsAsync` in `Repositories/Users/`). No other investor files until Q-INV-1 is answered.
 - **Highlighted startups:** skipped for now. Later a `HighlightedStartup` entity (table `highlighted_startup`, a list of startup ids) and its repository group will be added for the Landing page (overview §6.9, Q-SU-9).
-- **Admin area:** only "give mentor role" and "edit or delete any startup" are decided (`AdminController` / `AdminService` above). Other admin pages and the admin route are not defined (Q-ROLE-4).
+- **Admin area:** built at `/Admin` (Q-ROLE-4). Booking and password reset are still separate pieces of work.
 - **Mentor booking page:** decided to exist (mentors only), but its content and route are WIP (Q-BOOK-14).
-- **Founder Pathways / Requirements data:** no tables in the Excel yet (Q-TK-1, Q-TK-2). A proposed backend plan for Founder Pathways is in [`pathway_backend_plan.md`](pathway_backend_plan.md).
+- **Founder Pathways:** the pathway is the general toolkit checklist at `/Toolkit/Pathway` (Q-TK-1). [`pathway_backend_plan.md`](pathway_backend_plan.md) is the earlier proposal and was not built. Requirements (Q-TK-2) still have no table.
 - **Test project:** `UnitTests/` covers the services (`UnitTests/ServicesTest/FounderServiceTest` and one class per service). Other layers, when tested, go in `UnitTests/` under their own folder. CI runs `dotnet test` on every push.
 
 ---
@@ -429,3 +433,4 @@ Startup.Lab/
 | 0.35 | 2026-12-05 | The startup checklist moved from the edit page to the startup page: `StartupsController` shows it at the bottom of `/Startups/{id}` for team members and admins only, and POST `/Startups/{id}/Checklist` ticks an item. `MyStartupsController` no longer uses `StartupChecklistService`. | Nikoloz Khidasheli |
 | 0.36 | 2026-12-05 | Review follow-ups. `CoverImage` reads the image size from the file header and rejects anything over 40 megapixels before decoding (a small file can hold a huge image), decodes JPEG and WebP at a reduced size, and only copies the image when it needs rotating. If creating a startup fails after its row is saved, the half-made startup and its files are deleted; a file whose database row fails is deleted too, and `FileStorageService` removes half-written files. Team members with an inactive account now count toward the 20-member limit (`IStartupReadRepository.CountFoundersAsync`). Known gap: two uploads at exactly the same moment can still go one over a limit. The cover on the startup page is a 280 px high banner. | Nikoloz Khidasheli |
 | 0.37 | 2026-12-06 | Added `UnitTests/` with one test class per service under `UnitTests/ServicesTest/`. The CI `Test` check runs them on every push. | Aleksandre Nadirashvili |
+| 0.38 | 2026-12-09 | Added the admin area (`/Admin`), site pages for the Privacy Policy and FAQ, and Markdown rendering. Toolkit and news videos are links. `/Toolkit/Pathway` is the general checklist. | Aleksandre Nadirashvili |

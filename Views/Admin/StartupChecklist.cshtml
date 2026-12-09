@@ -1,0 +1,30 @@
+@model IReadOnlyList<StartupLab.Models.ViewModels.Startups.StartupChecklistItemViewModel>
+@{
+    ViewData["Title"] = "Startup checklist";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Startup checklist</h1>
+<p>One list for every startup. Each startup keeps its own progress. The team sees it on the startup page. Hidden items stay here but disappear there.</p>
+
+<form method="post" action="/Admin/Checklists/Startup" class="border rounded p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <div class="mb-2"><input class="form-control" name="label" placeholder="Label" required maxlength="500" /></div>
+    <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="0" /></div>
+    <button class="btn btn-primary" type="submit">Add item</button>
+</form>
+
+@foreach (var item in Model)
+{
+    <form method="post" action="/Admin/Checklists/Startup/@item.Id" class="border rounded p-3 mb-2">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><input class="form-control" name="label" value="@item.Label" required maxlength="500" /></div>
+        <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="@item.DisplayOrder" /></div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="isActive" value="true" id="startup-active-@item.Id" @(item.IsActive ? "checked" : null) />
+            <label class="form-check-label" for="startup-active-@item.Id">Shown on the site</label>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+    </form>
+}

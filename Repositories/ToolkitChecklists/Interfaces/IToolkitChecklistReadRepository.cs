@@ -13,6 +13,11 @@ public interface IToolkitChecklistReadRepository
     Task<IReadOnlyList<ToolkitChecklist>> GetItemsAsync(int max, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets up to <paramref name="max"/> toolkit checklist items, including hidden ones, in display order.
+    /// </summary>
+    Task<IReadOnlyList<ToolkitChecklist>> GetAllItemsAsync(int max, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gets the user's progress on the toolkit checklist. Items without a row are not done.
     /// </summary>
     Task<IReadOnlyList<ToolkitChecklistProgress>> GetProgressAsync(int userId, CancellationToken cancellationToken);

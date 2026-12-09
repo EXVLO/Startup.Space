@@ -13,6 +13,11 @@ public interface IStartupChecklistReadRepository
     Task<IReadOnlyList<StartupChecklist>> GetItemsAsync(int max, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets up to <paramref name="max"/> startup checklist items, including hidden ones, in display order.
+    /// </summary>
+    Task<IReadOnlyList<StartupChecklist>> GetAllItemsAsync(int max, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gets the startup's progress on the startup checklist. Items without a row are not done.
     /// </summary>
     Task<IReadOnlyList<StartupChecklistProgress>> GetProgressAsync(int startupId, CancellationToken cancellationToken);

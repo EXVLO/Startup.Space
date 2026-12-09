@@ -38,6 +38,12 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
         };
     }
 
+    public async Task<IReadOnlyList<ToolkitChecklistItemViewModel>> GetAllItemsAsync(CancellationToken cancellationToken)
+    {
+        var items = await checklistReadRepository.GetAllItemsAsync(MaxItems, cancellationToken);
+        return items.Select(c => ToItem(c, false)).ToList();
+    }
+
     public async Task<bool> SetProgressAsync(int userId, int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken)
     {
         // The repository accepts inactive items too, but a hidden item must not be changed from the page.
@@ -71,6 +77,7 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
             Id = item.Id,
             Label = item.Label,
             DisplayOrder = item.DisplayOrder,
+            IsActive = item.IsActive,
             IsCompleted = isCompleted
         };
 }

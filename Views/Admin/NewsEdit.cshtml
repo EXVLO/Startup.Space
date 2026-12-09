@@ -1,0 +1,120 @@
+@model StartupLab.Models.ViewModels.Admin.AdminNewsEditViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "New news" : "Edit news";
+    var isNew = Model.Id == 0;
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>@ViewData["Title"]</h1>
+
+<form method="post" action="@(isNew ? "/Admin/News/New" : $"/Admin/News/{Model.Id}/Edit")" class="mb-4">
+    @Html.AntiForgeryToken()
+    <div class="mb-3">
+        <label class="form-label" asp-for="Title">Title</label>
+        <input class="form-control" asp-for="Title" />
+        <span class="text-danger" asp-validation-for="Title"></span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" asp-for="Description">Description (Markdown)</label>
+        <textarea class="form-control" asp-for="Description" rows="8"></textarea>
+        <span class="text-danger" asp-validation-for="Description"></span>
+    </div>
+    <button class="btn btn-primary" type="submit">@(isNew ? "Create" : "Save")</button>
+    @if (!isNew)
+    {
+        <a class="btn btn-outline-secondary" href="/News">View on the site</a>
+    }
+</form>
+
+@if (!isNew)
+{
+    @if (!string.IsNullOrEmpty(Model.DescriptionHtml))
+    {
+        <h2 class="h5">Preview</h2>
+        <div class="border rounded p-3 mb-4">@Html.Raw(Model.DescriptionHtml)</div>
+    }
+
+    <form method="post" action="/Admin/News/@Model.Id/Primary" class="mb-4">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-outline-primary" type="submit">@(Model.IsPrimary ? "This is the featured news" : "Make this the featured news")</button>
+    </form>
+
+    <h2 class="h5">Tags</h2>
+    <form method="post" action="/Admin/News/@Model.Id/Tags" class="mb-4">
+        @Html.AntiForgeryToken()
+        @if (Model.Tags.Count == 0)
+        {
+            <p>There are no active tags. <a href="/Admin/Tags">Add one</a>.</p>
+        }
+        @foreach (var tag in Model.Tags)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="tagIds" value="@tag.Id" id="tag-@tag.Id" @(Model.TagIds.Contains(tag.Id) ? "checked" : null) />
+                <label class="form-check-label" for="tag-@tag.Id">@tag.Title</label>
+            </div>
+        }
+        <button class="btn btn-outline-primary mt-2" type="submit">Save tags</button>
+    </form>
+
+    <h2 class="h5">Photos</h2>
+    @foreach (var photo in Model.Photos)
+    {
+        <div class="border rounded p-3 mb-2">
+            <img src="/Admin/News/@Model.Id/Photos/@photo.Id" alt="@photo.Title" style="max-height: 120px" />
+            <p>@(photo.Title ?? "Untitled") @(photo.IsPrimary ? "(primary)" : "")</p>
+            <form method="post" action="/Admin/News/@Model.Id/Photos/@photo.Id/Primary" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-sm btn-outline-primary" type="submit">Make primary</button>
+            </form>
+            <form method="post" action="/Admin/News/@Model.Id/Photos/@photo.Id/Delete" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+            </form>
+        </div>
+    }
+    <form method="post" action="/Admin/News/@Model.Id/Photos" enctype="multipart/form-data" class="mb-4">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><input class="form-control" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" /></div>
+        <div class="mb-2"><input class="form-control" name="title" placeholder="Title (optional)" maxlength="200" /></div>
+        <button class="btn btn-outline-primary" type="submit">Add photo</button>
+    </form>
+
+    <h2 class="h5">Videos</h2>
+    @foreach (var video in Model.Videos)
+    {
+        <form method="post" action="/Admin/News/@Model.Id/Videos/@video.Id" class="border rounded p-3 mb-2">
+            @Html.AntiForgeryToken()
+            <div class="mb-2"><input class="form-control" type="url" name="url" value="@video.Url" required maxlength="2000" /></div>
+            <div class="mb-2"><input class="form-control" name="title" value="@video.Title" placeholder="Title (optional)" maxlength="200" /></div>
+            <div class="mb-2"><input class="form-control" name="description" value="@video.Description" placeholder="Description (optional)" maxlength="2000" /></div>
+            <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="@video.DisplayOrder" /></div>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Save video</button>
+            @if (video.EmbedUrl is not null)
+            {
+                <p class="mt-2 mb-0"><a href="@video.EmbedUrl">Embed</a></p>
+            }
+        </form>
+        <form method="post" action="/Admin/News/@Model.Id/Videos/@video.Id/Primary" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-secondary mb-3" type="submit">@(video.IsPrimary ? "Primary video" : "Make primary")</button>
+        </form>
+        <form method="post" action="/Admin/News/@Model.Id/Videos/@video.Id/Delete" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-danger mb-3" type="submit">Delete video</button>
+        </form>
+    }
+    <form method="post" action="/Admin/News/@Model.Id/Videos" class="mb-4">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><input class="form-control" type="url" name="url" placeholder="https://..." required maxlength="2000" /></div>
+        <div class="mb-2"><input class="form-control" name="title" placeholder="Title (optional)" maxlength="200" /></div>
+        <div class="mb-2"><input class="form-control" name="description" placeholder="Description (optional)" maxlength="2000" /></div>
+        <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="0" /></div>
+        <button class="btn btn-outline-primary" type="submit">Add video link</button>
+    </form>
+
+    <form method="post" action="/Admin/News/@Model.Id/Delete">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-danger" type="submit">Delete this news item</button>
+    </form>
+}

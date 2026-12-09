@@ -3,7 +3,7 @@ using StartupLab.Models.Entities;
 using StartupLab.Repositories.ToolkitDocuments.Interfaces;
 using StartupLab.Repositories.ToolkitGlossaries.Interfaces;
 using StartupLab.Repositories.ToolkitVideos.Interfaces;
-using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Markdown;
 using StartupLab.Services.Toolkit;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -19,12 +19,11 @@ public class ToolkitServiceTest
     private readonly IToolkitDocumentWriteRepository documentWrite = Substitute.For<IToolkitDocumentWriteRepository>();
     private readonly IToolkitGlossaryReadRepository glossaryRead = Substitute.For<IToolkitGlossaryReadRepository>();
     private readonly IToolkitGlossaryWriteRepository glossaryWrite = Substitute.For<IToolkitGlossaryWriteRepository>();
-    private readonly IFileStorageService files = Substitute.For<IFileStorageService>();
     private readonly ToolkitService service;
 
     public ToolkitServiceTest()
     {
-        service = new ToolkitService(videoRead, videoWrite, documentRead, documentWrite, glossaryRead, glossaryWrite, files);
+        service = new ToolkitService(videoRead, videoWrite, documentRead, documentWrite, glossaryRead, glossaryWrite, new MarkdownRenderer());
     }
 
     [Fact]
@@ -32,7 +31,7 @@ public class ToolkitServiceTest
     {
         videoRead.GetVideosAsync(50, Arg.Any<CancellationToken>()).Returns(
         [
-            new ToolkitVideo { Id = 1, AddressKey = "videos/1.mp4", Title = "Pitch", DisplayOrder = 1 }
+            new ToolkitVideo { Id = 1, Url = "https://youtu.be/abcdefghijk", Title = "Pitch", DisplayOrder = 1 }
         ]);
 
         var page = await service.GetVideosAsync(CancellationToken.None);
@@ -49,32 +48,32 @@ public class ToolkitServiceTest
     }
 
     [Fact]
-    public async Task CreateVideo_TrimsTheKeyAndClearsABlankTitle()
+    public async Task CreateVideo_TrimsTheLinkAndClearsABlankTitle()
     {
-        videoWrite.CreateAsync("videos/1.mp4", null, "How to pitch", 1, Arg.Any<CancellationToken>())
-            .Returns(new ToolkitVideo { Id = 1, AddressKey = "videos/1.mp4", Description = "How to pitch", DisplayOrder = 1 });
+        videoWrite.CreateAsync("https://youtu.be/abcdefghijk", null, "How to pitch", 1, Arg.Any<CancellationToken>())
+            .Returns(new ToolkitVideo { Id = 1, Url = "https://youtu.be/abcdefghijk", Description = "How to pitch", DisplayOrder = 1 });
 
-        var video = await service.CreateVideoAsync(" videos/1.mp4 ", "  ", " How to pitch ", 1, CancellationToken.None);
+        var video = await service.CreateVideoAsync(" https://youtu.be/abcdefghijk ", "  ", " How to pitch ", 1, CancellationToken.None);
 
         Assert.Equal(1, video.Id);
         Assert.Null(video.Title);
+        Assert.Equal("https://www.youtube-nocookie.com/embed/abcdefghijk", video.EmbedUrl);
     }
 
     [Fact]
-    public async Task CreateVideo_RejectsABlankKey()
+    public async Task CreateVideo_RejectsALinkThatIsNotHttp()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateVideoAsync("  ", null, null, 1, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateVideoAsync("javascript:alert(1)", null, null, 1, CancellationToken.None));
     }
 
     [Fact]
-    public async Task DeleteVideo_DeletesTheFileAndReturnsFalseWhenNothingWasRemoved()
+    public async Task DeleteVideo_ReturnsFalseWhenNothingWasRemoved()
     {
-        videoWrite.DeleteAsync(1, Arg.Any<CancellationToken>()).Returns("videos/1.mp4");
-        videoWrite.DeleteAsync(2, Arg.Any<CancellationToken>()).Returns((string?)null);
+        videoWrite.DeleteAsync(1, Arg.Any<CancellationToken>()).Returns(true);
+        videoWrite.DeleteAsync(2, Arg.Any<CancellationToken>()).Returns(false);
 
         Assert.True(await service.DeleteVideoAsync(1, CancellationToken.None));
         Assert.False(await service.DeleteVideoAsync(2, CancellationToken.None));
-        files.Received(1).Delete("videos/1.mp4");
     }
 
     [Fact]
@@ -104,7 +103,6 @@ public class ToolkitServiceTest
         var page = await service.GetDocumentsAsync(CancellationToken.None);
         Assert.Empty(page.Documents);
         Assert.True(await service.DeleteDocumentAsync(3, CancellationToken.None));
-        files.DidNotReceiveWithAnyArgs().Delete(null!);
     }
 
     [Fact]
@@ -139,9 +137,9 @@ public class ToolkitServiceTest
     public async Task DeleteGlossaryEntry_PassesThrough()
     {
         glossaryWrite.DeleteAsync(6, Arg.Any<CancellationToken>()).Returns(true);
-        videoWrite.UpdateAsync(1, null, null, 2, Arg.Any<CancellationToken>()).Returns(false);
+        videoWrite.UpdateAsync(1, "https://youtu.be/abcdefghijk", null, null, 2, Arg.Any<CancellationToken>()).Returns(false);
 
         Assert.True(await service.DeleteGlossaryEntryAsync(6, CancellationToken.None));
-        Assert.False(await service.UpdateVideoAsync(1, " ", " ", 2, CancellationToken.None));
+        Assert.False(await service.UpdateVideoAsync(1, "https://youtu.be/abcdefghijk", " ", " ", 2, CancellationToken.None));
     }
 }
