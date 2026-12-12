@@ -3,7 +3,7 @@ using StartupLab.Models.ViewModels.Toolkit;
 namespace StartupLab.Services.Toolkit.Interfaces;
 
 /// <summary>
-/// Founders Toolkit videos, documents and glossary. They have no <c>is_active</c>, so they are only hard deleted.
+/// Founders Toolkit videos (links), documents (links) and glossary. They have no <c>is_active</c>, so they are only hard deleted.
 /// Pathways are not here yet: they have no table (Q-TK-1).
 /// </summary>
 public interface IToolkitService
@@ -19,14 +19,15 @@ public interface IToolkitService
     Task<ToolkitVideoItemViewModel?> GetVideoAsync(int toolkitVideoId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds a toolkit video and returns it with its new id.
+    /// Adds a toolkit video and returns it with its new id. The URL must be an http or https address.
     /// </summary>
-    Task<ToolkitVideoItemViewModel> CreateVideoAsync(string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+    Task<ToolkitVideoItemViewModel> CreateVideoAsync(string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes a video's title, description and position. Returns false if the video doesn't exist.
+    /// Changes a video's link, title, description and position. The URL must be an http or https address.
+    /// Returns false if the video doesn't exist.
     /// </summary>
-    Task<bool> UpdateVideoAsync(int toolkitVideoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+    Task<bool> UpdateVideoAsync(int toolkitVideoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes a toolkit video. Returns false if the video doesn't exist.

@@ -10,11 +10,11 @@ namespace StartupLab.Repositories.ToolkitVideos;
 /// </summary>
 public class ToolkitVideoWriteRepository(ApplicationDbContext context) : IToolkitVideoWriteRepository
 {
-    public async Task<ToolkitVideo> CreateAsync(string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<ToolkitVideo> CreateAsync(string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
     {
         var video = new ToolkitVideo
         {
-            AddressKey = addressKey,
+            Url = url,
             Title = title,
             Description = description,
             DisplayOrder = displayOrder,
@@ -26,25 +26,18 @@ public class ToolkitVideoWriteRepository(ApplicationDbContext context) : IToolki
         return video;
     }
 
-    public async Task<bool> UpdateAsync(int toolkitVideoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
+    public async Task<bool> UpdateAsync(int toolkitVideoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
         await context.ToolkitVideos
             .Where(v => v.Id == toolkitVideoId)
             .ExecuteUpdateAsync(s => s
+                .SetProperty(v => v.Url, url)
                 .SetProperty(v => v.Title, title)
                 .SetProperty(v => v.Description, description)
                 .SetProperty(v => v.DisplayOrder, displayOrder),
                 cancellationToken) > 0;
 
-    public async Task<string?> DeleteAsync(int toolkitVideoId, CancellationToken cancellationToken)
-    {
-        var video = await context.ToolkitVideos.SingleOrDefaultAsync(v => v.Id == toolkitVideoId, cancellationToken);
-        if (video is null)
-        {
-            return null;
-        }
-
-        context.ToolkitVideos.Remove(video);
-        await context.SaveChangesAsync(cancellationToken);
-        return video.AddressKey;
-    }
+    public async Task<bool> DeleteAsync(int toolkitVideoId, CancellationToken cancellationToken) =>
+        await context.ToolkitVideos
+            .Where(v => v.Id == toolkitVideoId)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
 }

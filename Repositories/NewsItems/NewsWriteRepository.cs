@@ -76,12 +76,10 @@ public class NewsWriteRepository(ApplicationDbContext context) : INewsWriteRepos
 
     public async Task<IReadOnlyList<string>?> DeleteAsync(int newsId, CancellationToken cancellationToken)
     {
+        // Videos are links, so only the photos are files that have to be deleted.
         var addressKeys = await context.NewsPhotos
             .Where(p => p.NewsId == newsId)
             .Select(p => p.AddressKey)
-            .Concat(context.NewsVideos
-                .Where(v => v.NewsId == newsId)
-                .Select(v => v.AddressKey))
             .ToListAsync(cancellationToken);
 
         var deleted = await context.News

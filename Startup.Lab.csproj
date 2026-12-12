@@ -6,14 +6,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Not "Startup.Lab": a root namespace named Startup hides the Startup entity class (CS0118). -->
     <RootNamespace>StartupLab</RootNamespace>
+    <UserSecretsId>startup-lab-8f3c1a2e</UserSecretsId>
     <!-- UnitTests is its own project. The web SDK would otherwise compile those files into the site. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);UnitTests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.13" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+    <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

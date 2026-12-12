@@ -23,6 +23,11 @@ public interface IUserWriteRepository
     Task<bool> SetInvestorAsync(int userId, bool isInvestor, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gives or removes the admin role. Returns false if the user doesn't exist.
+    /// </summary>
+    Task<bool> SetAdminAsync(int userId, bool isAdmin, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds an experience entry to the user and returns it with its new id.
     /// </summary>
     Task<UserExperience> AddExperienceAsync(int userId, string? title, string? description, CancellationToken cancellationToken);

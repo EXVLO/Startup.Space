@@ -65,6 +65,12 @@ public class StartupChecklistService(IStartupChecklistReadRepository checklistRe
             : StartupChange.NotFound;
     }
 
+    public async Task<IReadOnlyList<StartupChecklistItemViewModel>> GetAllItemsAsync(CancellationToken cancellationToken)
+    {
+        var items = await checklistReadRepository.GetAllItemsAsync(MaxItems, cancellationToken);
+        return items.Select(c => ToItem(c, null)).ToList();
+    }
+
     public async Task<StartupChecklistItemViewModel> AddItemAsync(string label, int displayOrder, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
@@ -101,6 +107,7 @@ public class StartupChecklistService(IStartupChecklistReadRepository checklistRe
             Id = item.Id,
             Label = item.Label,
             DisplayOrder = item.DisplayOrder,
+            IsActive = item.IsActive,
             IsCompleted = progress is not null,
             DateCompleted = progress?.DateCompleted
         };

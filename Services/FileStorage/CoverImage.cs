@@ -21,6 +21,15 @@ public static class CoverImage
     public const long MaxPixels = 40_000_000;
 
     /// <summary>
+    /// True when the stream is an image of at most <see cref="MaxPixels"/>.
+    /// </summary>
+    public static bool IsWithinPixelLimit(Stream source)
+    {
+        using var codec = SKCodec.Create(source);
+        return codec is not null && codec.Info.Width > 0 && (long)codec.Info.Width * codec.Info.Height <= MaxPixels;
+    }
+
+    /// <summary>
     /// Gets the cover as JPEG bytes, or null if the file can't be read as an image or is larger than <see cref="MaxPixels"/>.
     /// </summary>
     public static byte[]? ToCoverJpeg(Stream source)

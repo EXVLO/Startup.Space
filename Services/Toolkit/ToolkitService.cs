@@ -3,7 +3,7 @@ using StartupLab.Models.ViewModels.Toolkit;
 using StartupLab.Repositories.ToolkitDocuments.Interfaces;
 using StartupLab.Repositories.ToolkitGlossaries.Interfaces;
 using StartupLab.Repositories.ToolkitVideos.Interfaces;
-using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Markdown.Interfaces;
 using StartupLab.Services.Toolkit.Interfaces;
 
 namespace StartupLab.Services.Toolkit;
@@ -11,7 +11,7 @@ namespace StartupLab.Services.Toolkit;
 /// <summary>
 /// Implementation of <see cref="IToolkitService"/>.
 /// </summary>
-public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, IToolkitVideoWriteRepository videoWriteRepository, IToolkitDocumentReadRepository documentReadRepository, IToolkitDocumentWriteRepository documentWriteRepository, IToolkitGlossaryReadRepository glossaryReadRepository, IToolkitGlossaryWriteRepository glossaryWriteRepository, IFileStorageService fileStorage) : IToolkitService
+public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, IToolkitVideoWriteRepository videoWriteRepository, IToolkitDocumentReadRepository documentReadRepository, IToolkitDocumentWriteRepository documentWriteRepository, IToolkitGlossaryReadRepository glossaryReadRepository, IToolkitGlossaryWriteRepository glossaryWriteRepository, IMarkdownRenderer markdown) : IToolkitService
 {
     private const int MaxVideos = 50;
     private const int MaxDocuments = 50;
@@ -29,28 +29,17 @@ public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, ITo
         return video is null ? null : ToItem(video);
     }
 
-    public async Task<ToolkitVideoItemViewModel> CreateVideoAsync(string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<ToolkitVideoItemViewModel> CreateVideoAsync(string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressKey);
-
-        var video = await videoWriteRepository.CreateAsync(addressKey.Trim(), Clean(title), Clean(description), displayOrder, cancellationToken);
+        var video = await videoWriteRepository.CreateAsync(HttpUrl.Normalize(url), Clean(title), Clean(description), displayOrder, cancellationToken);
         return ToItem(video);
     }
 
-    public async Task<bool> UpdateVideoAsync(int toolkitVideoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
-        await videoWriteRepository.UpdateAsync(toolkitVideoId, Clean(title), Clean(description), displayOrder, cancellationToken);
+    public async Task<bool> UpdateVideoAsync(int toolkitVideoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
+        await videoWriteRepository.UpdateAsync(toolkitVideoId, HttpUrl.Normalize(url), Clean(title), Clean(description), displayOrder, cancellationToken);
 
-    public async Task<bool> DeleteVideoAsync(int toolkitVideoId, CancellationToken cancellationToken)
-    {
-        var addressKey = await videoWriteRepository.DeleteAsync(toolkitVideoId, cancellationToken);
-        if (addressKey is null)
-        {
-            return false;
-        }
-
-        fileStorage.Delete(addressKey);
-        return true;
-    }
+    public async Task<bool> DeleteVideoAsync(int toolkitVideoId, CancellationToken cancellationToken) =>
+        await videoWriteRepository.DeleteAsync(toolkitVideoId, cancellationToken);
 
     public async Task<ToolkitDocumentsViewModel> GetDocumentsAsync(CancellationToken cancellationToken)
     {
@@ -114,28 +103,14 @@ public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, ITo
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>
-    /// Returns the trimmed URL, or throws if it isn't an absolute http or https address.
-    /// </summary>
-    private static string CheckUrl(string url)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(url);
-
-        // Only http and https are allowed, so a "javascript:" link can't end up in a page.
-        var trimmed = url.Trim();
-        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            throw new ArgumentException("The URL must be an absolute http or https address.", nameof(url));
-        }
-
-        return trimmed;
-    }
+    private static string CheckUrl(string url) => HttpUrl.Normalize(url);
 
     private static ToolkitVideoItemViewModel ToItem(ToolkitVideo video) =>
         new()
         {
             Id = video.Id,
-            AddressKey = video.AddressKey,
+            Url = video.Url,
+            EmbedUrl = HttpUrl.EmbedUrl(video.Url),
             Title = video.Title,
             Description = video.Description,
             DisplayOrder = video.DisplayOrder
@@ -151,12 +126,13 @@ public class ToolkitService(IToolkitVideoReadRepository videoReadRepository, ITo
             DisplayOrder = document.DisplayOrder
         };
 
-    private static ToolkitGlossaryEntryViewModel ToItem(ToolkitGlossary entry) =>
+    private ToolkitGlossaryEntryViewModel ToItem(ToolkitGlossary entry) =>
         new()
         {
             Id = entry.Id,
             Term = entry.Term,
             Definition = entry.Definition,
+            DefinitionHtml = markdown.ToHtml(entry.Definition),
             DisplayOrder = entry.DisplayOrder
         };
 }

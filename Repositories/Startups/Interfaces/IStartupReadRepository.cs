@@ -42,4 +42,15 @@ public interface IStartupReadRepository
     /// Checks whether the user is one of the startup's founders and is active.
     /// </summary>
     Task<bool> IsFounderAsync(int startupId, int userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets one page of startups, active and inactive, sorted by name.
+    /// <paramref name="search"/> matches part of the name, ignoring case.
+    /// </summary>
+    Task<IReadOnlyList<Startup>> GetForAdminAsync(string? search, int skip, int take, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts the startups that <see cref="GetForAdminAsync"/> would return with the same search.
+    /// </summary>
+    Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken);
 }

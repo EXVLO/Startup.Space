@@ -1,0 +1,76 @@
+@model StartupLab.Models.ViewModels.Admin.AdminStartupListViewModel
+@{
+    ViewData["Title"] = "Startups";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Startups</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name" maxlength="100" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </div>
+</form>
+
+@if (Model.Startups.Count == 0)
+{
+    <p>No startups match that search.</p>
+}
+else
+{
+    <ul class="list-unstyled">
+        @foreach (var startup in Model.Startups)
+        {
+            <li class="border rounded p-3 mb-2 d-flex flex-wrap gap-2 align-items-center">
+                <span class="me-auto">
+                    <a href="/Startups/@startup.Id">@startup.Name</a>
+                    <span class="badge text-bg-secondary">@(startup.IsActive ? "Active" : "Archived")</span>
+                </span>
+                <a class="btn btn-sm btn-outline-primary" href="/MyStartups/@startup.Id/Edit">Edit</a>
+                @if (startup.IsActive)
+                {
+                    <form method="post" action="/Admin/Startups/@startup.Id/Archive">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="search" value="@Model.Search" />
+                        <input type="hidden" name="page" value="@Model.Page" />
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">Archive</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" action="/Admin/Startups/@startup.Id/Reactivate">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="search" value="@Model.Search" />
+                        <input type="hidden" name="page" value="@Model.Page" />
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Reactivate</button>
+                    </form>
+                }
+                <form method="post" action="/Admin/Startups/@startup.Id/Delete">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="search" value="@Model.Search" />
+                    <input type="hidden" name="page" value="@Model.Page" />
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/Startups?search=@Model.Search&page=@(Model.Page - 1)">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/Startups?search=@Model.Search&page=@(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

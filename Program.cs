@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using StartupLab.Controllers.Admin;
 using StartupLab.Data;
 using StartupLab.Extensions;
 using StartupLab.Models.Entities;
+using StartupLab.Services.Admin.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,8 +23,18 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
 
 builder.Services.AddApplicationServices();
+builder.Services.AddScoped<AdminOnlyFilter>();
 
 var app = builder.Build();
+
+// The EF tools run this file to read the model. Skip the database then, so adding a migration doesn't need PostgreSQL.
+var commandLine = Environment.CommandLine;
+if (!commandLine.Contains("ef.dll", StringComparison.OrdinalIgnoreCase) && !commandLine.Contains("dotnet-ef", StringComparison.OrdinalIgnoreCase))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var admin = scope.ServiceProvider.GetRequiredService<IAdminService>();
+    await admin.EnsureBootstrapAdminAsync(app.Configuration["Admin:BootstrapEmail"], CancellationToken.None);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
