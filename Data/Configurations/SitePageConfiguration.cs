@@ -21,6 +21,13 @@ public class SitePageConfiguration : IEntityTypeConfiguration<SitePage>
 
         builder.HasData(
             new SitePage { Id = 1, Slug = "privacy", Title = "Privacy Policy", Content = "" },
-            new SitePage { Id = 2, Slug = "faq", Title = "FAQ", Content = "" });
+            new SitePage { Id = 2, Slug = "faq", Title = "FAQ", Content = "" },
+            new SitePage
+            {
+                Id = 3,
+                Slug = "about",
+                Title = "About Us",
+                Content = "Startup.Lab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors."
+            });
     }
 }

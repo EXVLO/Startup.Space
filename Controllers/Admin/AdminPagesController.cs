@@ -6,7 +6,7 @@ using StartupLab.Services.SitePages.Interfaces;
 namespace StartupLab.Controllers.Admin;
 
 /// <summary>
-/// The Privacy Policy and FAQ text. Route: <c>/Admin/Pages</c>.
+/// About Us, the Privacy Policy and the FAQ. Route: <c>/Admin/Pages</c>.
 /// </summary>
 [Route("Admin/Pages")]
 public class AdminPagesController(ISitePageService sitePageService, IMarkdownRenderer markdown) : AdminController

@@ -342,6 +342,13 @@ namespace StartupLab.Data.Migrations
                             Content = "",
                             Slug = "faq",
                             Title = "FAQ"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Content = "Startup.Lab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors.",
+                            Slug = "about",
+                            Title = "About Us"
                         });
                 });
 
