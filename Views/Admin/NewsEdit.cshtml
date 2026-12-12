@@ -29,12 +29,6 @@
 
 @if (!isNew)
 {
-    @if (!string.IsNullOrEmpty(Model.DescriptionHtml))
-    {
-        <h2 class="h5">Preview</h2>
-        <div class="border rounded p-3 mb-4">@Html.Raw(Model.DescriptionHtml)</div>
-    }
-
     <form method="post" action="/Admin/News/@Model.Id/Primary" class="mb-4">
         @Html.AntiForgeryToken()
         <button class="btn btn-outline-primary" type="submit">@(Model.IsPrimary ? "This is the featured news" : "Make this the featured news")</button>

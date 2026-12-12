@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace StartupLab.Models.ViewModels.Admin;
 
@@ -17,10 +16,4 @@ public class SitePageFormViewModel
     public string? Title { get; set; }
 
     public string? Content { get; set; }
-
-    /// <summary>
-    /// The content turned into HTML, for the preview.
-    /// </summary>
-    [BindNever]
-    public string ContentHtml { get; set; } = string.Empty;
 }

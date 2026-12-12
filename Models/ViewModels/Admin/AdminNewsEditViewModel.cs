@@ -22,12 +22,6 @@ public class AdminNewsEditViewModel
     [StringLength(MaxDescriptionLength, ErrorMessage = "Description is too long.")]
     public string? Description { get; set; }
 
-    /// <summary>
-    /// The description turned into HTML, for the preview.
-    /// </summary>
-    [BindNever]
-    public string DescriptionHtml { get; set; } = string.Empty;
-
     public bool IsPrimary { get; set; }
 
     public List<int> TagIds { get; set; } = [];

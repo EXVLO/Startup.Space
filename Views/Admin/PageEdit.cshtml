@@ -19,10 +19,16 @@
         <textarea class="form-control" asp-for="Content" rows="12"></textarea>
     </div>
     <button class="btn btn-primary" type="submit">Save</button>
+    @if (Model.Slug == "about")
+    {
+        <a class="btn btn-outline-secondary" href="/AboutUs">View on the site</a>
+    }
+    else if (Model.Slug == "privacy")
+    {
+        <a class="btn btn-outline-secondary" href="/PP">View on the site</a>
+    }
+    else if (Model.Slug == "faq")
+    {
+        <a class="btn btn-outline-secondary" href="/FAQ">View on the site</a>
+    }
 </form>
-
-@if (!string.IsNullOrEmpty(Model.ContentHtml))
-{
-    <h2 class="h5 mt-4">Preview</h2>
-    <div class="border rounded p-3">@Html.Raw(Model.ContentHtml)</div>
-}

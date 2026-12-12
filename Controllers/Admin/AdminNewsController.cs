@@ -3,7 +3,6 @@ using StartupLab.Models.ViewModels.Admin;
 using StartupLab.Models.ViewModels.News;
 using StartupLab.Services.Categories.Interfaces;
 using StartupLab.Services.FileStorage;
-using StartupLab.Services.Markdown.Interfaces;
 using StartupLab.Services.NewsItems;
 using StartupLab.Services.NewsItems.Interfaces;
 
@@ -13,7 +12,7 @@ namespace StartupLab.Controllers.Admin;
 /// News an admin can add, edit, feature and delete. Route: <c>/Admin/News</c>.
 /// </summary>
 [Route("Admin/News")]
-public class AdminNewsController(INewsService newsService, ICategoryService categoryService, IMarkdownRenderer markdown) : AdminController
+public class AdminNewsController(INewsService newsService, ICategoryService categoryService) : AdminController
 {
     private const long MaxPhotoBytes = UploadRules.MaxCoverBytes * 2;
 
@@ -272,7 +271,6 @@ public class AdminNewsController(INewsService newsService, ICategoryService cate
             Id = news.Id,
             Title = news.Title,
             Description = news.Description,
-            DescriptionHtml = news.DescriptionHtml,
             IsPrimary = news.IsPrimary,
             TagIds = news.Tags.Select(t => t.Id).ToList(),
             Photos = news.Photos,
@@ -286,7 +284,6 @@ public class AdminNewsController(INewsService newsService, ICategoryService cate
     {
         model.Id = newsId;
         model.Tags = await categoryService.GetTagsAsync(true, cancellationToken);
-        model.DescriptionHtml = markdown.ToHtml(model.Description);
         var news = await newsService.GetDetailsAsync(newsId, cancellationToken);
         if (news is not null)
         {

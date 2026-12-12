@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using StartupLab.Models.ViewModels.Admin;
-using StartupLab.Services.Markdown.Interfaces;
 using StartupLab.Services.SitePages.Interfaces;
 
 namespace StartupLab.Controllers.Admin;
@@ -9,7 +8,7 @@ namespace StartupLab.Controllers.Admin;
 /// About Us, the Privacy Policy and the FAQ. Route: <c>/Admin/Pages</c>.
 /// </summary>
 [Route("Admin/Pages")]
-public class AdminPagesController(ISitePageService sitePageService, IMarkdownRenderer markdown) : AdminController
+public class AdminPagesController(ISitePageService sitePageService) : AdminController
 {
     [HttpGet("")]
     public IActionResult Index() => View("~/Views/Admin/Pages.cshtml");
@@ -23,7 +22,7 @@ public class AdminPagesController(ISitePageService sitePageService, IMarkdownRen
             return NotFound();
         }
 
-        return View("~/Views/Admin/PageEdit.cshtml", ToForm(page.Slug, page.Title, page.Content, page.ContentHtml));
+        return View("~/Views/Admin/PageEdit.cshtml", ToForm(page.Slug, page.Title, page.Content));
     }
 
     [HttpPost("{slug}")]
@@ -31,7 +30,6 @@ public class AdminPagesController(ISitePageService sitePageService, IMarkdownRen
     public async Task<IActionResult> Save(string slug, SitePageFormViewModel form, CancellationToken cancellationToken)
     {
         form.Slug = slug;
-        form.ContentHtml = markdown.ToHtml(form.Content);
         if (!ModelState.IsValid)
         {
             return View("~/Views/Admin/PageEdit.cshtml", form);
@@ -54,12 +52,11 @@ public class AdminPagesController(ISitePageService sitePageService, IMarkdownRen
         return RedirectToAction(nameof(Edit), new { slug });
     }
 
-    private static SitePageFormViewModel ToForm(string slug, string title, string content, string html) =>
+    private static SitePageFormViewModel ToForm(string slug, string title, string content) =>
         new()
         {
             Slug = slug,
             Title = title,
-            Content = content,
-            ContentHtml = html
+            Content = content
         };
 }

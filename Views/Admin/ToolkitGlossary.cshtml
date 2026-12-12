@@ -26,10 +26,6 @@
         <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="@entry.DisplayOrder" /></div>
         <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
     </form>
-    @if (!string.IsNullOrEmpty(entry.DefinitionHtml))
-    {
-        <div class="border rounded p-3 mb-2">@Html.Raw(entry.DefinitionHtml)</div>
-    }
     <form method="post" action="/Admin/Toolkit/Glossary/@entry.Id/Delete" class="mb-3">
         @Html.AntiForgeryToken()
         <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
