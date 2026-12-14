@@ -23,6 +23,11 @@ public interface IStartupChecklistService
     Task<StartupChange> SetProgressAsync(int userId, int startupId, int startupChecklistId, bool isCompleted, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets every checklist item, including hidden ones, in display order. The caller must check that the user is an admin.
+    /// </summary>
+    Task<IReadOnlyList<StartupChecklistItemViewModel>> GetAllItemsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds an item to the checklist and returns it with its new id. Every startup sees it as not done.
     /// The caller must check that the user is an admin.
     /// </summary>

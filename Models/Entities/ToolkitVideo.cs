@@ -8,9 +8,9 @@ public class ToolkitVideo
     public int Id { get; set; }
 
     /// <summary>
-    /// Key of the stored file. Its format is not decided yet.
+    /// Link to the video, for example a YouTube or Udemy address.
     /// </summary>
-    public string AddressKey { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
 
     public string? Title { get; set; }
 

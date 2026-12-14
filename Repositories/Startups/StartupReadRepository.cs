@@ -57,6 +57,29 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
     public async Task<bool> IsFounderAsync(int startupId, int userId, CancellationToken cancellationToken) =>
         await context.UserStartups.AnyAsync(us => us.StartupId == startupId && us.UserId == userId && us.User.IsActive, cancellationToken);
 
+    public async Task<IReadOnlyList<Startup>> GetForAdminAsync(string? search, int skip, int take, CancellationToken cancellationToken) =>
+        await WithCardData(Search(search))
+            .OrderBy(st => st.Name)
+            .ThenBy(st => st.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+    public async Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken) =>
+        await Search(search).CountAsync(cancellationToken);
+
+    private IQueryable<Startup> Search(string? search)
+    {
+        var query = context.Startups.AsQueryable();
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return query;
+        }
+
+        var pattern = $"%{EscapeLikePattern(search.Trim())}%";
+        return query.Where(st => EF.Functions.ILike(st.Name, pattern, LikeEscapeCharacter));
+    }
+
     private IQueryable<Startup> Filter(bool isActive, string? search, int? categoryId, int? founderId)
     {
         var query = context.Startups.Where(st => st.IsActive == isActive);

@@ -1,0 +1,10 @@
+@model StartupLab.Models.ViewModels.SitePages.SitePageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<h1>@Model.Title</h1>
+
+@if (!string.IsNullOrEmpty(Model.ContentHtml))
+{
+    <div>@Html.Raw(Model.ContentHtml)</div>
+}

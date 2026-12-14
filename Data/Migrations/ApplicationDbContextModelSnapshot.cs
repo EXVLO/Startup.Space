@@ -250,11 +250,6 @@ namespace StartupLab.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AddressKey")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("address_key");
-
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date_created");
@@ -279,6 +274,12 @@ namespace StartupLab.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("title");
 
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
                     b.HasKey("Id")
                         .HasName("pk_news_video");
 
@@ -286,6 +287,69 @@ namespace StartupLab.Data.Migrations
                         .HasDatabaseName("ix_news_video_news_id");
 
                     b.ToTable("news_video", (string)null);
+                });
+
+            modelBuilder.Entity("StartupLab.Models.Entities.SitePage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("site_page_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime?>("DateModified")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("date_modified");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("slug");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_page");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_site_page_slug");
+
+                    b.ToTable("site_page", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Content = "",
+                            Slug = "privacy",
+                            Title = "Privacy Policy"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Content = "",
+                            Slug = "faq",
+                            Title = "FAQ"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Content = "Startup.Lab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors.",
+                            Slug = "about",
+                            Title = "About Us"
+                        });
                 });
 
             modelBuilder.Entity("StartupLab.Models.Entities.Startup", b =>
@@ -754,11 +818,6 @@ namespace StartupLab.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AddressKey")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("address_key");
-
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date_created");
@@ -774,6 +833,12 @@ namespace StartupLab.Data.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("text")
                         .HasColumnName("title");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
 
                     b.HasKey("Id")
                         .HasName("pk_toolkit_video");

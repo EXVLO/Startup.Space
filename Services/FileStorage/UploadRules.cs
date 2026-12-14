@@ -97,9 +97,19 @@ public static class UploadRules
     public static string ContentTypeFor(string addressKey)
     {
         var extension = Path.GetExtension(addressKey);
-        if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase))
+        if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) || extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
         {
             return "image/jpeg";
+        }
+
+        if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase))
+        {
+            return "image/png";
+        }
+
+        if (extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+        {
+            return "image/webp";
         }
 
         return DocumentTypes.TryGetValue(extension, out var type) ? type : "application/octet-stream";

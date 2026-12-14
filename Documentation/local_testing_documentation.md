@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.3.
+> **Status:** Draft v0.4.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -78,6 +78,17 @@ A repeated password that does not match stays on the Register page with the mess
 
 An inactive account cannot sign in. Deactivate on Settings, then Activate on the same page to turn it back on. After logout, Login with the same email and password shows "This account is deactivated." and an Activate account button. Activating the user does not turn their startups back on.
 
+## 6. First admin
+
+Register an account, then put its email in user secrets and start the site again:
+
+```bash
+dotnet user-secrets set "Admin:BootstrapEmail" "you@example.com"
+dotnet run
+```
+
+That account becomes an admin only when the database has no admin yet. Sign in and open `/Admin`. The Admin link is in the top bar. Later admins are added from `/Admin/Users`.
+
 ---
 
 ## Change Log
@@ -87,3 +98,4 @@ An inactive account cannot sign in. Deactivate on Settings, then Activate on the
 | 0.1 | 2026-11-21 | How to start the local PostgreSQL container, apply migrations, run the site, and try register, login, profile, and settings. | Aleksandre Nadirashvili |
 | 0.2 | 2026-12-02 | Surname is optional. Signed-in visitors do not see Login and Register on the home page. A deactivated account can be activated from Settings, or from Login after logout. | Aleksandre Nadirashvili |
 | 0.3 | 2026-12-05 | Uploaded cover photos and documents are stored in `App_Data/uploads`. | Nikoloz Khidasheli |
+| 0.4 | 2026-12-09 | How to make the first admin with `Admin:BootstrapEmail`. | Aleksandre Nadirashvili |

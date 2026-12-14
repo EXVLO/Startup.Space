@@ -13,6 +13,11 @@ public class NewsDetailsViewModel
 
     public string? Description { get; init; }
 
+    /// <summary>
+    /// <see cref="Description"/> turned into HTML that is safe to show.
+    /// </summary>
+    public string DescriptionHtml { get; init; } = string.Empty;
+
     public DateTime DateCreated { get; init; }
 
     public DateTime? DateModified { get; init; }

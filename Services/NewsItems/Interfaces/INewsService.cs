@@ -1,4 +1,6 @@
 using StartupLab.Models.ViewModels.News;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.NewsItems;
 
 namespace StartupLab.Services.NewsItems.Interfaces;
 
@@ -50,6 +52,16 @@ public interface INewsService
     Task<NewsMediaItemViewModel?> AddPhotoAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Checks the upload (JPG, PNG or WebP, up to 5 MB and 40 megapixels) and adds it as a photo.
+    /// </summary>
+    Task<NewsFileChange> AddPhotoFileAsync(int newsId, FileUpload upload, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens a news photo for the browser, or null if it doesn't exist or the file is missing.
+    /// </summary>
+    Task<StoredFile?> OpenPhotoAsync(int newsId, int photoId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Changes a photo's title, description and position. Returns false if it doesn't exist or belongs to another news item.
     /// </summary>
     Task<bool> UpdatePhotoAsync(int newsId, int photoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
@@ -65,14 +77,16 @@ public interface INewsService
     Task<bool> DeletePhotoAsync(int newsId, int photoId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds a video to the news item and returns it, or null if the news item doesn't exist. New videos are not primary.
+    /// Adds a video link to the news item and returns it, or null if the news item doesn't exist. The URL must be http or https.
+    /// New videos are not primary.
     /// </summary>
-    Task<NewsMediaItemViewModel?> AddVideoAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+    Task<NewsMediaItemViewModel?> AddVideoAsync(int newsId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes a video's title, description and position. Returns false if it doesn't exist or belongs to another news item.
+    /// Changes a video's link, title, description and position. The URL must be http or https.
+    /// Returns false if it doesn't exist or belongs to another news item.
     /// </summary>
-    Task<bool> UpdateVideoAsync(int newsId, int videoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
+    Task<bool> UpdateVideoAsync(int newsId, int videoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken);
 
     /// <summary>
     /// Makes the video the news item's primary video. Returns false if it doesn't exist or belongs to another news item.

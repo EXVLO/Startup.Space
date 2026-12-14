@@ -8,9 +8,14 @@ public class ToolkitVideoItemViewModel
     public int Id { get; init; }
 
     /// <summary>
-    /// Key of the stored file. Its format is not decided yet.
+    /// Link to the video.
     /// </summary>
-    public string AddressKey { get; init; } = string.Empty;
+    public string Url { get; init; } = string.Empty;
+
+    /// <summary>
+    /// A YouTube or Vimeo embed address, or null when the link can't be embedded.
+    /// </summary>
+    public string? EmbedUrl { get; init; }
 
     public string? Title { get; init; }
 

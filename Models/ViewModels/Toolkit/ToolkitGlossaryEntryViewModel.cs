@@ -12,6 +12,11 @@ public class ToolkitGlossaryEntryViewModel
     public string Definition { get; init; } = string.Empty;
 
     /// <summary>
+    /// <see cref="Definition"/> turned into HTML that is safe to show.
+    /// </summary>
+    public string DefinitionHtml { get; init; } = string.Empty;
+
+    /// <summary>
     /// Position in the list. Lower numbers come first.
     /// </summary>
     public int DisplayOrder { get; init; }

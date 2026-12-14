@@ -34,6 +34,7 @@
                     <div class="d-flex gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
+                            @await Component.InvokeAsync("AdminLink")
                             <a class="btn btn-outline-primary" href="/MyStartups">My Startups</a>
                             <a class="btn btn-outline-primary" href="/Profile">Profile</a>
                             <a class="btn btn-outline-primary" href="/Settings">Settings</a>
@@ -60,7 +61,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - Startup.Lab - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - Startup.Lab - <a href="/PP">Privacy</a> - <a href="/FAQ">FAQ</a>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

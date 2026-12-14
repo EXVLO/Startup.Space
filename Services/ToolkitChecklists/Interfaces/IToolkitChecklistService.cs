@@ -20,6 +20,11 @@ public interface IToolkitChecklistService
     Task<bool> SetProgressAsync(int userId, int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets every checklist item, including hidden ones, in display order. The caller must check that the user is an admin.
+    /// </summary>
+    Task<IReadOnlyList<ToolkitChecklistItemViewModel>> GetAllItemsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds an item to the checklist and returns it with its new id.
     /// </summary>
     Task<ToolkitChecklistItemViewModel> AddItemAsync(string label, int displayOrder, CancellationToken cancellationToken);

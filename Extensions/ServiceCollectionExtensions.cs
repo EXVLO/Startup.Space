@@ -34,8 +34,12 @@ using StartupLab.Repositories.UserPhotos;
 using StartupLab.Repositories.UserPhotos.Interfaces;
 using StartupLab.Repositories.Users;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Repositories.SitePages;
+using StartupLab.Repositories.SitePages.Interfaces;
 using StartupLab.Services.Account;
 using StartupLab.Services.Account.Interfaces;
+using StartupLab.Services.Admin;
+using StartupLab.Services.Admin.Interfaces;
 using StartupLab.Services.Archive;
 using StartupLab.Services.Archive.Interfaces;
 using StartupLab.Services.Categories;
@@ -44,10 +48,14 @@ using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Founders;
 using StartupLab.Services.Founders.Interfaces;
+using StartupLab.Services.Markdown;
+using StartupLab.Services.Markdown.Interfaces;
 using StartupLab.Services.Mentors;
 using StartupLab.Services.Mentors.Interfaces;
 using StartupLab.Services.NewsItems;
 using StartupLab.Services.NewsItems.Interfaces;
+using StartupLab.Services.SitePages;
+using StartupLab.Services.SitePages.Interfaces;
 using StartupLab.Services.StartupChecklists;
 using StartupLab.Services.StartupChecklists.Interfaces;
 using StartupLab.Services.Startups;
@@ -76,6 +84,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserWriteRepository, UserWriteRepository>();
 
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IMentorService, MentorService>();
 
@@ -145,6 +154,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStartupChecklistWriteRepository, StartupChecklistWriteRepository>();
 
         services.AddScoped<IStartupChecklistService, StartupChecklistService>();
+
+        services.AddScoped<ISitePageReadRepository, SitePageReadRepository>();
+        services.AddScoped<ISitePageWriteRepository, SitePageWriteRepository>();
+        services.AddScoped<ISitePageService, SitePageService>();
+        services.AddScoped<IMarkdownRenderer, MarkdownRenderer>();
 
         return services;
     }

@@ -14,12 +14,17 @@ else
     <ul>
         @foreach (var video in Model.Videos)
         {
-            <li>
+            <li class="mb-4">
                 <h2>@(video.Title ?? "Untitled video")</h2>
                 @if (video.Description is not null)
                 {
                     <p>@video.Description</p>
                 }
+                @if (video.EmbedUrl is not null)
+                {
+                    <iframe src="@video.EmbedUrl" title="@(video.Title ?? "Video")" allowfullscreen></iframe>
+                }
+                <p><a href="@video.Url" target="_blank" rel="noopener noreferrer">Open the video</a></p>
             </li>
         }
     </ul>

@@ -5,6 +5,7 @@ using StartupLab.Repositories.NewsPhotos.Interfaces;
 using StartupLab.Repositories.NewsVideos.Interfaces;
 using StartupLab.Repositories.Tags.Interfaces;
 using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Markdown;
 using StartupLab.Services.NewsItems;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -17,6 +18,7 @@ public class NewsServiceTest
     private readonly INewsReadRepository newsRead = Substitute.For<INewsReadRepository>();
     private readonly INewsWriteRepository newsWrite = Substitute.For<INewsWriteRepository>();
     private readonly INewsPhotoWriteRepository photos = Substitute.For<INewsPhotoWriteRepository>();
+    private readonly INewsPhotoReadRepository photoRead = Substitute.For<INewsPhotoReadRepository>();
     private readonly INewsVideoWriteRepository videos = Substitute.For<INewsVideoWriteRepository>();
     private readonly ITagReadRepository tags = Substitute.For<ITagReadRepository>();
     private readonly IFileStorageService files = Substitute.For<IFileStorageService>();
@@ -24,7 +26,7 @@ public class NewsServiceTest
 
     public NewsServiceTest()
     {
-        service = new NewsService(newsRead, newsWrite, photos, videos, tags, files);
+        service = new NewsService(newsRead, newsWrite, photos, photoRead, videos, tags, files, new MarkdownRenderer());
         tags.GetTagsAsync(true, 0, 200, Arg.Any<CancellationToken>()).Returns([new Tag { Id = 1, Title = "Launch", IsActive = true }]);
         newsRead.CountNewsAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(0);
         newsRead.GetNewsAsync(Arg.Any<int?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
@@ -151,22 +153,22 @@ public class NewsServiceTest
     public async Task AddVideo_ReturnsNullWhenTheNewsItemDoesNotExistAndUpdatePassesThrough()
     {
         newsRead.GetByIdAsync(3, Arg.Any<CancellationToken>()).Returns((News?)null);
-        videos.UpdateAsync(3, 2, "Talk", null, 1, Arg.Any<CancellationToken>()).Returns(true);
+        videos.UpdateAsync(3, 2, "https://youtu.be/abcdefghijk", "Talk", null, 1, Arg.Any<CancellationToken>()).Returns(true);
         videos.SetPrimaryAsync(3, 2, Arg.Any<CancellationToken>()).Returns(true);
-        videos.DeleteAsync(3, 2, Arg.Any<CancellationToken>()).Returns("news/talk.mp4");
+        videos.DeleteAsync(3, 2, Arg.Any<CancellationToken>()).Returns(true);
         newsWrite.UpdateAsync(3, "Opening", null, Arg.Any<CancellationToken>()).Returns(true);
         newsWrite.SetPrimaryAsync(3, Arg.Any<CancellationToken>()).Returns(false);
         photos.UpdateAsync(3, 8, null, null, 2, Arg.Any<CancellationToken>()).Returns(true);
         photos.SetPrimaryAsync(3, 8, Arg.Any<CancellationToken>()).Returns(false);
 
-        Assert.Null(await service.AddVideoAsync(3, "news/talk.mp4", null, null, 1, CancellationToken.None));
+        Assert.Null(await service.AddVideoAsync(3, "https://youtu.be/abcdefghijk", null, null, 1, CancellationToken.None));
         Assert.True(await service.UpdateAsync(3, " Opening ", " ", CancellationToken.None));
         Assert.False(await service.SetPrimaryAsync(3, CancellationToken.None));
-        Assert.True(await service.UpdateVideoAsync(3, 2, " Talk ", " ", 1, CancellationToken.None));
+        Assert.True(await service.UpdateVideoAsync(3, 2, "https://youtu.be/abcdefghijk", " Talk ", " ", 1, CancellationToken.None));
         Assert.True(await service.SetPrimaryVideoAsync(3, 2, CancellationToken.None));
         Assert.True(await service.DeleteVideoAsync(3, 2, CancellationToken.None));
         Assert.True(await service.UpdatePhotoAsync(3, 8, " ", " ", 2, CancellationToken.None));
         Assert.False(await service.SetPrimaryPhotoAsync(3, 8, CancellationToken.None));
-        files.Received(1).Delete("news/talk.mp4");
+        files.DidNotReceive().Delete("https://youtu.be/abcdefghijk");
     }
 }

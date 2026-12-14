@@ -1,6 +1,6 @@
 # Founder Pathway — Backend Implementation Plan
 
-> **Status:** Draft v0.2. Backend only: entities, EF Core, repository, service, controller, dependency injection, tests. Views are mentioned only where the controller needs them.
+> **Status:** Replaced. The founder pathway is the general toolkit checklist (`ToolkitChecklist`), shown at `/Toolkit/Pathway` and edited by an admin at `/Admin/Checklists/Pathway`. This plan's separate pathway tables were not built. The text below is kept as the earlier proposal.
 > This document explains **what** to build and **why**, step by step. It contains no code; each step describes the classes, fields, methods, and rules so whoever implements it can write the code.
 > Related: [`overview_documentation.md`](overview_documentation.md) (requirements, open questions), [`structure_documentation.md`](structure_documentation.md) (folders, conventions), [`development_workflow_documentation.md`](development_workflow_documentation.md) (pre-push checks).
 

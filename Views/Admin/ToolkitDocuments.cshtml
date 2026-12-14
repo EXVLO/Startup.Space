@@ -1,0 +1,35 @@
+@model ToolkitDocumentsViewModel
+@{
+    ViewData["Title"] = "Toolkit documents";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Toolkit documents</h1>
+<p>Documents are links, not uploaded files.</p>
+
+<form method="post" action="/Admin/Toolkit/Documents" class="border rounded p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <h2 class="h5">Add a document</h2>
+    <div class="mb-2"><input class="form-control" type="url" name="url" placeholder="https://..." required maxlength="2000" /></div>
+    <div class="mb-2"><input class="form-control" name="title" placeholder="Title (optional)" maxlength="200" /></div>
+    <div class="mb-2"><input class="form-control" name="description" placeholder="Description (optional)" maxlength="2000" /></div>
+    <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="0" /></div>
+    <button class="btn btn-primary" type="submit">Add document</button>
+</form>
+
+@foreach (var document in Model.Documents)
+{
+    <form method="post" action="/Admin/Toolkit/Documents/@document.Id" class="border rounded p-3 mb-2">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><input class="form-control" type="url" name="url" value="@document.Url" required maxlength="2000" /></div>
+        <div class="mb-2"><input class="form-control" name="title" value="@document.Title" placeholder="Title" maxlength="200" /></div>
+        <div class="mb-2"><input class="form-control" name="description" value="@document.Description" placeholder="Description" maxlength="2000" /></div>
+        <div class="mb-2"><input class="form-control" type="number" name="displayOrder" value="@document.DisplayOrder" /></div>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+    </form>
+    <form method="post" action="/Admin/Toolkit/Documents/@document.Id/Delete" class="mb-3">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+    </form>
+}

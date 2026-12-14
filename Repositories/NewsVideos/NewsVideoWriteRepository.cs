@@ -10,12 +10,12 @@ namespace StartupLab.Repositories.NewsVideos;
 /// </summary>
 public class NewsVideoWriteRepository(ApplicationDbContext context) : INewsVideoWriteRepository
 {
-    public async Task<NewsVideo> AddAsync(int newsId, string addressKey, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
+    public async Task<NewsVideo> AddAsync(int newsId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken)
     {
         var video = new NewsVideo
         {
             NewsId = newsId,
-            AddressKey = addressKey,
+            Url = url,
             Title = title,
             Description = description,
             DisplayOrder = displayOrder,
@@ -27,10 +27,11 @@ public class NewsVideoWriteRepository(ApplicationDbContext context) : INewsVideo
         return video;
     }
 
-    public async Task<bool> UpdateAsync(int newsId, int videoId, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
+    public async Task<bool> UpdateAsync(int newsId, int videoId, string url, string? title, string? description, int displayOrder, CancellationToken cancellationToken) =>
         await context.NewsVideos
             .Where(v => v.Id == videoId && v.NewsId == newsId)
             .ExecuteUpdateAsync(s => s
+                .SetProperty(v => v.Url, url)
                 .SetProperty(v => v.Title, title)
                 .SetProperty(v => v.Description, description)
                 .SetProperty(v => v.DisplayOrder, displayOrder),
@@ -51,16 +52,8 @@ public class NewsVideoWriteRepository(ApplicationDbContext context) : INewsVideo
         return true;
     }
 
-    public async Task<string?> DeleteAsync(int newsId, int videoId, CancellationToken cancellationToken)
-    {
-        var video = await context.NewsVideos.SingleOrDefaultAsync(v => v.Id == videoId && v.NewsId == newsId, cancellationToken);
-        if (video is null)
-        {
-            return null;
-        }
-
-        context.NewsVideos.Remove(video);
-        await context.SaveChangesAsync(cancellationToken);
-        return video.AddressKey;
-    }
+    public async Task<bool> DeleteAsync(int newsId, int videoId, CancellationToken cancellationToken) =>
+        await context.NewsVideos
+            .Where(v => v.Id == videoId && v.NewsId == newsId)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
 }

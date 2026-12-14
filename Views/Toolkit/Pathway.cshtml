@@ -1,0 +1,33 @@
+@model ToolkitChecklistViewModel
+@{
+    ViewData["Title"] = "Pathway";
+}
+
+<h1>Pathway</h1>
+
+<p>The same steps for every founder. Your progress is only yours.</p>
+
+@if (Model.Items.Count == 0)
+{
+    <p>There are no steps yet.</p>
+}
+else
+{
+    <p>@Model.CompletedCount of @Model.Items.Count done</p>
+
+    <ul class="list-unstyled">
+        @foreach (var item in Model.Items)
+        {
+            <li class="mb-2">
+                <form asp-action="Pathway" method="post" class="d-inline">
+                    <input type="hidden" name="toolkitChecklistId" value="@item.Id" />
+                    <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                    <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
+                        @(item.IsCompleted ? "Done" : "Mark done")
+                    </button>
+                </form>
+                <span>@item.Label</span>
+            </li>
+        }
+    </ul>
+}

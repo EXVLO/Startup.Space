@@ -13,6 +13,6 @@ public class ToolkitVideoConfiguration : IEntityTypeConfiguration<ToolkitVideo>
         builder.HasKey(v => v.Id);
         builder.Property(v => v.Id).HasColumnName("toolkit_video_id");
 
-        builder.Property(v => v.AddressKey).IsRequired();
+        builder.Property(v => v.Url).IsRequired().HasMaxLength(2000);
     }
 }

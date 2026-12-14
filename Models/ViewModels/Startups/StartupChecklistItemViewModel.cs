@@ -18,6 +18,11 @@ public class StartupChecklistItemViewModel
     public int DisplayOrder { get; init; }
 
     /// <summary>
+    /// False when the item is hidden.
+    /// </summary>
+    public bool IsActive { get; init; } = true;
+
+    /// <summary>
     /// True when the startup has done the item.
     /// </summary>
     public bool IsCompleted { get; init; }

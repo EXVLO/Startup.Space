@@ -18,6 +18,11 @@ public class ToolkitChecklistItemViewModel
     public int DisplayOrder { get; init; }
 
     /// <summary>
+    /// False when the item is hidden.
+    /// </summary>
+    public bool IsActive { get; init; } = true;
+
+    /// <summary>
     /// True when the signed-in user marked the item as done. Always false for visitors.
     /// </summary>
     public bool IsCompleted { get; init; }

@@ -1,0 +1,53 @@
+@model StartupLab.Models.ViewModels.News.NewsListViewModel
+@{
+    ViewData["Title"] = "News";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>News</h1>
+
+<p><a class="btn btn-primary" href="/Admin/News/New">Add news</a></p>
+
+@if (Model.Items.Count == 0 && Model.Featured is null)
+{
+    <p>There is no news yet.</p>
+}
+else
+{
+    <ul class="list-unstyled">
+        @if (Model.Featured is not null)
+        {
+            <li class="border rounded p-3 mb-2">
+                <span class="badge text-bg-primary">Featured</span>
+                <a href="/Admin/News/@Model.Featured.Id/Edit">@Model.Featured.Title</a>
+            </li>
+        }
+        @foreach (var item in Model.Items)
+        {
+            <li class="border rounded p-3 mb-2">
+                <a href="/Admin/News/@item.Id/Edit">@item.Title</a>
+                @if (item.IsPrimary)
+                {
+                    <span class="badge text-bg-primary">Featured</span>
+                }
+                <span class="text-muted">@item.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="d-flex gap-2 align-items-center">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/News?page=@(Model.Page - 1)">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Admin/News?page=@(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

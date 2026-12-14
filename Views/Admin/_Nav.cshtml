@@ -1,0 +1,22 @@
+<nav class="mb-4 d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin">Dashboard</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Users">Users</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Startups">Startups</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/News">News</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Toolkit/Videos">Videos</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Toolkit/Documents">Documents</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Toolkit/Glossary">Glossary</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Checklists/Pathway">Pathway</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Checklists/Startup">Startup checklist</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Categories">Categories</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Tags">Tags</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Pages">Pages</a>
+</nav>
+@if (TempData["Message"] is string message)
+{
+    <p class="text-success">@message</p>
+}
+@if (TempData["Error"] is string error)
+{
+    <p class="text-danger">@error</p>
+}

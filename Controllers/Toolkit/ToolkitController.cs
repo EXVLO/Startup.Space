@@ -8,7 +8,7 @@ namespace StartupLab.Controllers.Toolkit;
 
 /// <summary>
 /// Founders Toolkit pages: <c>/Toolkit</c>, <c>/Toolkit/Videos</c>, <c>/Toolkit/Documents</c>, <c>/Toolkit/Glossary</c>
-/// and <c>/Toolkit/Checklist</c>. Pathway is added by its own feature (Q-TK-1).
+/// and <c>/Toolkit/Pathway</c>. The pathway is the general checklist. <c>/Toolkit/Checklist</c> redirects there.
 /// Every page needs a signed-in user (team decision for Q-ROLE-6).
 /// </summary>
 public class ToolkitController(IToolkitService toolkitService, IToolkitChecklistService checklistService) : Controller
@@ -52,16 +52,19 @@ public class ToolkitController(IToolkitService toolkitService, IToolkitChecklist
     }
 
     [HttpGet]
-    public async Task<IActionResult> Checklist(CancellationToken cancellationToken)
+    public IActionResult Checklist() => Redirect("/Toolkit/Pathway");
+
+    [HttpGet]
+    public async Task<IActionResult> Pathway(CancellationToken cancellationToken)
     {
         var model = await checklistService.GetChecklistAsync(CurrentUser.Id(User), cancellationToken);
         return View(model);
     }
 
     [HttpPost]
-    [ActionName("Checklist")]
+    [ActionName("Pathway")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetChecklistProgress(int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetPathwayProgress(int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
@@ -73,6 +76,6 @@ public class ToolkitController(IToolkitService toolkitService, IToolkitChecklist
             return NotFound();
         }
 
-        return RedirectToAction(nameof(Checklist));
+        return Redirect("/Toolkit/Pathway");
     }
 }

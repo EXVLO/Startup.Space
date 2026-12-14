@@ -1,16 +1,14 @@
 @model StartupLab.Models.ViewModels.AboutUs.AboutUsViewModel
 @{
-    ViewData["Title"] = "About Us";
+    ViewData["Title"] = Model.Title;
 }
 
-<h1>About Us</h1>
+<h1>@Model.Title</h1>
 
-<section class="mb-4">
-    <p>
-        Startup.Lab is where students show the startups they are building. Founders publish their startups,
-        learn with the Founders Toolkit, follow the news, and get advice from our mentors.
-    </p>
-</section>
+@if (!string.IsNullOrEmpty(Model.ContentHtml))
+{
+    <section class="mb-4">@Html.Raw(Model.ContentHtml)</section>
+}
 
 <section class="mb-4">
     <h2 class="h4">Our mentors</h2>
