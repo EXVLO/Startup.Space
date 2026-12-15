@@ -66,7 +66,7 @@ Cover photos and documents are saved in `App_Data/uploads` inside the project fo
 | Page | Address | What to check |
 |---|---|---|
 | Home | `/` | Login and Register while signed out. Profile and Settings. Login and Register are hidden while signed in |
-| Register | `/Register` | Name, optional surname, email, password, and repeat password. A new account is not signed in: the page says to check your email, and Mailpit shows the confirmation link |
+| Register | `/Register` | Name, optional surname, email, password, repeat password, and a required "I agree to the Privacy Policy" box. A new account is not signed in: the page says to check your email, and Mailpit shows the confirmation link |
 | Confirm email | link in the email | Confirms the address. Before that, Login says "Confirm your email first" and offers a new link |
 | Login | `/Login` | Email and password. A match goes to `/Login/Code` and a 6-digit code arrives in Mailpit. A correct password for an inactive account stays on the page and offers Activate account |
 | Continue with Google | button on Login and Register | Shown only when Google sign-in is set up (section 8). From Login, a new email goes to `/Login/Google/Register`, which asks "Create an account?" and needs the Privacy Policy box ticked; Cancel goes back to Login and saves nothing. From Register, the account is made right away. A new account needs no confirmation email and no code. An existing account with the same email gets Google linked and a "Google sign-in was added" email. Admins still get a code. Cancelling on Google's page returns to Login with a message |

@@ -9,5 +9,9 @@
             <input type="hidden" name="register" value="true" />
         }
         <button type="submit" class="btn btn-outline-dark">Continue with Google</button>
+        @if (Model.FromRegister)
+        {
+            <div class="form-text">By continuing with Google, you agree to the <a href="/PP" target="_blank" rel="noopener">Privacy Policy</a>.</div>
+        }
     </form>
 }

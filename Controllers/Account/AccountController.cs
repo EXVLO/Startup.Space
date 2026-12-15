@@ -185,6 +185,15 @@ public class AccountController(IAccountService accountService) : Controller
     [EnableRateLimiting("account-email")]
     public async Task<IActionResult> Register(RegisterViewModel model, CancellationToken cancellationToken)
     {
+        if (!model.AgreeToPrivacyPolicy)
+        {
+            model.Password = string.Empty;
+            model.RepeatPassword = string.Empty;
+            model.Errors = ["Agree to the Privacy Policy to create an account."];
+            model.GoogleSignInEnabled = await accountService.IsGoogleSignInEnabledAsync(cancellationToken);
+            return View(model);
+        }
+
         if (model.Password != model.RepeatPassword)
         {
             model.Password = string.Empty;

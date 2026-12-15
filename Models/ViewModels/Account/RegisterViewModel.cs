@@ -15,6 +15,8 @@ public class RegisterViewModel
 
     public string RepeatPassword { get; set; } = string.Empty;
 
+    public bool AgreeToPrivacyPolicy { get; set; }
+
     public IReadOnlyList<string> Errors { get; set; } = [];
 
     /// <summary>
