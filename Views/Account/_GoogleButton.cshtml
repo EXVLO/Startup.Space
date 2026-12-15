@@ -1,0 +1,9 @@
+@model bool
+@* "Continue with Google" for the login and register pages. Shows only when Google sign-in is set up. *@
+@if (Model)
+{
+    <form method="post" action="/Login/Google" class="mb-3">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-dark">Continue with Google</button>
+    </form>
+}

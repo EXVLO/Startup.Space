@@ -1,17 +1,27 @@
 namespace StartupLab.Services.Account;
 
 /// <summary>
-/// Whether register or login worked, and the messages to show when it did not.
+/// Whether an account action worked, and the messages to show when it did not.
 /// </summary>
-public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors, bool CanActivate = false)
+public sealed record AccountResult(
+    bool Succeeded,
+    IReadOnlyList<string> Errors,
+    bool CanActivate = false,
+    bool RequiresTwoFactor = false,
+    bool RequiresEmailConfirmation = false)
 {
     /// <summary>
-    /// A successful register or login.
+    /// The action worked.
     /// </summary>
     public static AccountResult Success() => new(true, []);
 
     /// <summary>
-    /// A failed register or login with messages safe to show on the page.
+    /// The action failed, with messages safe to show on the page.
     /// </summary>
     public static AccountResult Failure(params string[] errors) => new(false, errors);
+
+    /// <summary>
+    /// The password was right and a login code was emailed. The user is not signed in until they enter it.
+    /// </summary>
+    public static AccountResult TwoFactorRequired() => new(false, [], RequiresTwoFactor: true);
 }

@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.18, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.21, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -722,6 +722,8 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.17 | 2026-12-05 | Q-SU-16: the startup checklist moved from the edit page to the startup page (`/Startups/{id}`), still visible and tickable only by the team and admins. | Nikoloz Khidasheli |
 | 0.18 | 2026-12-05 | Q-SU-8: cover photos are also limited to 40 megapixels. | Nikoloz Khidasheli |
 | 0.19 | 2026-12-09 | Admin area at `/Admin`: users, startups, news, toolkit, both checklists, categories, tags, Privacy Policy and FAQ. The pathway is the general toolkit checklist. Toolkit and news videos are links. Answered Q-ROLE-4, Q-TK-1, Q-TK-3, Q-TK-9, Q-NEWS-3 and Q-PRIV-1. Added `/FAQ`. | Aleksandre Nadirashvili |
+| 0.20 | 2026-12-14 | Answered Q-AUTH-6 (email confirmation) and Q-AUTH-7 (forgot password and how email is sent), added Q-AUTH-9 (two-factor login with an emailed code, required for everyone), and partly answered Q-TECH-6 (rate limits on the account forms). | Nikoloz Khidasheli |
+| 0.21 | 2026-12-15 | Added and answered Q-AUTH-10 (log in and register with Google). | Nikoloz Khidasheli |
 
 ---
 
@@ -747,7 +749,7 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-TECH-3:** Should ASP.NET Core Identity be used for authentication (the Excel recommends "Identity or a trusted provider")? Is any external login wanted (Google, university SSO)?
 - **Q-TECH-4:** Is there a front-end CSS framework preference (Bootstrap is in the template, Tailwind, none)?
 - **Q-TECH-5:** Are expected traffic and response-time targets known? (This question is open in the sheet.)
-- **Q-TECH-6:** Which endpoints need rate limits, and with what limits? (Also open in the sheet.)
+- **Q-TECH-6:** Which endpoints need rate limits, and with what limits? (Also open in the sheet.) **Partly answered (2026-12-14):** the account forms are limited per IP address. Forms that send an email (register, forgot password, new confirmation link, new login code) allow 10 tries per 15 minutes; login, the login code and the reset form allow 30. The same kind of email goes to one account at most once a minute.
 - **Q-TECH-7:** Which testing level is required now: unit, integration, end-to-end?
 - **Q-TECH-8:** Supported browsers/devices? Must it be mobile-responsive?
 - **Q-TECH-9:** Languages: English only? Any time zone requirement for bookings?
@@ -758,8 +760,10 @@ These don't block the folder structure. They will be answered when each feature 
 - ~~**Q-AUTH-3:** What does "found" next to "Are you a founder" mean?~~ **Obsolete (v0.5):** the question was removed from registration.
 - ~~**Q-AUTH-4:** Can a user be both a founder and a mentor?~~ **Answered (v0.5):** yes. Every user is a founder, and a mentor is a user with `is_mentor = true`.
 - ~~**Q-AUTH-5:** If someone ticks "Are you a mentor", are they a mentor immediately, or does an admin have to approve them?~~ **Answered (v0.5):** there is no checkbox; only an admin can give the mentor role.
-- **Q-AUTH-6:** Is email confirmation required at registration?
-- **Q-AUTH-7:** How should Forgot Password work (email reset link)? Which email service should send it?
+- ~~**Q-AUTH-6:** Is email confirmation required at registration?~~ **Answered (2026-12-14):** yes. Register emails a link that works for 24 hours, and login waits until the email is confirmed. Accounts made before this count as confirmed.
+- ~~**Q-AUTH-7:** How should Forgot Password work (email reset link)? Which email service should send it?~~ **Answered (2026-12-14):** `/ForgotPassword` emails a reset link that works for 10 minutes and only once. The page gives the same answer whether or not the email has an account. Deactivated accounts get no link. A reset logs out every device within a minute and emails a "password changed" notice. Email is sent over SMTP: Mailpit locally, the team's Gmail for testing, and a mail provider with our own domain later.
+- **Q-AUTH-9 (answered 2026-12-14):** Two-factor login is required for every account, admins included. After the password, the site emails a 6-digit code that works for 5 minutes and only once. "Remember this device" skips the code in that browser for 30 days, until the password is reset. Five wrong codes pause the login for 5 minutes. Change password on Settings and a lockout for wrong passwords are separate work (Q-PR-3).
+- **Q-AUTH-10 (answered 2026-12-15):** Users can log in and register with "Continue with Google", and any Google account works. Only an email that Google has checked is used. The first Google login links to the account with the same email and emails a "Google sign-in was added" notice. If that account never confirmed its email, the Google user takes it over and its password is removed. Without a matching account, a new account is made with the email already confirmed and the name from Google. Normal users skip the emailed code after Google; admins still need it, unless the device was remembered. Deactivated accounts can't log in with Google. A Google-only user can set a password with Forgot password. Unlinking Google from Settings is later work (Q-PR-3).
 - **Q-AUTH-8:** Can anyone register, or only students/people with a specific email domain?
 
 ### 11.4 Roles and permissions

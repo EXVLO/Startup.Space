@@ -23,6 +23,8 @@
     <button type="submit" class="btn btn-primary">Login</button>
 </form>
 
+<partial name="_GoogleButton" model="Model.GoogleSignInEnabled" />
+
 @if (Model.CanActivate)
 {
     <form method="post" action="/Login/Activate" class="mb-3">
@@ -33,4 +35,14 @@
     </form>
 }
 
+@if (Model.RequiresEmailConfirmation)
+{
+    <form method="post" action="/ConfirmEmail/Resend" class="mb-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="email" value="@Model.Email" />
+        <button type="submit" class="btn btn-outline-secondary">Send a new confirmation link</button>
+    </form>
+}
+
+<p><a href="/ForgotPassword">Forgot password?</a></p>
 <p><a href="/Register">Create an account</a></p>
