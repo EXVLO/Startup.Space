@@ -408,7 +408,7 @@ public class AccountServiceTest
     {
         signInManager.GetExternalLoginInfoAsync().Returns((ExternalLoginInfo?)null);
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Contains("didn't finish", result.Errors[0]);
@@ -421,7 +421,7 @@ public class AccountServiceTest
         userManager.FindByLoginAsync("Google", "g-1").Returns(Ada());
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, true).Returns(SignInResult.Success);
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         emails.DidNotReceiveWithAnyArgs().Enqueue(null!);
@@ -437,7 +437,7 @@ public class AccountServiceTest
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, false).Returns(SignInResult.TwoFactorRequired);
         userManager.GenerateTwoFactorTokenAsync(admin, EmailCodeTokenProvider.ProviderName).Returns("654321");
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.True(result.RequiresTwoFactor);
         emails.Received(1).Enqueue(Arg.Is<EmailMessage>(m => m.Subject.Contains("654321")));
@@ -449,7 +449,7 @@ public class AccountServiceTest
         GoogleSends();
         userManager.FindByLoginAsync("Google", "g-1").Returns(Ada(isActive: false));
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Contains("deactivated", result.Errors[0]);
@@ -461,7 +461,7 @@ public class AccountServiceTest
     {
         GoogleSends(verified: "False");
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         await userManager.DidNotReceiveWithAnyArgs().FindByEmailAsync(null!);
@@ -476,7 +476,7 @@ public class AccountServiceTest
         userManager.AddLoginAsync(Arg.Any<User>(), Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, true).Returns(SignInResult.Success);
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: true, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         await userManager.Received(1).CreateAsync(Arg.Is<User>(u =>
@@ -493,9 +493,35 @@ public class AccountServiceTest
         userManager.AddLoginAsync(Arg.Any<User>(), Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, true).Returns(SignInResult.Success);
 
-        await service.SignInWithGoogleAsync(CancellationToken.None);
+        await service.SignInWithGoogleAsync(createAccount: true, CancellationToken.None);
 
         await userManager.Received(1).CreateAsync(Arg.Is<User>(u => u.Name == "ada" && u.Surname == null));
+    }
+
+    [Fact]
+    public async Task Google_AsksBeforeCreatingAnAccountFromTheLoginPage()
+    {
+        GoogleSends();
+
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.True(result.RequiresGoogleRegistration);
+        await userManager.DidNotReceiveWithAnyArgs().CreateAsync(null!);
+        await signInManager.DidNotReceiveWithAnyArgs().ExternalLoginSignInAsync(null!, null!, false, false);
+    }
+
+    [Fact]
+    public async Task Google_PendingEmailIsOnlyAnEmailGoogleChecked()
+    {
+        GoogleSends();
+        Assert.Equal("ada@lab.dev", await service.GetPendingGoogleEmailAsync(CancellationToken.None));
+
+        GoogleSends(verified: "False");
+        Assert.Null(await service.GetPendingGoogleEmailAsync(CancellationToken.None));
+
+        signInManager.GetExternalLoginInfoAsync().Returns((ExternalLoginInfo?)null);
+        Assert.Null(await service.GetPendingGoogleEmailAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -507,7 +533,7 @@ public class AccountServiceTest
         userManager.AddLoginAsync(user, Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, true).Returns(SignInResult.Success);
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         await userManager.DidNotReceiveWithAnyArgs().RemovePasswordAsync(null!);
@@ -528,7 +554,7 @@ public class AccountServiceTest
         userManager.AddLoginAsync(user, Arg.Any<UserLoginInfo>()).Returns(IdentityResult.Success);
         signInManager.ExternalLoginSignInAsync("Google", "g-1", false, true).Returns(SignInResult.Success);
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Equal("Ada", user.Name);
@@ -543,7 +569,7 @@ public class AccountServiceTest
         GoogleSends();
         userManager.FindByEmailAsync("ada@lab.dev").Returns(Ada(isActive: false));
 
-        var result = await service.SignInWithGoogleAsync(CancellationToken.None);
+        var result = await service.SignInWithGoogleAsync(createAccount: false, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         await userManager.DidNotReceiveWithAnyArgs().AddLoginAsync(null!, null!);

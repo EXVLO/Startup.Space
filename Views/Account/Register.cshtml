@@ -35,6 +35,6 @@
     <button type="submit" class="btn btn-primary">Register</button>
 </form>
 
-<partial name="_GoogleButton" model="Model.GoogleSignInEnabled" />
+<partial name="_GoogleButton" model="new StartupLab.Models.ViewModels.Account.GoogleButtonViewModel(Model.GoogleSignInEnabled, FromRegister: true)" />
 
 <p><a href="/Login">Already have an account</a></p>

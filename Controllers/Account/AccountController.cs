@@ -12,7 +12,7 @@ namespace StartupLab.Controllers.Account;
 /// <summary>
 /// Register, login with the emailed code or Google, logout, and activating an inactive account from the login page.
 /// Routes: /Register, /Register/CheckEmail, /Login, /Login/Activate, /Login/Code, /Login/Code/Resend,
-/// /Login/Google, /Login/Google/Callback, /Logout.
+/// /Login/Google, /Login/Google/Callback, /Login/Google/Register, /Login/Google/Cancel, /Logout.
 /// </summary>
 public class AccountController(IAccountService accountService) : Controller
 {
@@ -28,6 +28,10 @@ public class AccountController(IAccountService accountService) : Controller
         if (google == "failed")
         {
             model.Errors = ["Google sign-in was cancelled or didn't work. Try again."];
+        }
+        else if (google == "expired")
+        {
+            model.Errors = ["The Google sign-in timed out. Continue with Google again."];
         }
 
         return View(model);
@@ -57,29 +61,66 @@ public class AccountController(IAccountService accountService) : Controller
     [HttpPost("/Login/Google")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("account-code")]
-    public async Task<IActionResult> LoginWithGoogle(CancellationToken cancellationToken)
+    public async Task<IActionResult> LoginWithGoogle(bool register, CancellationToken cancellationToken)
     {
         if (!await accountService.IsGoogleSignInEnabledAsync(cancellationToken))
         {
             return Redirect("/Login");
         }
 
-        var properties = accountService.GetGoogleSignInProperties("/Login/Google/Callback");
+        // From the Register page a new account is made right away. From Login the user is asked first.
+        var properties = accountService.GetGoogleSignInProperties(register ? "/Login/Google/Callback?register=true" : "/Login/Google/Callback");
         return Challenge(properties, GoogleDefaults.AuthenticationScheme);
     }
 
     [HttpGet("/Login/Google/Callback")]
     [EnableRateLimiting("account-code")]
-    public async Task<IActionResult> LoginWithGoogleCallback(CancellationToken cancellationToken)
+    public async Task<IActionResult> LoginWithGoogleCallback(bool register, CancellationToken cancellationToken)
     {
-        var result = await accountService.SignInWithGoogleAsync(cancellationToken);
-        if (!result.Succeeded && !result.RequiresTwoFactor)
+        var result = await accountService.SignInWithGoogleAsync(createAccount: register, cancellationToken);
+        return await GoogleResultAsync(result, cancellationToken);
+    }
+
+    [HttpGet("/Login/Google/Register")]
+    public async Task<IActionResult> GoogleRegister(CancellationToken cancellationToken)
+    {
+        var email = await accountService.GetPendingGoogleEmailAsync(cancellationToken);
+        return email is null ? Redirect("/Login?google=expired") : View(new GoogleRegisterViewModel { Email = email });
+    }
+
+    [HttpPost("/Login/Google/Register")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("account-code")]
+    public async Task<IActionResult> GoogleRegister(GoogleRegisterViewModel model, CancellationToken cancellationToken)
+    {
+        if (!model.AgreeToPrivacyPolicy)
         {
-            // Forget what Google sent, so a retry starts clean.
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            var email = await accountService.GetPendingGoogleEmailAsync(cancellationToken);
+            if (email is null)
+            {
+                return Redirect("/Login?google=expired");
+            }
+
+            model.Email = email;
+            model.Errors = ["Agree to the Privacy Policy to create an account."];
+            return View(model);
         }
 
-        return await LoginResultAsync(result, new LoginViewModel(), cancellationToken);
+        if (await accountService.GetPendingGoogleEmailAsync(cancellationToken) is null)
+        {
+            return Redirect("/Login?google=expired");
+        }
+
+        var result = await accountService.SignInWithGoogleAsync(createAccount: true, cancellationToken);
+        return await GoogleResultAsync(result, cancellationToken);
+    }
+
+    [HttpPost("/Login/Google/Cancel")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelGoogleRegister()
+    {
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        return Redirect("/Login");
     }
 
     [HttpGet("/Login/Code")]
@@ -186,6 +227,22 @@ public class AccountController(IAccountService accountService) : Controller
     {
         await accountService.LogoutAsync(cancellationToken);
         return Redirect("/");
+    }
+
+    private async Task<IActionResult> GoogleResultAsync(AccountResult result, CancellationToken cancellationToken)
+    {
+        if (result.RequiresGoogleRegistration)
+        {
+            return Redirect("/Login/Google/Register");
+        }
+
+        if (!result.Succeeded && !result.RequiresTwoFactor)
+        {
+            // Forget what Google sent, so a retry starts clean.
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        return await LoginResultAsync(result, new LoginViewModel(), cancellationToken);
     }
 
     private async Task<IActionResult> LoginResultAsync(AccountResult result, LoginViewModel model, CancellationToken cancellationToken)

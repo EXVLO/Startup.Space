@@ -265,7 +265,14 @@ public class AccountService(
     public AuthenticationProperties GetGoogleSignInProperties(string returnUrl) =>
         signInManager.ConfigureExternalAuthenticationProperties(GoogleDefaults.AuthenticationScheme, returnUrl);
 
-    public async Task<AccountResult> SignInWithGoogleAsync(CancellationToken cancellationToken)
+    public async Task<string?> GetPendingGoogleEmailAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var login = await signInManager.GetExternalLoginInfoAsync();
+        return login is not null && login.LoginProvider == GoogleDefaults.AuthenticationScheme ? GoogleEmail(login) : null;
+    }
+
+    public async Task<AccountResult> SignInWithGoogleAsync(bool createAccount, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var login = await signInManager.GetExternalLoginInfoAsync();
@@ -277,7 +284,12 @@ public class AccountService(
         var user = await userManager.FindByLoginAsync(login.LoginProvider, login.ProviderKey);
         if (user is null)
         {
-            var linked = await LinkOrCreateGoogleUserAsync(login);
+            var linked = await LinkOrCreateGoogleUserAsync(login, createAccount);
+            if (linked.NeedsRegistration)
+            {
+                return AccountResult.GoogleRegistrationRequired();
+            }
+
             if (linked.User is null)
             {
                 return AccountResult.Failure(linked.Error!);
@@ -316,16 +328,25 @@ public class AccountService(
     }
 
     /// <summary>
-    /// The first Google login: links Google to the account with the same email, or creates a new account.
-    /// Returns the user, or a message to show when neither is possible.
+    /// The email Google sent, or null when it's missing or Google didn't check it.
     /// </summary>
-    private async Task<(User? User, string? Error)> LinkOrCreateGoogleUserAsync(ExternalLoginInfo login)
+    private static string? GoogleEmail(ExternalLoginInfo login)
     {
         var email = login.Principal.FindFirstValue(ClaimTypes.Email)?.Trim();
         var verified = string.Equals(login.Principal.FindFirstValue(GoogleEmailVerifiedClaim), "true", StringComparison.OrdinalIgnoreCase);
-        if (string.IsNullOrEmpty(email) || !verified)
+        return string.IsNullOrEmpty(email) || !verified ? null : email;
+    }
+
+    /// <summary>
+    /// The first Google login: links Google to the account with the same email, or creates a new account when createAccount is true.
+    /// Returns the user, a message to show when neither is possible, or NeedsRegistration when the user should be asked first.
+    /// </summary>
+    private async Task<(User? User, string? Error, bool NeedsRegistration)> LinkOrCreateGoogleUserAsync(ExternalLoginInfo login, bool createAccount)
+    {
+        var email = GoogleEmail(login);
+        if (email is null)
         {
-            return (null, "Your Google account has no checked email address, so it can't be used here. Register with email and password instead.");
+            return (null, "Your Google account has no checked email address, so it can't be used here. Register with email and password instead.", false);
         }
 
         var givenName = login.Principal.FindFirstValue(ClaimTypes.GivenName)?.Trim();
@@ -336,6 +357,11 @@ public class AccountService(
         var loginToAdd = new UserLoginInfo(login.LoginProvider, login.ProviderKey, "Google");
 
         var user = await userManager.FindByEmailAsync(email);
+        if (user is null && !createAccount)
+        {
+            return (null, null, true);
+        }
+
         if (user is null)
         {
             user = new User
@@ -352,21 +378,21 @@ public class AccountService(
             var created = await userManager.CreateAsync(user);
             if (!created.Succeeded)
             {
-                return (null, "We couldn't create your account. Try again.");
+                return (null, "We couldn't create your account. Try again.", false);
             }
 
             if (!(await userManager.AddLoginAsync(user, loginToAdd)).Succeeded)
             {
                 await userManager.DeleteAsync(user);
-                return (null, "We couldn't create your account. Try again.");
+                return (null, "We couldn't create your account. Try again.", false);
             }
 
-            return (user, null);
+            return (user, null, false);
         }
 
         if (!user.IsActive)
         {
-            return (null, "This account is deactivated. Log in with your email and password to activate it again.");
+            return (null, "This account is deactivated. Log in with your email and password to activate it again.", false);
         }
 
         var wasConfirmed = user.EmailConfirmed;
@@ -384,13 +410,13 @@ public class AccountService(
             var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
             if (!(await userManager.ConfirmEmailAsync(user, token)).Succeeded)
             {
-                return (null, "We couldn't link Google to your account. Try again.");
+                return (null, "We couldn't link Google to your account. Try again.", false);
             }
         }
 
         if (!(await userManager.AddLoginAsync(user, loginToAdd)).Succeeded)
         {
-            return (null, "We couldn't link Google to your account. Try again.");
+            return (null, "We couldn't link Google to your account. Try again.", false);
         }
 
         if (wasConfirmed)
@@ -398,7 +424,7 @@ public class AccountService(
             emailQueue.Enqueue(AccountEmails.GoogleLinked(user.Email!, user.Name));
         }
 
-        return (user, null);
+        return (user, null, false);
     }
 
     private async Task<AccountResult> SignInWithPasswordAsync(User user, string password)

@@ -85,10 +85,17 @@ public interface IAccountService
     AuthenticationProperties GetGoogleSignInProperties(string returnUrl);
 
     /// <summary>
-    /// Finishes a Google login. The first time, links Google to the account with the same email, or creates an account
-    /// with the email already confirmed. An unconfirmed account with that email goes to the Google user and loses its password.
-    /// Only an email Google checked is used. Normal users are then signed in; admins get an emailed code
+    /// Finishes a Google login. The first time, links Google to the account with the same email. An unconfirmed account
+    /// with that email goes to the Google user and loses its password. When no account has the email, an account is created
+    /// (email already confirmed) only with createAccount; otherwise <see cref="AccountResult.RequiresGoogleRegistration"/> is true
+    /// so the page can ask first. Only an email Google checked is used. Normal users are then signed in; admins get an emailed code
     /// (<see cref="AccountResult.RequiresTwoFactor"/>) unless this device was remembered. Deactivated accounts can't log in.
     /// </summary>
-    Task<AccountResult> SignInWithGoogleAsync(CancellationToken cancellationToken);
+    Task<AccountResult> SignInWithGoogleAsync(bool createAccount, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The checked email from a Google login that is waiting for "Create account", or null when there is none
+    /// (it times out after 5 minutes).
+    /// </summary>
+    Task<string?> GetPendingGoogleEmailAsync(CancellationToken cancellationToken);
 }

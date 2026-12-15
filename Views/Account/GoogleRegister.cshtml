@@ -1,0 +1,29 @@
+@model StartupLab.Models.ViewModels.Account.GoogleRegisterViewModel
+@{
+    ViewData["Title"] = "Create an account";
+}
+
+<h1>Create an account?</h1>
+
+@foreach (var error in Model.Errors)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<p>There is no Startup.Lab account for <strong>@Model.Email</strong> yet. Do you want to create one with this Google account?</p>
+
+<form method="post" action="/Login/Google/Register" class="mb-3">
+    @Html.AntiForgeryToken()
+    <div class="form-check mb-3">
+        <input class="form-check-input" id="agreeToPrivacyPolicy" name="agreeToPrivacyPolicy" type="checkbox" value="true" required />
+        <label class="form-check-label" for="agreeToPrivacyPolicy">
+            I agree to the <a href="/PP" target="_blank" rel="noopener">Privacy Policy</a>
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Create account</button>
+</form>
+
+<form method="post" action="/Login/Google/Cancel" class="mb-3">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-outline-secondary">Cancel</button>
+</form>

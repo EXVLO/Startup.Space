@@ -1,9 +1,13 @@
-@model bool
+@model StartupLab.Models.ViewModels.Account.GoogleButtonViewModel
 @* "Continue with Google" for the login and register pages. Shows only when Google sign-in is set up. *@
-@if (Model)
+@if (Model.Show)
 {
     <form method="post" action="/Login/Google" class="mb-3">
         @Html.AntiForgeryToken()
+        @if (Model.FromRegister)
+        {
+            <input type="hidden" name="register" value="true" />
+        }
         <button type="submit" class="btn btn-outline-dark">Continue with Google</button>
     </form>
 }

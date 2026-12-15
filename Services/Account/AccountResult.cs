@@ -8,7 +8,8 @@ public sealed record AccountResult(
     IReadOnlyList<string> Errors,
     bool CanActivate = false,
     bool RequiresTwoFactor = false,
-    bool RequiresEmailConfirmation = false)
+    bool RequiresEmailConfirmation = false,
+    bool RequiresGoogleRegistration = false)
 {
     /// <summary>
     /// The action worked.
@@ -24,4 +25,9 @@ public sealed record AccountResult(
     /// The password was right and a login code was emailed. The user is not signed in until they enter it.
     /// </summary>
     public static AccountResult TwoFactorRequired() => new(false, [], RequiresTwoFactor: true);
+
+    /// <summary>
+    /// Google sign-in worked, but no account has that email yet. The user is asked before one is created.
+    /// </summary>
+    public static AccountResult GoogleRegistrationRequired() => new(false, [], RequiresGoogleRegistration: true);
 }
