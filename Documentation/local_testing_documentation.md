@@ -1,12 +1,12 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.4.
+> **Status:** Draft v0.6.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
 ---
 
-Commands are run from the project root (the folder with `Startup.Lab.csproj`). You need Docker and the .NET SDK.
+Commands are run from the project root (the folder with `Startup.Lab.csproj`). You need Docker (or Homebrew for Mailpit) and the .NET SDK.
 
 The app reads the database from `appsettings.Development.json` when you start it with `dotnet run`. That file points at PostgreSQL on `localhost`, port `5432`, database `startup_lab`, user `postgres`, password `postgres`.
 
@@ -66,8 +66,12 @@ Cover photos and documents are saved in `App_Data/uploads` inside the project fo
 | Page | Address | What to check |
 |---|---|---|
 | Home | `/` | Login and Register while signed out. Profile and Settings. Login and Register are hidden while signed in |
-| Register | `/Register` | Name, optional surname, email, password, and repeat password. A new account is signed in and sent to Profile |
-| Login | `/Login` | Email and password. A match is sent to Profile. A correct password for an inactive account stays on the page and offers Activate account |
+| Register | `/Register` | Name, optional surname, email, password, repeat password, and a required "I agree to the Privacy Policy" box. A new account is not signed in: the page says to check your email, and Mailpit shows the confirmation link |
+| Confirm email | link in the email | Confirms the address. Before that, Login says "Confirm your email first" and offers a new link |
+| Login | `/Login` | Email and password. A match goes to `/Login/Code` and a 6-digit code arrives in Mailpit. A correct password for an inactive account stays on the page and offers Activate account |
+| Continue with Google | button on Login and Register | Shown only when Google sign-in is set up (section 8). From Login, a new email goes to `/Login/Google/Register`, which asks "Create an account?" and needs the Privacy Policy box ticked; Cancel goes back to Login and saves nothing. From Register, the account is made right away. A new account needs no confirmation email and no code. An existing account with the same email gets Google linked and a "Google sign-in was added" email. Admins still get a code. Cancelling on Google's page returns to Login with a message |
+| Login code | `/Login/Code` | Enter the code (5 minutes, works once). "Remember this device" skips the code in this browser for 30 days. "Send a new code" works once a minute. Five wrong codes pause the login for 5 minutes |
+| Forgot password | `/ForgotPassword` (link on Login) | Always says "Check your email", even for an unknown email. A confirmed, active account gets a link that works for 10 minutes and once. After the new password is saved, a "password changed" email arrives and other devices are logged out within a minute |
 | Profile | `/Profile` | Name, optional surname, photo address key, contacts, and experience. Signed-out visitors go to Login |
 | Settings | `/Settings` | Deactivate, activate, or delete the signed-in account. Activate is shown only while the account is inactive. Delete signs you out and returns to Home. A leftover sign-in cookie for a deleted account is cleared and sent to Login |
 | Logout | button in the top bar | Shown only while signed in. Returns to Home |
@@ -78,7 +82,47 @@ A repeated password that does not match stays on the Register page with the mess
 
 An inactive account cannot sign in. Deactivate on Settings, then Activate on the same page to turn it back on. After logout, Login with the same email and password shows "This account is deactivated." and an Activate account button. Activating the user does not turn their startups back on.
 
-## 6. First admin
+## 6. Emails
+
+The site sends email over SMTP. In Development it sends to Mailpit on `localhost:1025` (see `appsettings.Development.json`), which catches every email and shows it at `http://localhost:8025`. Nothing reaches a real inbox.
+
+Start Mailpit once with Docker:
+
+```bash
+docker run -d --name startup-lab-mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
+```
+
+Or with Homebrew:
+
+```bash
+brew install mailpit
+mailpit
+```
+
+After a reboot: `docker start startup-lab-mailpit`, or run `mailpit` again. If Mailpit isn't running, the pages still work but the email is lost and the site logs "Could not send the email".
+
+### Real emails with Gmail
+
+To get the emails in a real inbox, send them through a Gmail account:
+
+1. Turn on 2-Step Verification for the Google account.
+2. Create an App Password (Google Account → Security → App passwords). It is a 16-character password just for the site. Never use the normal Gmail password.
+3. Save the settings in user secrets, so they never go into git:
+
+```bash
+dotnet user-secrets set "Email:FromAddress" "you@gmail.com"
+dotnet user-secrets set "Email:Smtp:Host" "smtp.gmail.com"
+dotnet user-secrets set "Email:Smtp:Port" "587"
+dotnet user-secrets set "Email:Smtp:Security" "StartTls"
+dotnet user-secrets set "Email:Smtp:Username" "you@gmail.com"
+dotnet user-secrets set "Email:Smtp:Password" "the-app-password"
+```
+
+Gmail only sends from that address, about 500 emails a day, and some may land in spam. To go back to Mailpit, remove those settings again, for example `dotnet user-secrets remove "Email:Smtp:Host"` and the same for the other five. `dotnet user-secrets clear` also works but removes `Admin:BootstrapEmail` too.
+
+On a server, the same settings go in environment variables, for example `Email__Smtp__Password`. `Email:LinkBaseUrl` must be the site's public address, because links in emails start with it. The site doesn't start while a required `Email` setting is missing.
+
+## 7. First admin
 
 Register an account, then put its email in user secrets and start the site again:
 
@@ -88,6 +132,27 @@ dotnet run
 ```
 
 That account becomes an admin only when the database has no admin yet. Sign in and open `/Admin`. The Admin link is in the top bar. Later admins are added from `/Admin/Users`.
+
+## 8. Google sign-in
+
+The "Continue with Google" button only shows when the Google client ID and secret are set. To set them up:
+
+1. Open `console.cloud.google.com` and create a project. The free trial and billing are not needed.
+2. Open **Google Auth Platform** and click **Get started**: app name, support email, audience **External**, contact email.
+3. Under **Audience → Test users**, add every Google account that will test. While the app is in "Testing", only these accounts can sign in.
+4. Under **Clients → Create client**, pick **Web application** and add these **Authorized redirect URIs**:
+   - `http://localhost:5226/signin-google`
+   - `https://localhost:7211/signin-google` (for the `https` launch profile)
+5. Save the client ID and secret in user secrets:
+
+```bash
+dotnet user-secrets set "Authentication:Google:ClientId" "the-client-id"
+dotnet user-secrets set "Authentication:Google:ClientSecret" "the-client-secret"
+```
+
+Restart the site. Google sends the browser back to the same address and port the site was opened on, so that address must be in the list in step 4, or Google shows "redirect_uri_mismatch".
+
+On a server, add `https://<your-domain>/signin-google` to the list and set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` as environment variables. Before real users sign in, set the app to "In production" under **Audience**.
 
 ---
 
@@ -99,3 +164,5 @@ That account becomes an admin only when the database has no admin yet. Sign in a
 | 0.2 | 2026-12-02 | Surname is optional. Signed-in visitors do not see Login and Register on the home page. A deactivated account can be activated from Settings, or from Login after logout. | Aleksandre Nadirashvili |
 | 0.3 | 2026-12-05 | Uploaded cover photos and documents are stored in `App_Data/uploads`. | Nikoloz Khidasheli |
 | 0.4 | 2026-12-09 | How to make the first admin with `Admin:BootstrapEmail`. | Aleksandre Nadirashvili |
+| 0.5 | 2026-12-14 | Emails go to Mailpit locally, or to a Gmail inbox through user secrets. Register now confirms the email, login asks for an emailed code, and Forgot password sends a reset link. | Nikoloz Khidasheli |
+| 0.6 | 2026-12-15 | Log in and register with Google, and how to set up the Google client (section 8). | Nikoloz Khidasheli |

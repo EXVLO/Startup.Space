@@ -1,9 +1,13 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StartupLab.Controllers.Admin;
 using StartupLab.Data;
 using StartupLab.Extensions;
 using StartupLab.Models.Entities;
+using StartupLab.Services.Account;
 using StartupLab.Services.Admin.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,12 +19,83 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
         .UseSnakeCaseNamingConvention());
 
-builder.Services.AddIdentityCore<User>(options => options.User.RequireUniqueEmail = true)
+builder.Services.AddIdentityCore<User>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedEmail = true;
+        options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProvider.ProviderName;
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddTokenProvider<DataProtectorTokenProvider<User>>(TokenOptions.DefaultProvider)
+    .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName)
+    .AddTokenProvider<EmailCodeTokenProvider>(EmailCodeTokenProvider.ProviderName);
 
-builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
-    .AddIdentityCookies();
+// Password reset links use the default provider.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(10));
+
+// How often a login cookie is checked against the user's security stamp. A password reset changes the stamp,
+// so other devices are logged out within this time.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
+authentication.AddIdentityCookies(cookies =>
+{
+    cookies.ApplicationCookie?.Configure(options => options.LoginPath = "/Login");
+    cookies.TwoFactorRememberMeCookie?.Configure(options =>
+    {
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = false;
+    });
+});
+
+// "Continue with Google" only shows when both values are set (user secrets locally, environment variables in production).
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    authentication.AddGoogle(options =>
+    {
+        options.ClientId = googleClientId;
+        options.ClientSecret = googleClientSecret;
+        options.SignInScheme = IdentityConstants.ExternalScheme;
+        // Google sends whether it checked the email. Only a checked email may link to or create an account.
+        options.ClaimActions.MapJsonKey(AccountService.GoogleEmailVerifiedClaim, "email_verified");
+        // The check cookie set before going to Google. By default it is "Secure; SameSite=None", which Safari drops on
+        // http://localhost, so the login failed there. Lax is enough because Google comes back with a normal redirect,
+        // and SameAsRequest keeps it Secure on https.
+        options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+        options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        // Cancelling on Google's page, or any other error there, goes back to the login page with a message.
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>()
+                .LogWarning(context.Failure, "Google sign-in failed: {Reason}", context.Failure?.Message);
+            context.Response.Redirect("/Login?google=failed");
+            context.HandleResponse();
+            return Task.CompletedTask;
+        };
+    });
+}
+
+// Limits per IP address. "account-email" is for forms that send an email, "account-code" for forms that check a code or link.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("account-email", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
+    options.AddPolicy("account-code", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(15) }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain";
+        await context.HttpContext.Response.WriteAsync("Too many tries. Wait a few minutes and try again.", cancellationToken);
+    };
+});
+
+builder.Services.AddEmail(builder.Configuration);
 
 builder.Services.AddApplicationServices();
 builder.Services.AddScoped<AdminOnlyFilter>();
@@ -46,6 +121,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

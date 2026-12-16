@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.38. This is the planned structure. Built so far: the admin area (`Controllers/Admin/` at `/Admin`, `Services/Admin/`, `Services/SitePages/`, `Services/Markdown/`), the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Register`, `/Logout`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Pathway`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.40. This is the planned structure. Built so far: the admin area (`Controllers/Admin/` at `/Admin`, `Services/Admin/`, `Services/SitePages/`, `Services/Markdown/`), the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Services/Email/` (`IEmailSender`, `IEmailQueue`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Login/Code`, `/Login/Google`, `/Login/Google/Register`, `/Register`, `/Logout`, `/ConfirmEmail`, `/ForgotPassword`, `/ResetPassword`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Pathway`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -36,8 +36,10 @@ Startup.Lab/
 ├── Controllers/                     # one folder per area, same as Repositories/; no Interfaces/ folder
 │   ├── Home/                        # / (Landing), /PP (Privacy and Policy)
 │   │   └── HomeController.cs
-│   ├── Account/                     # /Login, /Register, /Logout
-│   │   └── AccountController.cs
+│   ├── Account/                     # /Login, /Login/Code, /Register, /Logout, /ConfirmEmail, /ForgotPassword, /ResetPassword
+│   │   ├── AccountController.cs     # register, login with the emailed code, logout, activate
+│   │   ├── EmailConfirmationController.cs  # the link from the register email, and asking for a new one
+│   │   └── PasswordResetController.cs      # forgot password and the reset link
 │   ├── Users/                       # /Profile, /Settings (not "User/")
 │   │   ├── CurrentUser.cs           # signed-in user id from the authentication cookie
 │   │   ├── ProfileController.cs
@@ -91,8 +93,11 @@ Startup.Lab/
 │       ├── ErrorViewModel.cs        # already exists in Models/, will be moved here
 │       ├── Account/
 │       │   ├── LoginViewModel.cs
+│       │   ├── LoginCodeViewModel.cs
 │       │   ├── RegisterViewModel.cs
-│       │   └── ForgotPasswordViewModel.cs
+│       │   ├── ForgotPasswordViewModel.cs
+│       │   ├── ResetPasswordViewModel.cs
+│       │   └── AccountMessageViewModel.cs  # short pages like "Check your email"
 │       ├── Home/
 │       │   └── LandingViewModel.cs
 │       ├── Startups/
@@ -159,11 +164,23 @@ Startup.Lab/
 │   │   │   └── IUserService.cs
 │   │   ├── PhotoChange.cs           # result of setting a photo: saved or not, and the previous address key
 │   │   └── UserService.cs
-│   ├── Account/                     # register, login, logout. Forgot password is still open (Q-AUTH-7)
+│   ├── Account/                     # register, login with an emailed code or Google, logout, email confirmation, password reset
 │   │   ├── Interfaces/
 │   │   │   └── IAccountService.cs
-│   │   ├── AccountResult.cs         # success, or messages safe to show on the form
-│   │   └── AccountService.cs
+│   │   ├── AccountResult.cs         # success, or messages safe to show on the form; also "needs the code" or "confirm your email"
+│   │   ├── AccountService.cs
+│   │   ├── EmailCodeTokenProvider.cs         # 6-digit login codes: 5 minutes, used once, only a hash is stored
+│   │   └── EmailConfirmationTokenProvider.cs # confirmation links that work for 24 hours
+│   ├── Email/                       # sending email over SMTP (MailKit), in the background
+│   │   ├── Interfaces/
+│   │   │   ├── IEmailSender.cs
+│   │   │   └── IEmailQueue.cs
+│   │   ├── AccountEmails.cs         # the texts of the account emails, including "Google sign-in was added"
+│   │   ├── EmailBackgroundService.cs  # sends queued emails one by one
+│   │   ├── EmailMessage.cs
+│   │   ├── EmailOptions.cs          # the "Email" settings: from address, link address, SMTP server
+│   │   ├── EmailQueue.cs
+│   │   └── SmtpEmailSender.cs
 │   ├── Startups/                    # list, details, My Startups; member/creator/admin-checked changes
 │   │   ├── Interfaces/
 │   │   │   └── IStartupService.cs
@@ -344,7 +361,8 @@ Startup.Lab/
 ├── Views/
 │   ├── Shared/                      # _Layout (Sidebar, Footer), Error, partials
 │   ├── Home/                        # Index (Landing), Privacy
-│   ├── Account/                     # Login, Register, ForgotPassword
+│   ├── Account/                     # Login, LoginCode, Register, Message (short pages like "Check your email")
+│   ├── PasswordReset/               # ForgotPassword, ResetPassword
 │   ├── Startups/                    # Index, Details
 │   ├── Founders/                    # Index, Details
 │   ├── News/                        # Index
@@ -364,7 +382,8 @@ Startup.Lab/
 
 | Service | Responsibility | Uses repositories |
 |---|---|---|
-| `AccountService` | Register, login, and logout. Lives in `Services/Account/`. Uses ASP.NET Core Identity (`UserManager`, `SignInManager`) because the password is not a column on `User`. Email must be unique. An inactive user cannot sign in. Forgot password is still open (Q-AUTH-7). Email confirmation is not required (Q-AUTH-6) | Identity, not a repository |
+| `AccountService` | Register, login, and logout. Lives in `Services/Account/`. Uses ASP.NET Core Identity (`UserManager`, `SignInManager`) because the password is not a column on `User`. Email must be unique. An inactive user cannot sign in. Register emails a confirmation link and login waits for it (Q-AUTH-6). Every login needs a 6-digit code sent by email, unless the browser was remembered (Q-AUTH-9). Forgot password emails a 10-minute reset link and never shows whether an email has an account (Q-AUTH-7). "Continue with Google" links to or creates the account with the same email; admins still need the code (Q-AUTH-10) | Identity, `IEmailQueue` |
+| `SmtpEmailSender` / `EmailBackgroundService` | Send email over SMTP with MailKit. Lives in `Services/Email/`. Services add emails to `IEmailQueue` and return at once; the background service sends them. The settings are the `Email` section, checked when the site starts. Passwords go in user secrets or environment variables | `EmailOptions` |
 | `UserService` | Profile data, photos, contacts, experience, and deactivating or deleting the account. Lives in `Services/Users/`. `Controllers/Users/ProfileController` (`/Profile`) and `SettingsController` (`/Settings`) are the callers. The signed-in user comes from `CurrentUser`, which reads the id set by `AccountService`. Password and email changes stay open (Q-PR-3) | `IUserReadRepository`, `IUserWriteRepository`, `IUserPhotoWriteRepository`, `IUserContactWriteRepository` |
 | `StartupService` | Startup list (search, filters, pagination), details with cover photo and document downloads, My Startups (list, create, edit page). Lives in `Services/Startups/`; `StartupsController` (`/Startups`, `/Startups/{id}`, `/Startups/{id}/Cover`, `/Startups/{id}/Documents/{documentId}`) and `MyStartupsController` are the callers. Content (info, categories, cover, documents, links) can be changed by any active team member or an admin; the team, roles, archiving and the creator role only by the creator or an admin (overview §7.4). Every change returns a `StartupChange`. Create checks every file and link before saving anything. Only admins hard delete; deleted files are removed from storage. 12 startups per page until Q-SU-12 is answered | `IStartupReadRepository`, `IStartupWriteRepository`, `IStartupPhotoReadRepository`, `IStartupPhotoWriteRepository`, `IStartupDocumentReadRepository`, `IStartupDocumentWriteRepository`, `IStartupLinkWriteRepository`, `ICategoryReadRepository`, `IUserReadRepository`, `IFileStorageService` |
 | `FounderService` | Founder list and details (every user is a founder). Lives in `Services/Founders/`; `Controllers/Founders/FoundersController` (`/Founders`, `/Founders/{id}`) is the caller. Lists active users (mentors too, Q-FD-7) with a name search (Q-FD-5), 12 per page. Details show the first 3 active startups with a "More startups" link to `/Startups?founderId=`, experience, and contacts for signed-in viewers only (Q-FD-6). Inactive users return 404 | `IUserReadRepository`, `IStartupReadRepository` |
@@ -385,7 +404,7 @@ Startup.Lab/
 
 - **Investors:** `User.IsInvestor` exists (with `SetInvestorAsync` / `GetInvestorsAsync` in `Repositories/Users/`). No other investor files until Q-INV-1 is answered.
 - **Highlighted startups:** skipped for now. Later a `HighlightedStartup` entity (table `highlighted_startup`, a list of startup ids) and its repository group will be added for the Landing page (overview §6.9, Q-SU-9).
-- **Admin area:** built at `/Admin` (Q-ROLE-4). Booking and password reset are still separate pieces of work.
+- **Admin area:** built at `/Admin` (Q-ROLE-4). Booking is still a separate piece of work.
 - **Mentor booking page:** decided to exist (mentors only), but its content and route are WIP (Q-BOOK-14).
 - **Founder Pathways:** the pathway is the general toolkit checklist at `/Toolkit/Pathway` (Q-TK-1). [`pathway_backend_plan.md`](pathway_backend_plan.md) is the earlier proposal and was not built. Requirements (Q-TK-2) still have no table.
 - **Test project:** `UnitTests/` covers the services (`UnitTests/ServicesTest/FounderServiceTest` and one class per service). Other layers, when tested, go in `UnitTests/` under their own folder. CI runs `dotnet test` on every push.
@@ -434,3 +453,5 @@ Startup.Lab/
 | 0.36 | 2026-12-05 | Review follow-ups. `CoverImage` reads the image size from the file header and rejects anything over 40 megapixels before decoding (a small file can hold a huge image), decodes JPEG and WebP at a reduced size, and only copies the image when it needs rotating. If creating a startup fails after its row is saved, the half-made startup and its files are deleted; a file whose database row fails is deleted too, and `FileStorageService` removes half-written files. Team members with an inactive account now count toward the 20-member limit (`IStartupReadRepository.CountFoundersAsync`). Known gap: two uploads at exactly the same moment can still go one over a limit. The cover on the startup page is a 280 px high banner. | Nikoloz Khidasheli |
 | 0.37 | 2026-12-06 | Added `UnitTests/` with one test class per service under `UnitTests/ServicesTest/`. The CI `Test` check runs them on every push. | Aleksandre Nadirashvili |
 | 0.38 | 2026-12-09 | Added the admin area (`/Admin`), site pages for the Privacy Policy and FAQ, and Markdown rendering. Toolkit and news videos are links. `/Toolkit/Pathway` is the general checklist. | Aleksandre Nadirashvili |
+| 0.39 | 2026-12-14 | Added password reset, email confirmation and two-factor login with an emailed code. New `Services/Email/` (SMTP with MailKit, a background queue, the account email texts), two token providers in `Services/Account/`, and `EmailConfirmationController` and `PasswordResetController` next to `AccountController`. A migration marks existing accounts as confirmed and turns on two-factor login for them. | Nikoloz Khidasheli |
+| 0.40 | 2026-12-15 | Added log in and register with Google (`Microsoft.AspNetCore.Authentication.Google`): `AccountService.SignInWithGoogleAsync`, the routes `/Login/Google`, `/Login/Google/Callback`, `/Login/Google/Register` (asks "Create an account?" with a Privacy Policy checkbox when Google is used from Login with a new email) and `/Login/Google/Cancel`, and the shared `Views/Account/_GoogleButton.cshtml`. It's switched on only when `Authentication:Google:ClientId` and `ClientSecret` are set. No migration: Identity's `AspNetUserLogins` table already exists. | Nikoloz Khidasheli |

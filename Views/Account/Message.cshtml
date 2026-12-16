@@ -1,0 +1,13 @@
+@model StartupLab.Models.ViewModels.Account.AccountMessageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<h1>@Model.Title</h1>
+
+<p>@Model.Text</p>
+
+@if (Model.LinkUrl is not null)
+{
+    <p><a href="@Model.LinkUrl">@Model.LinkText</a></p>
+}

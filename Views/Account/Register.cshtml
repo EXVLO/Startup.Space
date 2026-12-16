@@ -32,7 +32,15 @@
         <label class="form-label" for="repeatPassword">Repeat password</label>
         <input class="form-control" id="repeatPassword" name="repeatPassword" type="password" required />
     </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" id="agreeToPrivacyPolicy" name="agreeToPrivacyPolicy" type="checkbox" value="true" required />
+        <label class="form-check-label" for="agreeToPrivacyPolicy">
+            I agree to the <a href="/PP" target="_blank" rel="noopener">Privacy Policy</a>
+        </label>
+    </div>
     <button type="submit" class="btn btn-primary">Register</button>
 </form>
+
+<partial name="_GoogleButton" model="new StartupLab.Models.ViewModels.Account.GoogleButtonViewModel(Model.GoogleSignInEnabled, FromRegister: true)" />
 
 <p><a href="/Login">Already have an account</a></p>

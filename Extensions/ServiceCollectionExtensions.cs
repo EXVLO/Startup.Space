@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StartupLab.Repositories.Categories;
 using StartupLab.Repositories.Categories.Interfaces;
 using StartupLab.Repositories.NewsItems;
@@ -44,6 +45,8 @@ using StartupLab.Services.Archive;
 using StartupLab.Services.Archive.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.Email;
+using StartupLab.Services.Email.Interfaces;
 using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Founders;
@@ -159,6 +162,26 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISitePageWriteRepository, SitePageWriteRepository>();
         services.AddScoped<ISitePageService, SitePageService>();
         services.AddScoped<IMarkdownRenderer, MarkdownRenderer>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds sending email: the "Email" settings (checked when the site starts), the SMTP sender, and the background queue.
+    /// </summary>
+    public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IEmailQueue, EmailQueue>();
+        services.AddHostedService<EmailBackgroundService>();
+
+        services.AddMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
 
         return services;
     }
