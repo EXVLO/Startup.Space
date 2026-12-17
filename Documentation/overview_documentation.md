@@ -24,7 +24,7 @@ A website where **students who have their own startups (founders)** can upload t
 
 There is one kind of account: **User**. Every user is treated as a founder. An admin can give any user the **mentor** role (see Section 7.1).
 
-- Project name: **Startup.Lab** (also used in the Landing Page sheet, "About Startup.Lab"). It was called MentorBooking until 2026-10-24.
+- Public name: **PurpleLab** (page title, header, footer, and the default About text). It was called MentorBooking until 2026-10-24, then Startup.Lab. The folder, project file, and GitHub repository stay Startup.Lab / `EXVLO/Startup.Space`.
 - Domain in the Routes sheet: **`incubation.harbour.space`**
 - Project folder and file: `Startup.Lab/`, `Startup.Lab.csproj`. The C# root namespace is `StartupLab`, because a namespace named `Startup` would hide the `Startup` entity class.
 - GitHub repository: `EXVLO/Startup.Space`
@@ -750,6 +750,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.20 | 2026-12-14 | Answered Q-AUTH-6 (email confirmation) and Q-AUTH-7 (forgot password and how email is sent), added Q-AUTH-9 (two-factor login with an emailed code, required for everyone), and partly answered Q-TECH-6 (rate limits on the account forms). | Nikoloz Khidasheli |
 | 0.21 | 2026-12-15 | Added and answered Q-AUTH-10 (log in and register with Google). | Nikoloz Khidasheli |
 | 0.22 | 2026-12-16 | Added the `Booking` table (Section 6.10) and `BookingService`. A user requests a mentor; the mentor accepts (and sets the duration and meeting place), declines, cancels, or moves the session. Answered Q-BOOK-3, Q-BOOK-4, Q-BOOK-6, Q-BOOK-7, Q-BOOK-8, and Q-BOOK-15, and partly answered Q-BOOK-12 and Q-BOOK-14. | Aleksandre Nadirashvili |
+| 0.23 | 2026-12-16 | The public name is PurpleLab (Q-GEN-1). Code, the project file, and the GitHub repository stay Startup.Lab. | Aleksandre Nadirashvili |
 
 ---
 
@@ -758,7 +759,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 These don't block the folder structure. They will be answered when each feature is built. Answer format: "Q-GEN-1: …".
 
 ### 11.1 General / product
-- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-10-24):** Startup.Lab.
+- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab.
 - **Q-GEN-2:** Is this for Harbour.Space (domain `incubation.harbour.space`)? Who is the organization behind it?
 - **Q-GEN-3:** What does "Done" in the Pages sheet mean: wireframe designed, requirements final, or something else?
 - **Q-GEN-4:** Are Profile, Settings, and My Startups in scope for the first version? They have no status.

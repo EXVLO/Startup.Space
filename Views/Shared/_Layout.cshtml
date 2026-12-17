@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Startup.Lab</title>
+    <title>@ViewData["Title"] - PurpleLab</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -13,7 +13,7 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Startup.Lab</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PurpleLab</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -38,7 +38,6 @@
                     <div class="d-flex gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            @await Component.InvokeAsync("AdminLink")
                             <a class="btn btn-outline-primary" href="/Booking">Booking</a>
                             <a class="btn btn-outline-primary" href="/MyStartups">My Startups</a>
                             <a class="btn btn-outline-primary" href="/Profile">Profile</a>
@@ -66,7 +65,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - Startup.Lab - <a href="/PP">Privacy</a> - <a href="/FAQ">FAQ</a>
+            &copy; 2026 - PurpleLab - <a href="/PP">Privacy</a> - <a href="/FAQ">FAQ</a>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

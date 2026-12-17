@@ -18,7 +18,7 @@ public class ToolkitGlossaryReadRepository(ApplicationDbContext context) : ITool
     public async Task<IReadOnlyList<ToolkitGlossary>> GetEntriesAsync(int max, CancellationToken cancellationToken) =>
         await context.ToolkitGlossaries
             .AsNoTracking()
-            .OrderBy(g => g.DisplayOrder)
+            .OrderBy(g => g.Term)
             .ThenBy(g => g.Id)
             .Take(max)
             .ToListAsync(cancellationToken);
