@@ -1,4 +1,8 @@
 <nav class="mb-4 d-flex flex-wrap gap-2">
+    @if (!string.Equals(Context.Request.Path.Value, "/Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        <a class="btn btn-sm btn-dark" href="/Admin">Go back</a>
+    }
     <a class="btn btn-sm btn-outline-secondary" href="/Admin">Dashboard</a>
     <a class="btn btn-sm btn-outline-secondary" href="/Admin/Users">Users</a>
     <a class="btn btn-sm btn-outline-secondary" href="/Admin/Startups">Startups</a>
@@ -11,6 +15,7 @@
     <a class="btn btn-sm btn-outline-secondary" href="/Admin/Categories">Categories</a>
     <a class="btn btn-sm btn-outline-secondary" href="/Admin/Tags">Tags</a>
     <a class="btn btn-sm btn-outline-secondary" href="/Admin/Pages">Pages</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/Admin/Hero">Hero</a>
 </nav>
 @if (TempData["Message"] is string message)
 {

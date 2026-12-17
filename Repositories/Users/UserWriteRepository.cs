@@ -50,6 +50,19 @@ public class UserWriteRepository(ApplicationDbContext context) : IUserWriteRepos
                 .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()),
                 cancellationToken) > 0;
 
+    public async Task SetHighlightedAsync(IReadOnlyCollection<int> userIds, CancellationToken cancellationToken)
+    {
+        await context.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.IsHighlighted, false), cancellationToken);
+        if (userIds.Count == 0)
+        {
+            return;
+        }
+
+        await context.Users
+            .Where(u => userIds.Contains(u.Id) && u.IsActive)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.IsHighlighted, true), cancellationToken);
+    }
+
     public async Task<UserExperience> AddExperienceAsync(int userId, string? title, string? description, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;

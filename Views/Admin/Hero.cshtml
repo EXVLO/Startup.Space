@@ -1,0 +1,49 @@
+@model StartupLab.Models.ViewModels.Community.HeroAdminViewModel
+@{
+    ViewData["Title"] = "Hero";
+}
+
+<partial name="~/Views/Admin/_Nav.cshtml" />
+
+<h1>Community hero</h1>
+<p>Choose up to five startups and five founders. They appear on <a href="/Community">Startups &amp; Founders</a>.</p>
+
+<form method="post" action="/Admin/Hero/Startups" class="border rounded p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <h2 class="h5">Startups</h2>
+    @if (Model.Startups.Count == 0)
+    {
+        <p>There are no active startups.</p>
+    }
+    else
+    {
+        @foreach (var startup in Model.Startups)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="startupIds" value="@startup.Id" id="startup-@startup.Id" @(startup.IsHighlighted ? "checked" : null) />
+                <label class="form-check-label" for="startup-@startup.Id">@startup.Name</label>
+            </div>
+        }
+        <button class="btn btn-primary mt-3" type="submit">Save startups</button>
+    }
+</form>
+
+<form method="post" action="/Admin/Hero/Founders" class="border rounded p-3">
+    @Html.AntiForgeryToken()
+    <h2 class="h5">Founders</h2>
+    @if (Model.Founders.Count == 0)
+    {
+        <p>There are no active founders.</p>
+    }
+    else
+    {
+        @foreach (var founder in Model.Founders)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="userIds" value="@founder.Id" id="founder-@founder.Id" @(founder.IsHighlighted ? "checked" : null) />
+                <label class="form-check-label" for="founder-@founder.Id">@founder.Name</label>
+            </div>
+        }
+        <button class="btn btn-primary mt-3" type="submit">Save founders</button>
+    }
+</form>

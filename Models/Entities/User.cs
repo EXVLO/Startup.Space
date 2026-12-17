@@ -39,6 +39,11 @@ public class User : IdentityUser<int>
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// True when an admin chose this person for the community hero. At most five are shown.
+    /// </summary>
+    public bool IsHighlighted { get; set; }
+
+    /// <summary>
     /// The profile photo, or null if the user has none.
     /// </summary>
     public UserPhoto? Photo { get; set; }

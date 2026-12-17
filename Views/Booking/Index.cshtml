@@ -1,0 +1,190 @@
+@model StartupLab.Models.ViewModels.Bookings.BookingPageViewModel
+@{
+    ViewData["Title"] = "Booking";
+}
+
+<h1>Booking</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <p class="text-success">@message</p>
+}
+@if (TempData["Error"] is string error)
+{
+    <p class="text-danger">@error</p>
+}
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-primary" href="#ask">Book a mentor</a>
+    <a class="btn btn-outline-primary" href="#mine">My requests</a>
+    @if (Model.IsMentor)
+    {
+        <a class="btn btn-outline-dark" href="#incoming">Sessions with me</a>
+    }
+</div>
+
+<section id="ask" class="border rounded p-3 mb-4">
+    <h2 class="h4">Book a mentor</h2>
+    @if (Model.Mentors.Count == 0)
+    {
+        <p>There are no mentors yet. An admin can give someone the mentor role.</p>
+    }
+    else
+    {
+        <form method="post" action="/Booking">
+            @Html.AntiForgeryToken()
+            <div class="mb-2">
+                <label class="form-label" for="mentorId">Mentor</label>
+                <select class="form-select" id="mentorId" name="mentorId" required>
+                    @foreach (var mentor in Model.Mentors)
+                    {
+                        <option value="@mentor.UserId">@mentor.Name @mentor.Surname</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="topic">Topic</label>
+                <input class="form-control" id="topic" name="topic" maxlength="200" required />
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" name="description" rows="3" maxlength="2000"></textarea>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="startAt">Start</label>
+                <input class="form-control" id="startAt" name="startAt" type="datetime-local" required />
+            </div>
+            <button class="btn btn-primary" type="submit">Send request</button>
+        </form>
+    }
+</section>
+
+<section id="mine" class="mb-4">
+    <h2 class="h4">My requests</h2>
+    @if (Model.Mine.Count == 0)
+    {
+        <p>You have not asked for a session yet.</p>
+    }
+    else
+    {
+        @foreach (var booking in Model.Mine)
+        {
+            <article class="border rounded p-3 mb-2">
+                <h3 class="h5">@booking.Topic <span class="badge text-bg-secondary">@booking.Status</span></h3>
+                <p class="mb-1">With @booking.MentorName</p>
+                <p class="mb-1">@booking.StartAt.ToLocalTime().ToString("d MMM yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                    @if (booking.DurationMinutes is int minutes)
+                    {
+                        <span> · @minutes minutes</span>
+                    }
+                </p>
+                @if (booking.Description is not null)
+                {
+                    <p class="mb-1">@booking.Description</p>
+                }
+                @if (booking.MeetingPlace is not null)
+                {
+                    <p class="mb-1">Meet: @booking.MeetingPlace</p>
+                }
+                @if (booking.DeclineReason is not null)
+                {
+                    <p class="mb-1">@booking.DeclineReason</p>
+                }
+                @if (booking.Status is StartupLab.Models.Entities.BookingStatus.Requested or StartupLab.Models.Entities.BookingStatus.Confirmed)
+                {
+                    <form method="post" action="/Booking/@booking.Id/Cancel">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                    </form>
+                }
+            </article>
+        }
+    }
+</section>
+
+@if (Model.IsMentor)
+{
+    <section id="incoming">
+        <h2 class="h4">Sessions with me</h2>
+        @if (Model.Incoming.Count == 0)
+        {
+            <p>Nobody has asked you for a session yet.</p>
+        }
+        else
+        {
+            @foreach (var booking in Model.Incoming)
+            {
+                <article class="border rounded p-3 mb-3">
+                    <h3 class="h5">@booking.Topic <span class="badge text-bg-secondary">@booking.Status</span></h3>
+                    <p class="mb-1">From @booking.UserName</p>
+                    <p class="mb-1">@booking.StartAt.ToLocalTime().ToString("d MMM yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                        @if (booking.DurationMinutes is int minutes)
+                        {
+                            <span> · @minutes minutes</span>
+                        }
+                    </p>
+                    @if (booking.Description is not null)
+                    {
+                        <p class="mb-1">@booking.Description</p>
+                    }
+                    @if (booking.MeetingPlace is not null)
+                    {
+                        <p class="mb-1">Meet: @booking.MeetingPlace</p>
+                    }
+                    @if (booking.Status == StartupLab.Models.Entities.BookingStatus.Requested)
+                    {
+                        <form method="post" action="/Booking/@booking.Id/Accept" class="row g-2 mb-2">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-4"><input class="form-control" type="datetime-local" name="startAt" value="@booking.StartAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" required /></div>
+                            <div class="col-md-2">
+                                <select class="form-select" name="durationMinutes">
+                                    <option value="15">15 min</option>
+                                    <option value="30" selected>30 min</option>
+                                    <option value="45">45 min</option>
+                                    <option value="60">60 min</option>
+                                    <option value="90">90 min</option>
+                                    <option value="120">120 min</option>
+                                    <option value="180">180 min</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><input class="form-control" name="meetingPlace" placeholder="Link or room" maxlength="500" /></div>
+                            <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Accept</button></div>
+                        </form>
+                        <form method="post" action="/Booking/@booking.Id/Decline" class="row g-2">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-8"><input class="form-control" name="reason" placeholder="Reason (optional)" maxlength="500" /></div>
+                            <div class="col-md-2"><button class="btn btn-outline-danger w-100" type="submit">Decline</button></div>
+                        </form>
+                    }
+                    else if (booking.Status == StartupLab.Models.Entities.BookingStatus.Confirmed)
+                    {
+                        <form method="post" action="/Booking/@booking.Id/Schedule" class="row g-2 mb-2">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-4"><input class="form-control" type="datetime-local" name="startAt" value="@booking.StartAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" required /></div>
+                            <div class="col-md-2">
+                                <select class="form-select" name="durationMinutes">
+                                    @foreach (var length in new[] { 15, 30, 45, 60, 90, 120, 180 })
+                                    {
+                                        if (booking.DurationMinutes == length)
+                                        {
+                                            <option value="@length" selected>@length min</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@length">@length min</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Change time</button></div>
+                        </form>
+                        <form method="post" action="/Booking/@booking.Id/Cancel">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                        </form>
+                    }
+                </article>
+            }
+        }
+    </section>
+}

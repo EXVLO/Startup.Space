@@ -61,6 +61,19 @@ public class StartupWriteRepository(ApplicationDbContext context) : IStartupWrit
         return deleted ? addressKeys : null;
     }
 
+    public async Task SetHighlightedAsync(IReadOnlyCollection<int> startupIds, CancellationToken cancellationToken)
+    {
+        await context.Startups.ExecuteUpdateAsync(s => s.SetProperty(st => st.IsHighlighted, false), cancellationToken);
+        if (startupIds.Count == 0)
+        {
+            return;
+        }
+
+        await context.Startups
+            .Where(st => startupIds.Contains(st.Id) && st.IsActive)
+            .ExecuteUpdateAsync(s => s.SetProperty(st => st.IsHighlighted, true), cancellationToken);
+    }
+
     public async Task<bool> AddFounderAsync(int startupId, int userId, string? role, CancellationToken cancellationToken)
     {
         if (!await context.Startups.AnyAsync(st => st.Id == startupId, cancellationToken)

@@ -36,6 +36,11 @@ public interface IStartupWriteRepository
     Task<IReadOnlyList<string>?> DeleteAsync(int startupId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks the active startups in <paramref name="startupIds"/> as highlighted and clears the flag on every other startup.
+    /// </summary>
+    Task SetHighlightedAsync(IReadOnlyCollection<int> startupIds, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds the user as a founder of the startup and stores their role. Does nothing if they already are one.
     /// Returns false if the startup doesn't exist, or the user doesn't exist or is inactive.
     /// </summary>

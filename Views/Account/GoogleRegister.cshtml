@@ -10,7 +10,7 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<p>There is no Startup.Lab account for <strong>@Model.Email</strong> yet. Do you want to create one with this Google account?</p>
+<p>There is no PurpleLab account for <strong>@Model.Email</strong> yet. Do you want to create one with this Google account?</p>
 
 <form method="post" action="/Login/Google/Register" class="mb-3">
     @Html.AntiForgeryToken()

@@ -24,7 +24,7 @@ A website where **students who have their own startups (founders)** can upload t
 
 There is one kind of account: **User**. Every user is treated as a founder. An admin can give any user the **mentor** role (see Section 7.1).
 
-- Project name: **Startup.Lab** (also used in the Landing Page sheet, "About Startup.Lab"). It was called MentorBooking until 2026-10-24.
+- Public name: **PurpleLab** (page title, header, footer, and the default About text). It was called MentorBooking until 2026-10-24, then Startup.Lab. The folder, project file, and GitHub repository stay Startup.Lab / `EXVLO/Startup.Space`.
 - Domain in the Routes sheet: **`incubation.harbour.space`**
 - Project folder and file: `Startup.Lab/`, `Startup.Lab.csproj`. The C# root namespace is `StartupLab`, because a namespace named `Startup` would hide the `Startup` entity class.
 - GitHub repository: `EXVLO/Startup.Space`
@@ -566,6 +566,8 @@ Startup         * ── * Startup Checklist  (via Startup_Checklist_Progress)
 Startup         * ── * Category           (via Startup_Category)
 News            1 ── * News Photo / News Video
 News            * ── * Tag                (via News_Tag)
+User (booker)   1 ── * Booking
+User (mentor)   1 ── * Booking
 ```
 
 Toolkit Video, Toolkit Document, and Toolkit Glossary have no foreign keys.
@@ -574,13 +576,36 @@ Toolkit Video, Toolkit Document, and Toolkit Glossary have no foreign keys.
 
 These are listed as facts. They are **not** design decisions. Each one is linked to a question.
 
-- **Booking / appointments / mentor availability.** The Booking page has a calendar and busy/available states, but no table exists. A booking would link a user to a mentor (both rows in `User`) (Q-BOOK-3).
+- ~~**Booking / appointments / mentor availability.**~~ **Resolved (2026-12-16):** see the `Booking` table in Section 6.10. A time is taken when a confirmed booking overlaps it. Mentors do not set weekly hours yet.
 - **Investors.** In the Black Sheet as "(Optional)" with "Booking with Investor". Since v0.8 an investor is a user with `User.is_investor = true`, but there is still no booking data for investors (Q-INV-1).
 - **Tags for Startups.** News now has `Tag` / `News_Tag` (added 2026-10-24). The Startups List and My Startups pages also say "filter by tags", but startups only link to `Category` (Q-DATA-4, Q-SU-14).
 - **Highlighted startups (planned, v0.9).** The Landing page shows highlighted startups, but no column marks them. Later we add a `Highlighted Startup` table that lists the ids of the startups to highlight (FK to Startup). Skipped for now (Q-SU-9).
 - **Founder Pathways / Requirements.** Toolkit page sections without tables (Q-TK-2).
 - **Password / authentication data.** The User table has no password or auth fields (Q-AUTH-1).
 - ~~**Mentor flag.**~~ **Resolved v0.5:** `User.is_mentor` added.
+
+### 6.10 Booking
+
+One session between one user and one mentor. The same pair can book again at a different time. Added 2026-12-16.
+
+**Booking**
+| # | Column | Notes |
+|---|---|---|
+| 1 | booking_id | PK |
+| 2 | user_id | FK to User. The person who asked for the session. |
+| 3 | mentor_id | FK to User. Must be an active user with `is_mentor = true`. Not the same person as `user_id`. |
+| 4 | topic | Required. At most 200 characters. |
+| 5 | description | nullable. At most 2000 characters. |
+| 6 | start_at | When the session starts, stored in UTC. |
+| 7 | end_at | nullable. `start_at` plus `duration_minutes`. Empty until the mentor sets the duration. |
+| 8 | duration_minutes | nullable. The mentor chooses it: 15 to 180 minutes. |
+| 9 | status | `requested`, `confirmed`, `declined`, or `cancelled`. |
+| 10 | meeting_place | nullable. A meeting link or a room. The mentor sets it. No Zoom or Teams account is connected. |
+| 11 | decline_reason | nullable. |
+| 12 | date_created | |
+| 13 | date_modified | nullable |
+
+A new booking is `requested`. The mentor accepts it (`confirmed`, and sets the duration), declines it, or, after accepting, cancels it or moves the start and the duration. The user who asked can cancel a request or a confirmed session. A confirmed session cannot overlap another confirmed session for the same user or the same mentor.
 
 ---
 
@@ -724,6 +749,8 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.19 | 2026-12-09 | Admin area at `/Admin`: users, startups, news, toolkit, both checklists, categories, tags, Privacy Policy and FAQ. The pathway is the general toolkit checklist. Toolkit and news videos are links. Answered Q-ROLE-4, Q-TK-1, Q-TK-3, Q-TK-9, Q-NEWS-3 and Q-PRIV-1. Added `/FAQ`. | Aleksandre Nadirashvili |
 | 0.20 | 2026-12-14 | Answered Q-AUTH-6 (email confirmation) and Q-AUTH-7 (forgot password and how email is sent), added Q-AUTH-9 (two-factor login with an emailed code, required for everyone), and partly answered Q-TECH-6 (rate limits on the account forms). | Nikoloz Khidasheli |
 | 0.21 | 2026-12-15 | Added and answered Q-AUTH-10 (log in and register with Google). | Nikoloz Khidasheli |
+| 0.22 | 2026-12-16 | Added the `Booking` table (Section 6.10) and `BookingService`. A user requests a mentor; the mentor accepts (and sets the duration and meeting place), declines, cancels, or moves the session. Answered Q-BOOK-3, Q-BOOK-4, Q-BOOK-6, Q-BOOK-7, Q-BOOK-8, and Q-BOOK-15, and partly answered Q-BOOK-12 and Q-BOOK-14. | Aleksandre Nadirashvili |
+| 0.23 | 2026-12-16 | The public name is PurpleLab (Q-GEN-1). Code, the project file, and the GitHub repository stay Startup.Lab. | Aleksandre Nadirashvili |
 
 ---
 
@@ -732,7 +759,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 These don't block the folder structure. They will be answered when each feature is built. Answer format: "Q-GEN-1: …".
 
 ### 11.1 General / product
-- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-10-24):** Startup.Lab.
+- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab.
 - **Q-GEN-2:** Is this for Harbour.Space (domain `incubation.harbour.space`)? Who is the organization behind it?
 - **Q-GEN-3:** What does "Done" in the Pages sheet mean: wireframe designed, requirements final, or something else?
 - **Q-GEN-4:** Are Profile, Settings, and My Startups in scope for the first version? They have no status.
@@ -821,19 +848,19 @@ These don't block the folder structure. They will be answered when each feature 
 ### 11.9 Booking
 - ~~**Q-BOOK-1:** Please confirm: only founders can book?~~ **Answered (v0.5):** every user is a founder, so any logged-in user can book. Visitors are sent to login.
 - **Q-BOOK-2:** Who can be booked? **Partly answered (v0.5):** mentors (`is_mentor = true`), who are the same people as crew. Investors are still open (Q-INV-1).
-- **Q-BOOK-3:** There is no booking table. What data does a booking need (who, with whom, date/time, duration, topic/notes, status)?
-- **Q-BOOK-4:** How is availability defined? Does each mentor set time slots, working hours, or something else?
+- ~~**Q-BOOK-3:** There is no booking table. What data does a booking need (who, with whom, date/time, duration, topic/notes, status)?~~ **Answered (2026-12-16):** the `Booking` table (Section 6.10): one user, one mentor, topic, description, start, end, duration, status (`requested`, `confirmed`, `declined`, `cancelled`), meeting place, and an optional decline reason.
+- ~~**Q-BOOK-4:** How is availability defined? Does each mentor set time slots, working hours, or something else?~~ **Answered for now (2026-12-16):** a time is free when no confirmed booking overlaps it. Mentors do not publish weekly hours yet.
 - **Q-BOOK-5:** What do the states mean exactly: inactive/active, busy/available ("busy until …", "available until …"), and "contact crew"?
-- **Q-BOOK-6:** Do bookings need approval from the mentor, or are they confirmed instantly?
-- **Q-BOOK-7:** Can bookings be cancelled or rescheduled, and by whom?
-- **Q-BOOK-8:** Are sessions online or in person? Should a meeting link or location be stored?
+- ~~**Q-BOOK-6:** Do bookings need approval from the mentor, or are they confirmed instantly?~~ **Answered (2026-12-16):** the mentor has to accept. A new booking is `requested`.
+- ~~**Q-BOOK-7:** Can bookings be cancelled or rescheduled, and by whom?~~ **Answered (2026-12-16):** the mentor can decline a request, cancel a confirmed session, and change its start and duration. The user who asked can cancel a request or a confirmed session. Declined and cancelled bookings stay as they are.
+- ~~**Q-BOOK-8:** Are sessions online or in person? Should a meeting link or location be stored?~~ **Answered (2026-12-16):** `meeting_place` is text. The mentor puts a link (Zoom, Teams, or anything else) or a room. The site does not create the meeting.
 - **Q-BOOK-9:** Should emails or notifications be sent on booking, cancellation, or reminders?
 - **Q-BOOK-10:** Should calendar sync (Google/Outlook) be supported?
 - **Q-BOOK-11:** What text goes in "Session Guidelines"?
-- **Q-BOOK-12:** Limits: maximum bookings per founder per week, session length, how far in advance?
+- **Q-BOOK-12:** Limits: maximum bookings per founder per week, session length, how far in advance? **Partly answered (2026-12-16):** a session is 15 to 180 minutes. No weekly cap yet. The start has to be in the future.
 - **Q-BOOK-13:** "Booking with Crew team (Tutorials)": what does "Tutorials" mean here?
-- **Q-BOOK-14:** Mentor booking page (WIP): what does it show (incoming bookings, availability settings, accept/decline), and what is its route?
-- **Q-BOOK-15:** Can a mentor book a session with another mentor?
+- **Q-BOOK-14:** Mentor booking page (WIP): what does it show (incoming bookings, availability settings, accept/decline), and what is its route? **Partly answered (2026-12-16):** the service can list a mentor's bookings and accept, decline, cancel, and move them. The page and its route are not built yet.
+- ~~**Q-BOOK-15:** Can a mentor book a session with another mentor?~~ **Answered (2026-12-16):** yes, with a different mentor. A user cannot book themselves.
 
 ### 11.10 Founders Toolkit
 - ~~**Q-TK-1:** What is a "Founder Pathway": steps, stages, text content? Who manages it?~~ **Answered (2026-12-09):** the pathway is the general toolkit checklist. `/Toolkit/Pathway` shows it (and `/Toolkit/Checklist` redirects there). Each signed-in user has their own progress. An admin adds, edits, reorders and hides the items at `/Admin/Checklists/Pathway`. It is not the startup checklist.
