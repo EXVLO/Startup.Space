@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StartupLab.Repositories.Bookings;
+using StartupLab.Repositories.Bookings.Interfaces;
 using StartupLab.Repositories.Categories;
 using StartupLab.Repositories.Categories.Interfaces;
 using StartupLab.Repositories.NewsItems;
@@ -43,6 +45,8 @@ using StartupLab.Services.Admin;
 using StartupLab.Services.Admin.Interfaces;
 using StartupLab.Services.Archive;
 using StartupLab.Services.Archive.Interfaces;
+using StartupLab.Services.Bookings;
+using StartupLab.Services.Bookings.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
 using StartupLab.Services.Email;
@@ -162,6 +166,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISitePageWriteRepository, SitePageWriteRepository>();
         services.AddScoped<ISitePageService, SitePageService>();
         services.AddScoped<IMarkdownRenderer, MarkdownRenderer>();
+
+        services.AddScoped<IBookingReadRepository, BookingReadRepository>();
+        services.AddScoped<IBookingWriteRepository, BookingWriteRepository>();
+        services.AddScoped<IBookingService, BookingService>();
 
         return services;
     }

@@ -28,6 +28,10 @@
                         {
                             <li class="nav-item"><a class="nav-link text-dark" href="/Toolkit">Toolkit</a></li>
                         }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" href="/Booking">Booking</a></li>
+                        }
                         <li class="nav-item"><a class="nav-link text-dark" href="/AboutUs">About Us</a></li>
                         <li class="nav-item"><a class="nav-link text-dark" href="/Archive">Archive</a></li>
                     </ul>
@@ -35,6 +39,7 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             @await Component.InvokeAsync("AdminLink")
+                            <a class="btn btn-outline-primary" href="/Booking">Booking</a>
                             <a class="btn btn-outline-primary" href="/MyStartups">My Startups</a>
                             <a class="btn btn-outline-primary" href="/Profile">Profile</a>
                             <a class="btn btn-outline-primary" href="/Settings">Settings</a>

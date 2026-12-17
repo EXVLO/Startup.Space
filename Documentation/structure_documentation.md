@@ -1,6 +1,6 @@
 # Project Structure Documentation
 
-> **Status:** Draft v0.40. This is the planned structure. Built so far: the admin area (`Controllers/Admin/` at `/Admin`, `Services/Admin/`, `Services/SitePages/`, `Services/Markdown/`), the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Services/Email/` (`IEmailSender`, `IEmailQueue`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Login/Code`, `/Login/Google`, `/Login/Google/Register`, `/Register`, `/Logout`, `/ConfirmEmail`, `/ForgotPassword`, `/ResetPassword`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Pathway`), and dependency injection (`Extensions/`). Everything else is still planned.
+> **Status:** Draft v0.41. This is the planned structure. Built so far: the admin area (`Controllers/Admin/` at `/Admin`, `Services/Admin/`, `Services/SitePages/`, `Services/Markdown/`), the test project (`UnitTests/`, service tests in `UnitTests/ServicesTest/`), the data model (`Models/Entities/`, `Data/`), the repository groups, `Services/Users/` (`IUserService`), `Services/Account/` (`IAccountService`), `Services/Email/` (`IEmailSender`, `IEmailQueue`), `Controllers/Home/`, `Controllers/Account/` (`/Login`, `/Login/Code`, `/Login/Google`, `/Login/Google/Register`, `/Register`, `/Logout`, `/ConfirmEmail`, `/ForgotPassword`, `/ResetPassword`), `Controllers/Users/` (`/Profile`, `/Settings`), `Services/Toolkit/` (`IToolkitService`), `Services/ToolkitChecklists/` (`IToolkitChecklistService`), `Services/Categories/` (`ICategoryService`), `Services/NewsItems/` (`INewsService`), `Controllers/News/` (`/News`), `Services/Startups/` (`IStartupService`), `Controllers/Startups/` (`/Startups`, `/Startups/{id}`), `Services/Founders/` (`IFounderService`), `Controllers/Founders/` (`/Founders`, `/Founders/{id}`), `Controllers/MyStartups/` (`/MyStartups`, `/MyStartups/New`, `/MyStartups/{id}/Edit`), `Services/StartupChecklists/` (`IStartupChecklistService`), `Services/FileStorage/` (`IFileStorageService`), `Services/Mentors/` (`IMentorService`), `Controllers/AboutUs/` (`/AboutUs`, `/AboutUs/Team`), `Services/Archive/` (`IArchiveService`), `Controllers/Archive/` (`/Archive`), `Controllers/Toolkit/` (`/Toolkit`, `/Toolkit/Videos`, `/Toolkit/Documents`, `/Toolkit/Glossary`, `/Toolkit/Pathway`), `Controllers/Booking/` (`/Booking`), and dependency injection (`Extensions/`). Everything else is still planned.
 > Requirements, data model, and open questions live in [`overview_documentation.md`](overview_documentation.md). Question IDs (for example Q-BOOK-3) refer to the Open Questions section there.
 > How code is written (comments, naming, spacing) is in [`coding_style_documentation.md`](coding_style_documentation.md).
 > How to run the database and try the pages is in [`local_testing_documentation.md`](local_testing_documentation.md).
@@ -54,7 +54,8 @@ Startup.Lab/
 │   │   └── AboutUsController.cs
 │   ├── MyStartups/                  # /MyStartups, /MyStartups/New, /MyStartups/{id}/Edit (info, cover, documents, links, team), archive (uses StartupService)
 │   │   └── MyStartupsController.cs
-│   ├── Booking/                     # /Booking; mentor booking page (pending: Q-BOOK-14)
+│   ├── Booking/                     # /Booking
+│   │   └── BookingController.cs
 │   ├── Admin/                       # /Admin: users, startups, news, toolkit, both checklists, categories, tags, pages
 │   ├── Archive/                     # /Archive (Startups and Founders tabs)
 │   │   └── ArchiveController.cs
@@ -87,7 +88,7 @@ Startup.Lab/
 │   │   ├── ToolkitGlossary.cs
 │   │   ├── ToolkitChecklist.cs
 │   │   ├── ToolkitChecklistProgress.cs  # join table (user progress)
-│   │   └── Booking.cs               # (pending: Q-BOOK-3, no table in Excel yet)
+│   │   └── Booking.cs               # one user and one mentor; status, start, end, duration, meeting place
 │   │
 │   └── ViewModels/                  # data passed to Razor views, grouped by page
 │       ├── ErrorViewModel.cs        # already exists in Models/, will be moved here
@@ -219,7 +220,7 @@ Startup.Lab/
 │   │   ├── Interfaces/
 │   │   │   └── IStartupChecklistService.cs
 │   │   └── StartupChecklistService.cs
-│   ├── Bookings/                    # (pending: Q-BOOK-3)
+│   ├── Bookings/                    # request, accept, decline, cancel, and move a session; page is /Booking
 │   ├── Archive/                     # inactive startups, and inactive founders by name only
 │   │   ├── Interfaces/
 │   │   │   └── IArchiveService.cs
@@ -345,7 +346,7 @@ Startup.Lab/
 │   │   │   └── IStartupChecklistWriteRepository.cs
 │   │   ├── StartupChecklistReadRepository.cs
 │   │   └── StartupChecklistWriteRepository.cs
-│   └── Bookings/                    # (pending: Q-BOOK-3)
+│   └── Bookings/                    # Booking: one user and one mentor; hard delete is not used (status changes instead)
 │
 ├── Data/
 │   ├── ApplicationDbContext.cs
@@ -396,7 +397,7 @@ Startup.Lab/
 | `ToolkitService` | Toolkit videos, documents (links), glossary, pathways; create, edit and delete for videos, documents and glossary entries. They have no `is_active`, so they are only hard deleted. Lives in `Services/Toolkit/`; `Controllers/Toolkit/ToolkitController` is the caller. Lists are capped (50 videos, 50 documents, 200 glossary entries), and document URLs must be http or https. Pathways wait for Q-TK-1 | `IToolkitVideoReadRepository`, `IToolkitVideoWriteRepository`, `IToolkitDocumentReadRepository`, `IToolkitDocumentWriteRepository`, `IToolkitGlossaryReadRepository`, `IToolkitGlossaryWriteRepository` |
 | `ToolkitChecklistService` | Founder checklist in the Toolkit and each user's progress. Lives in `Services/ToolkitChecklists/`; `Controllers/Toolkit/ToolkitController` (`/Toolkit/Checklist`) is the caller. Signed-in users see the items and mark them done or not done (the whole Toolkit needs login, Q-ROLE-6). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4). Whether mentors may use it is still open (Q-TK-6) | `IToolkitChecklistReadRepository`, `IToolkitChecklistWriteRepository` |
 | `StartupChecklistService` | Startup checklist and each startup's progress. Lives in `Services/StartupChecklists/`; `Controllers/Startups/StartupsController` is the caller: the checklist is a section of the startup page (`/Startups/{id}`, POST `/Startups/{id}/Checklist`), shown only to the team and admins. Only the startup's active founders and admins see and mark it, and the progress is not public (team decision for Q-SU-16). Inactive items are hidden and can't be marked. Adding and changing items has no page yet (Q-ROLE-4); the caller must check the admin flag | `IStartupChecklistReadRepository`, `IStartupChecklistWriteRepository`, `IStartupReadRepository`, `IUserReadRepository` |
-| `BookingService` | Users booking mentors, mentor availability, mentor booking page (pending: Q-BOOK-14) | `IBookingReadRepository`, `IBookingWriteRepository`, `IUserReadRepository` |
+| `BookingService` | A user requests a session with an active mentor. The mentor accepts (duration 15–180 minutes, optional meeting link or room), declines, cancels a confirmed session, or changes the start and duration. The user who asked can cancel a request or a confirmed session. Confirmed sessions cannot overlap. The page is `/Booking` | `IBookingReadRepository`, `IBookingWriteRepository`, `IUserReadRepository` |
 | `ArchiveService` | Inactive startups and founders. Lives in `Services/Archive/`; `Controllers/Archive/ArchiveController` (`/Archive`, `?tab=founders`) is the caller. Two tabs with total counts, a name search and 12 per page. Archived startups link to their details page, which shows an Archived note. Archived founders are listed by name only, with no profile link (team decision for Q-AR-1) | `IStartupReadRepository`, `IUserReadRepository` |
 | `FileStorageService` | Saving, reading and deleting uploaded files. Lives in `Services/FileStorage/`. Files go to `App_Data/uploads` (or `FileStorage:RootPath`), outside `wwwroot`, so they are only served through controllers that check the database row. Only generated paths are accepted, so a stored key can't point outside the folder. `StartupService`, `NewsService` and `ToolkitService` delete files when their rows are deleted | none (local disk) |
 
@@ -404,8 +405,8 @@ Startup.Lab/
 
 - **Investors:** `User.IsInvestor` exists (with `SetInvestorAsync` / `GetInvestorsAsync` in `Repositories/Users/`). No other investor files until Q-INV-1 is answered.
 - **Highlighted startups:** skipped for now. Later a `HighlightedStartup` entity (table `highlighted_startup`, a list of startup ids) and its repository group will be added for the Landing page (overview §6.9, Q-SU-9).
-- **Admin area:** built at `/Admin` (Q-ROLE-4). Booking is still a separate piece of work.
-- **Mentor booking page:** decided to exist (mentors only), but its content and route are WIP (Q-BOOK-14).
+- **Admin area:** built at `/Admin` (Q-ROLE-4).
+- **Booking page:** built at `/Booking` for the signed-in user and, when they are a mentor, the sessions with them.
 - **Founder Pathways:** the pathway is the general toolkit checklist at `/Toolkit/Pathway` (Q-TK-1). [`pathway_backend_plan.md`](pathway_backend_plan.md) is the earlier proposal and was not built. Requirements (Q-TK-2) still have no table.
 - **Test project:** `UnitTests/` covers the services (`UnitTests/ServicesTest/FounderServiceTest` and one class per service). Other layers, when tested, go in `UnitTests/` under their own folder. CI runs `dotnet test` on every push.
 
@@ -455,3 +456,4 @@ Startup.Lab/
 | 0.38 | 2026-12-09 | Added the admin area (`/Admin`), site pages for the Privacy Policy and FAQ, and Markdown rendering. Toolkit and news videos are links. `/Toolkit/Pathway` is the general checklist. | Aleksandre Nadirashvili |
 | 0.39 | 2026-12-14 | Added password reset, email confirmation and two-factor login with an emailed code. New `Services/Email/` (SMTP with MailKit, a background queue, the account email texts), two token providers in `Services/Account/`, and `EmailConfirmationController` and `PasswordResetController` next to `AccountController`. A migration marks existing accounts as confirmed and turns on two-factor login for them. | Nikoloz Khidasheli |
 | 0.40 | 2026-12-15 | Added log in and register with Google (`Microsoft.AspNetCore.Authentication.Google`): `AccountService.SignInWithGoogleAsync`, the routes `/Login/Google`, `/Login/Google/Callback`, `/Login/Google/Register` (asks "Create an account?" with a Privacy Policy checkbox when Google is used from Login with a new email) and `/Login/Google/Cancel`, and the shared `Views/Account/_GoogleButton.cshtml`. It's switched on only when `Authentication:Google:ClientId` and `ClientSecret` are set. No migration: Identity's `AspNetUserLogins` table already exists. | Nikoloz Khidasheli |
+| 0.41 | 2026-12-16 | Added `Services/Bookings/` (`IBookingService`), `Repositories/Bookings/`, and the `/Booking` page. A booking is one user and one mentor. The service requests, accepts, declines, cancels, and moves it. | Aleksandre Nadirashvili |
