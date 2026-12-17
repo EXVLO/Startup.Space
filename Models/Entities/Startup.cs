@@ -21,6 +21,11 @@ public class Startup
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// True when an admin chose this startup for the community hero. At most five are shown.
+    /// </summary>
+    public bool IsHighlighted { get; set; }
+
+    /// <summary>
     /// The user who created the startup, or who received the creator role later. Only the creator (and admins)
     /// manage the team, roles and archiving. Null when that user was deleted.
     /// </summary>

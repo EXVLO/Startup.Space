@@ -27,7 +27,7 @@ public class SitePageConfiguration : IEntityTypeConfiguration<SitePage>
                 Id = 3,
                 Slug = "about",
                 Title = "About Us",
-                Content = "Startup.Lab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors."
+                Content = "PurpleLab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors."
             });
     }
 }

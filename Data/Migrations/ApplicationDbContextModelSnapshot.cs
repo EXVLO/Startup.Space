@@ -422,7 +422,7 @@ namespace StartupLab.Data.Migrations
                         new
                         {
                             Id = 3,
-                            Content = "Startup.Lab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors.",
+                            Content = "PurpleLab is where students show the startups they are building. Founders publish their startups, learn with the Founders Toolkit, follow the news, and get advice from our mentors.",
                             Slug = "about",
                             Title = "About Us"
                         });
@@ -456,6 +456,10 @@ namespace StartupLab.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
+
+                    b.Property<bool>("IsHighlighted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_highlighted");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -969,6 +973,10 @@ namespace StartupLab.Data.Migrations
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("boolean")
                         .HasColumnName("is_admin");
+
+                    b.Property<bool>("IsHighlighted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_highlighted");
 
                     b.Property<bool>("IsInvestor")
                         .HasColumnType("boolean")

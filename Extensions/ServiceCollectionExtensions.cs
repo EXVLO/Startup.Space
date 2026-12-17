@@ -49,6 +49,8 @@ using StartupLab.Services.Bookings;
 using StartupLab.Services.Bookings.Interfaces;
 using StartupLab.Services.Categories;
 using StartupLab.Services.Categories.Interfaces;
+using StartupLab.Services.Community;
+using StartupLab.Services.Community.Interfaces;
 using StartupLab.Services.Email;
 using StartupLab.Services.Email.Interfaces;
 using StartupLab.Services.FileStorage;
@@ -170,6 +172,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBookingReadRepository, BookingReadRepository>();
         services.AddScoped<IBookingWriteRepository, BookingWriteRepository>();
         services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<IHeroService, HeroService>();
 
         return services;
     }

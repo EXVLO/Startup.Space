@@ -68,6 +68,13 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
     public async Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken) =>
         await Search(search).CountAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Startup>> GetHighlightedAsync(int max, CancellationToken cancellationToken) =>
+        await WithCardData(context.Startups.Where(st => st.IsActive && st.IsHighlighted))
+            .OrderBy(st => st.Name)
+            .ThenBy(st => st.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     private IQueryable<Startup> Search(string? search)
     {
         var query = context.Startups.AsQueryable();

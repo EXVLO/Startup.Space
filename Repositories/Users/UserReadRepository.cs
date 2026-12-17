@@ -69,6 +69,17 @@ public class UserReadRepository(ApplicationDbContext context) : IUserReadReposit
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<User>> GetHighlightedAsync(int max, CancellationToken cancellationToken) =>
+        await context.Users
+            .AsNoTracking()
+            .Include(u => u.Photo)
+            .Where(u => u.IsActive && u.IsHighlighted)
+            .OrderBy(u => u.Name)
+            .ThenBy(u => u.Surname)
+            .ThenBy(u => u.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<User>> GetForAdminAsync(string? search, int skip, int take, CancellationToken cancellationToken) =>
         await Search(search)
             .AsNoTracking()

@@ -44,6 +44,11 @@ public interface IUserReadRepository
     Task<IReadOnlyList<User>> GetInvestorsAsync(int max, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets up to <paramref name="max"/> active highlighted users with their photo, sorted by name and surname.
+    /// </summary>
+    Task<IReadOnlyList<User>> GetHighlightedAsync(int max, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gets one page of users, active and inactive, sorted by name and surname.
     /// <paramref name="search"/> matches part of the name, the surname, both, or the email, ignoring case.
     /// </summary>

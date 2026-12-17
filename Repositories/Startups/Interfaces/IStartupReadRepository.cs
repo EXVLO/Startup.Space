@@ -53,4 +53,9 @@ public interface IStartupReadRepository
     /// Counts the startups that <see cref="GetForAdminAsync"/> would return with the same search.
     /// </summary>
     Task<int> CountForAdminAsync(string? search, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets up to <paramref name="max"/> active highlighted startups with their cover photo, sorted by name.
+    /// </summary>
+    Task<IReadOnlyList<Startup>> GetHighlightedAsync(int max, CancellationToken cancellationToken);
 }

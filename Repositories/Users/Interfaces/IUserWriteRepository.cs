@@ -28,6 +28,11 @@ public interface IUserWriteRepository
     Task<bool> SetAdminAsync(int userId, bool isAdmin, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks the active users in <paramref name="userIds"/> as highlighted and clears the flag on every other user.
+    /// </summary>
+    Task SetHighlightedAsync(IReadOnlyCollection<int> userIds, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds an experience entry to the user and returns it with its new id.
     /// </summary>
     Task<UserExperience> AddExperienceAsync(int userId, string? title, string? description, CancellationToken cancellationToken);
