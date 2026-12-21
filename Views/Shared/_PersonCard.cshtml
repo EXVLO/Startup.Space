@@ -1,0 +1,16 @@
+@model StartupLab.Models.ViewModels.Shared.PersonCardViewModel
+@* A person card like the home page's crew cards: initials in place of a photo, the name and a short line. *@
+<a class="lp-person-card" href="/Founders/@Model.UserId">
+    <span class="lp-person-photo">@Model.Initials</span>
+    <span class="lp-person-name">
+        @Model.FullName
+        @if (Model.IsMentor)
+        {
+            <span class="lp-tag">Mentor</span>
+        }
+    </span>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <span class="lp-person-role">@Model.Description</span>
+    }
+</a>

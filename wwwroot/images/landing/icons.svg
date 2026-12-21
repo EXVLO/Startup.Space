@@ -84,4 +84,10 @@
 <path d="M18.3334 453.833L10.8584 458.583C10.6011 458.745 10.3037 458.83 10.0001 458.83C9.69648 458.83 9.39902 458.745 9.14175 458.583L1.66675 453.833" stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" />
 </g>
 </symbol>
+  <!-- Drawn for the shared sidebar in the same 20 px line style; they are not in the Figma file. -->
+  <symbol id="user" viewBox="0 0 20 20" fill="none"><g stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><circle cx="10" cy="6.667" r="3.333" /><path d="M3.333 17.5a6.667 6.667 0 0 1 13.334 0" /></g></symbol>
+  <symbol id="settings" viewBox="0 0 20 20" fill="none"><g stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M2.5 5.833h8.333M14.167 5.833H17.5M2.5 14.167h3.333M9.167 14.167H17.5" /><circle cx="12.5" cy="5.833" r="1.667" /><circle cx="7.5" cy="14.167" r="1.667" /></g></symbol>
+  <symbol id="shield" viewBox="0 0 20 20" fill="none"><g stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M10 18.333s6.667-3.333 6.667-8.333V4.167L10 1.667 3.333 4.167V10c0 5 6.667 8.333 6.667 8.333z" /></g></symbol>
+  <symbol id="logout" viewBox="0 0 20 20" fill="none"><g stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M7.5 17.5H4.167A1.667 1.667 0 0 1 2.5 15.833V4.167A1.667 1.667 0 0 1 4.167 2.5H7.5M13.333 14.167 17.5 10l-4.167-4.167M17.5 10h-10" /></g></symbol>
+  <symbol id="folder" viewBox="0 0 20 20" fill="none"><g stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M2.5 15.833V4.167c0-.92.746-1.667 1.667-1.667h3.75l1.666 2.5h6.25c.92 0 1.667.746 1.667 1.667v9.166c0 .92-.746 1.667-1.667 1.667H4.167c-.92 0-1.667-.746-1.667-1.667z" /></g></symbol>
 </svg>

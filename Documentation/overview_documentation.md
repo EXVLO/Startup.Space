@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.24, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.25, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -181,7 +181,7 @@ Base domain: `incubation.harbour.space`
 
 Every wireframe sheet except Register/Login and Privacy and Policy shows the same frame: **Header** (4 items), **Nav Bar**, page content, **Footer** (4 items). The header, nav bar, and footer items are only drawn as "…" placeholders.
 
-**Team decision (v0.8):** the site uses a **sidebar** instead of the header and nav bar. The footer stays. Register/Login and Privacy and Policy still don't use the common frame. The sidebar links to the main pages, and the Toolkit entry links to its sub-pages (Pathway, Videos, Checklist, Documents, Glossary).
+**Team decision (v0.8):** the site uses a **sidebar** instead of the header and nav bar. The footer stays. ~~Register/Login and Privacy and Policy still don't use the common frame.~~ **Built (v0.25):** every page, Register/Login and Privacy included, has the home page's icon sidebar, a purple header band with the page title, and the purple footer. Signed in, the sidebar also has My Startups, Profile, Settings, Admin (admins only) and Logout. The sidebar links to the main pages, and the Toolkit entry links to its sub-pages (Pathway, Videos, Checklist, Documents, Glossary).
 
 ### 5.4 Page-by-page details (from wireframe sheets)
 
@@ -779,6 +779,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.22 | 2026-12-16 | Added the `Booking` table (Section 6.10) and `BookingService`. A user requests a mentor; the mentor accepts (and sets the duration and meeting place), declines, cancels, or moves the session. Answered Q-BOOK-3, Q-BOOK-4, Q-BOOK-6, Q-BOOK-7, Q-BOOK-8, and Q-BOOK-15, and partly answered Q-BOOK-12 and Q-BOOK-14. | Aleksandre Nadirashvili |
 | 0.23 | 2026-12-16 | The public name is PurpleLab (Q-GEN-1). Code, the project file, and the GitHub repository stay Startup.Lab. | Aleksandre Nadirashvili |
 | 0.24 | 2026-12-17 | Built the Landing page from the Figma design. Added the `site_text` and `residency_step` tables (Section 6.11) with the page's texts, `startup.status_label`, and seeded the startups Thalio and SabaiJob (no founders yet) and the mentor Ivan Bilugan (no email yet). `user.email` may be null. Answered Q-CREW-5. Later the same PR (2026-12-21) moved the hero shortcut cards into a column on the right and replaced "Meet the Crew" with the About Us introduction. | Nikoloz Khidasheli |
+| 0.25 | 2026-12-21 | Every page uses the home page's look (Section 5): icon sidebar, purple header band, Bootstrap restyled to the design's colors, font and rounded cards. The site name is Startup.Lab again (Q-GEN-1). | Nikoloz Khidasheli |
 
 ---
 
@@ -787,7 +788,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 These don't block the folder structure. They will be answered when each feature is built. Answer format: "Q-GEN-1: …".
 
 ### 11.1 General / product
-- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab.
+- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab. **Changed (2026-12-21):** the site says Startup.Lab everywhere, to match the Figma design.
 - **Q-GEN-2:** Is this for Harbour.Space (domain `incubation.harbour.space`)? Who is the organization behind it?
 - **Q-GEN-3:** What does "Done" in the Pages sheet mean: wireframe designed, requirements final, or something else?
 - **Q-GEN-4:** Are Profile, Settings, and My Startups in scope for the first version? They have no status.

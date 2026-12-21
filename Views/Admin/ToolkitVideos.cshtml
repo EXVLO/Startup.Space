@@ -1,11 +1,11 @@
 @model ToolkitVideosViewModel
 @{
     ViewData["Title"] = "Toolkit videos";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Toolkit videos</h1>
 <p>Videos are links. A YouTube or Vimeo link is embedded on the public page.</p>
 
 <form method="post" action="/Admin/Toolkit/Videos" class="border rounded p-3 mb-4">

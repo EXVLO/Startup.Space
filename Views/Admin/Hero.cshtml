@@ -1,11 +1,13 @@
 @model StartupLab.Models.ViewModels.Community.HeroAdminViewModel
 @{
     ViewData["Title"] = "Hero";
+    ViewData["Heading"] = "Community hero";
+    ViewData["Eyebrow"] = "Admin";
+    ViewData["Lead"] = "Choose the startups and founders shown on the Community page.";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Community hero</h1>
 <p>Choose up to five startups and five founders. They appear on <a href="/Community">Startups &amp; Founders</a>.</p>
 
 <form method="post" action="/Admin/Hero/Startups" class="border rounded p-3 mb-4">

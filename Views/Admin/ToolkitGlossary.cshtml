@@ -1,11 +1,11 @@
 @model ToolkitGlossaryViewModel
 @{
     ViewData["Title"] = "Glossary";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Glossary</h1>
 <p>Definitions are Markdown. They are shown from A to Z.</p>
 
 <form method="post" action="/Admin/Toolkit/Glossary" class="border rounded p-3 mb-4">

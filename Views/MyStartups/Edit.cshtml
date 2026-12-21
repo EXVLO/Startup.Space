@@ -3,11 +3,12 @@
 @model StartupLab.Models.ViewModels.Startups.StartupEditViewModel
 @{
     ViewData["Title"] = "Edit startup";
+    ViewData["Eyebrow"] = "My Startups";
+    ViewData["Width"] = "text";
     var baseUrl = $"/MyStartups/{Model.StartupId}";
 }
 
 <div class="d-flex justify-content-between align-items-center">
-    <h1>Edit startup</h1>
     <a href="/Startups/@Model.StartupId" class="btn btn-outline-secondary">View page</a>
 </div>
 
@@ -253,4 +254,4 @@
     }
 </section>
 
-<a href="/MyStartups">Back to My Startups</a>
+<a class="btn btn-outline-primary" href="/MyStartups">Back to My Startups</a>

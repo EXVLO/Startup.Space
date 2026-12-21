@@ -2,10 +2,10 @@
 @model ArchiveViewModel
 @{
     ViewData["Title"] = "Archive";
+    ViewData["Eyebrow"] = "Portfolio";
+    ViewData["Lead"] = "Startups and founders that are no longer active.";
     var tabName = Model.Tab == ArchiveTab.Founders ? "founders" : "startups";
 }
-
-<h1>Archive</h1>
 
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
@@ -34,22 +34,10 @@
     }
     else
     {
-        <div class="row">
+        <div class="lp-card-grid">
             @foreach (var startup in Model.Startups)
             {
-                <article class="col-md-4 mb-3">
-                    <div class="border rounded p-3 h-100">
-                        <h2 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h2>
-                        @if (startup.Description is not null)
-                        {
-                            <p>@startup.Description</p>
-                        }
-                        @foreach (var category in startup.Categories)
-                        {
-                            <span class="badge text-bg-secondary">@category.Title</span>
-                        }
-                    </div>
-                </article>
+                <partial name="_StartupCard" model="startup" />
             }
         </div>
     }

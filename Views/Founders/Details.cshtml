@@ -1,17 +1,16 @@
 @model StartupLab.Models.ViewModels.Founders.FounderDetailsViewModel
 @{
     ViewData["Title"] = $"{Model.Name} {Model.Surname}".Trim();
+    ViewData["Eyebrow"] = "Founder";
 }
-
-<h1>@Model.Name @Model.Surname</h1>
 
 @if (Model.IsMentor)
 {
     <p><span class="badge text-bg-info">Mentor</span></p>
 }
 
-<section class="mb-4">
-    <h2 class="h4">Info</h2>
+<section class="lp-section-card">
+    <h2 class="h3">Info</h2>
     @if (Model.Description is not null)
     {
         <p>@Model.Description</p>
@@ -22,8 +21,8 @@
     }
 </section>
 
-<section class="mb-4">
-    <h2 class="h4">Startups</h2>
+<section class="lp-section-card">
+    <h2 class="h3">Startups</h2>
     @if (Model.Startups.Count == 0)
     {
         <p>No startups yet.</p>
@@ -53,8 +52,8 @@
 
 @if (Model.Experiences.Count > 0)
 {
-    <section class="mb-4">
-        <h2 class="h4">Experience</h2>
+    <section class="lp-section-card">
+        <h2 class="h3">Experience</h2>
         <ul>
             @foreach (var experience in Model.Experiences)
             {
@@ -70,8 +69,8 @@
     </section>
 }
 
-<section class="mb-4">
-    <h2 class="h4">Contact Info</h2>
+<section class="lp-section-card">
+    <h2 class="h3">Contact Info</h2>
     @if (!Model.CanSeeContacts)
     {
         <p><a href="/Login">Log in</a> to see contact info.</p>
@@ -91,4 +90,4 @@
     }
 </section>
 
-<a href="/Founders">Back to founders</a>
+<a class="btn btn-outline-primary" href="/Founders">Back to founders</a>

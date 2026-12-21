@@ -1,11 +1,11 @@
 @model StartupLab.Models.ViewModels.Admin.SitePageFormViewModel
 @{
     ViewData["Title"] = Model.Title ?? "Page";
+    ViewData["Heading"] = Model.Slug;
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
-
-<h1>@Model.Slug</h1>
 
 <form method="post" action="/Admin/Pages/@Model.Slug">
     @Html.AntiForgeryToken()

@@ -1,9 +1,9 @@
 @model StartupLab.Models.ViewModels.Bookings.BookingPageViewModel
 @{
     ViewData["Title"] = "Booking";
+    ViewData["Eyebrow"] = "Office Hours";
+    ViewData["Lead"] = "Book a session with a mentor or the Startup.Lab crew.";
 }
-
-<h1>Booking</h1>
 
 @if (TempData["Message"] is string message)
 {

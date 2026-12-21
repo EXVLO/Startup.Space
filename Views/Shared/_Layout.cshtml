@@ -1,72 +1,78 @@
-﻿<!DOCTYPE html>
+﻿@*
+    The frame of every page, in the home page's style: the icon sidebar, a purple header band with the page title,
+    the page on light purple, and the purple footer.
+    A page can set:
+      ViewData["Title"]   - the browser tab title, and the band's heading unless "Heading" is set
+      ViewData["Heading"] - the band's heading, when it differs from the title
+      ViewData["Eyebrow"] - the small label above the heading, for example "Toolkit"
+      ViewData["Lead"]    - one line of text under the heading
+      ViewData["Width"]   - "narrow" puts the page in a small white card (forms such as Login), "text" in a wider one
+                            for reading (FAQ, Privacy); by default the page uses the full width
+      ViewData["Bare"]    - true for a page that draws its own top and sections (the home page)
+*@
+@{
+    var bare = ViewData["Bare"] as bool? == true;
+    var heading = ViewData["Heading"] as string ?? ViewData["Title"] as string;
+    var eyebrow = ViewData["Eyebrow"] as string;
+    var lead = ViewData["Lead"] as string;
+    var title = ViewData["Title"] as string;
+    var width = (ViewData["Width"] as string) switch
+    {
+        "narrow" => "lp-page-card lp-page-narrow",
+        "text" => "lp-page-card lp-page-text",
+        _ => null
+    };
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PurpleLab</title>
+    <title>@(string.IsNullOrEmpty(title) ? "Startup.Lab" : $"{title} - Startup.Lab")</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Startup.Lab.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PurpleLab</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item"><a class="nav-link text-dark" href="/">Home</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" href="/Community">Startups &amp; Founders</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" href="/News">News</a></li>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link text-dark" href="/Toolkit">Toolkit</a></li>
-                        }
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link text-dark" href="/Booking">Booking</a></li>
-                        }
-                        <li class="nav-item"><a class="nav-link text-dark" href="/AboutUs">About Us</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" href="/Archive">Archive</a></li>
-                    </ul>
-                    <div class="d-flex gap-2">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <a class="btn btn-outline-primary" href="/Booking">Booking</a>
-                            <a class="btn btn-outline-primary" href="/MyStartups">My Startups</a>
-                            <a class="btn btn-outline-primary" href="/Profile">Profile</a>
-                            <a class="btn btn-outline-primary" href="/Settings">Settings</a>
-                            <form method="post" action="/Logout">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-secondary">Logout</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <a class="btn btn-outline-secondary" href="/Login">Login</a>
-                            <a class="btn btn-primary" href="/Register">Register</a>
-                        }
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+<body class="lp">
+    <partial name="_Rail" />
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - PurpleLab - <a href="/PP">Privacy</a> - <a href="/FAQ">FAQ</a>
-        </div>
-    </footer>
+    <main class="lp-main">
+        @if (bare)
+        {
+            @RenderBody()
+        }
+        else
+        {
+            <header class="lp-band">
+                @if (!string.IsNullOrEmpty(eyebrow))
+                {
+                    <p class="lp-eyebrow lp-eyebrow-light">@eyebrow</p>
+                }
+                <h1 class="lp-band-title">@heading</h1>
+                @if (!string.IsNullOrEmpty(lead))
+                {
+                    <p class="lp-band-lead">@lead</p>
+                }
+            </header>
+            <div class="lp-page">
+                @if (width is null)
+                {
+                    @RenderBody()
+                }
+                else
+                {
+                    <div class="@width">@RenderBody()</div>
+                }
+            </div>
+        }
+
+        @await Component.InvokeAsync("SiteFooter")
+    </main>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

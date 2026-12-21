@@ -1,8 +1,9 @@
 ﻿@model StartupLab.Models.ViewModels.SitePages.SitePageViewModel
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["Eyebrow"] = "Legal";
+    ViewData["Width"] = "text";
 }
-<h1>@Model.Title</h1>
 
 @if (!string.IsNullOrEmpty(Model.ContentHtml))
 {

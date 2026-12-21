@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.7.
+> **Status:** Draft v0.8.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -167,3 +167,4 @@ On a server, add `https://<your-domain>/signin-google` to the list and set `Auth
 | 0.5 | 2026-12-14 | Emails go to Mailpit locally, or to a Gmail inbox through user secrets. Register now confirms the email, login asks for an emailed code, and Forgot password sends a reset link. | Nikoloz Khidasheli |
 | 0.6 | 2026-12-15 | Log in and register with Google, and how to set up the Google client (section 8). | Nikoloz Khidasheli |
 | 0.7 | 2026-12-17 | The home page is the new Landing page. Its migration adds the page texts, the startups Thalio and SabaiJob, and the mentor Ivan Bilugan; their cover photos are copied into `App_Data/uploads/seed/` when the site starts. The section before the footer shows the About Us text. | Nikoloz Khidasheli |
+| 0.8 | 2026-12-21 | Every page has the home page's sidebar, header band and footer. The top bar's links (My Startups, Profile, Settings, Admin, Logout) are in the sidebar when signed in; on phones the less used ones are in the footer. | Nikoloz Khidasheli |

@@ -1,9 +1,9 @@
 @model StartupLab.Models.ViewModels.News.NewsListViewModel
 @{
     ViewData["Title"] = "News";
+    ViewData["Eyebrow"] = "Updates";
+    ViewData["Lead"] = "News and announcements from Startup.Lab.";
 }
-
-<h1>News</h1>
 
 @if (Model.Featured is not null)
 {

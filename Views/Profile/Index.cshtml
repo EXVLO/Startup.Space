@@ -1,9 +1,9 @@
 @model StartupLab.Models.ViewModels.Profile.ProfileViewModel
 @{
     ViewData["Title"] = "Profile";
+    ViewData["Eyebrow"] = "Account";
+    ViewData["Width"] = "text";
 }
-
-<h1>Profile</h1>
 
 @if (TempData["Error"] is string error)
 {

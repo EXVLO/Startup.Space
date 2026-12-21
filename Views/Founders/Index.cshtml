@@ -1,9 +1,10 @@
+@using StartupLab.Models.ViewModels.Shared
 @model StartupLab.Models.ViewModels.Founders.FounderListViewModel
 @{
     ViewData["Title"] = "Founders";
+    ViewData["Eyebrow"] = "Community";
+    ViewData["Lead"] = "The people building startups at Startup.Lab.";
 }
-
-<h1>Founders</h1>
 
 <form method="get" action="/Founders" class="row g-2 mb-3">
     <div class="col-md-10">
@@ -20,22 +21,10 @@
 }
 else
 {
-    <div class="row">
+    <div class="lp-card-grid lp-card-grid-4">
         @foreach (var founder in Model.Items)
         {
-            <article class="col-md-4 mb-3">
-                <div class="border rounded p-3 h-100">
-                    <h2 class="h5"><a href="/Founders/@founder.UserId">@founder.Name @founder.Surname</a></h2>
-                    @if (founder.IsMentor)
-                    {
-                        <span class="badge text-bg-info">Mentor</span>
-                    }
-                    @if (founder.Description is not null)
-                    {
-                        <p>@founder.Description</p>
-                    }
-                </div>
-            </article>
+            <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor)" />
         }
     </div>
 }

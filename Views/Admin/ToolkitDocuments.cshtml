@@ -1,11 +1,11 @@
 @model ToolkitDocumentsViewModel
 @{
     ViewData["Title"] = "Toolkit documents";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Toolkit documents</h1>
 <p>Documents are links, not uploaded files.</p>
 
 <form method="post" action="/Admin/Toolkit/Documents" class="border rounded p-3 mb-4">

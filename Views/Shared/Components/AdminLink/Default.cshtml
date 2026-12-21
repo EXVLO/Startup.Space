@@ -1,5 +1,10 @@
 @model bool
+@* The Admin item in the sidebar, only for an active admin. *@
 @if (Model)
 {
-    <a class="btn btn-outline-dark" href="/Admin">Admin</a>
+    var path = Context.Request.Path.Value ?? "/";
+    var active = path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase);
+    <a class="lp-rail-item lp-rail-optional @(active ? "is-active" : "")" href="/Admin">
+        <span class="lp-rail-pill"><svg class="lp-icon"><use href="@Url.Content("~/images/landing/icons.svg")#shield" /></svg></span>Admin
+    </a>
 }

@@ -3,9 +3,10 @@
 @model StartupLab.Models.ViewModels.Startups.StartupCreateViewModel
 @{
     ViewData["Title"] = "New startup";
+    ViewData["Eyebrow"] = "My Startups";
+    ViewData["Width"] = "text";
+    ViewData["Lead"] = "Tell us about your startup. You can add more later.";
 }
-
-<h1>New startup</h1>
 
 @if (Model.Error is not null)
 {
