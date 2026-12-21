@@ -55,6 +55,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<SitePage> SitePages => Set<SitePage>();
 
+    public DbSet<SiteText> SiteTexts => Set<SiteText>();
+
+    public DbSet<ResidencyStep> ResidencySteps => Set<ResidencyStep>();
+
     public DbSet<Booking> Bookings => Set<Booking>();
 
     protected override void OnModelCreating(ModelBuilder builder)

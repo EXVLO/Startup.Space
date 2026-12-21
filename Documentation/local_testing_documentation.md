@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.6.
+> **Status:** Draft v0.7.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -65,7 +65,7 @@ Cover photos and documents are saved in `App_Data/uploads` inside the project fo
 
 | Page | Address | What to check |
 |---|---|---|
-| Home | `/` | Login and Register while signed out. Profile and Settings. Login and Register are hidden while signed in |
+| Home | `/` | The Landing page from the Figma design: icon sidebar on the left (a bar at the bottom on phones), the hero with the four shortcut cards in a column on the right, About, the four residency steps, Thalio and SabaiJob as highlighted startups, the About Us text (edited at `/Admin`) with a link to `/AboutUs`, and the purple footer. "Sign in / Join" goes to Login, or to Profile while signed in. All texts come from the `site_text` and `residency_step` tables |
 | Register | `/Register` | Name, optional surname, email, password, repeat password, and a required "I agree to the Privacy Policy" box. A new account is not signed in: the page says to check your email, and Mailpit shows the confirmation link |
 | Confirm email | link in the email | Confirms the address. Before that, Login says "Confirm your email first" and offers a new link |
 | Login | `/Login` | Email and password. A match goes to `/Login/Code` and a 6-digit code arrives in Mailpit. A correct password for an inactive account stays on the page and offers Activate account |
@@ -166,3 +166,4 @@ On a server, add `https://<your-domain>/signin-google` to the list and set `Auth
 | 0.4 | 2026-12-09 | How to make the first admin with `Admin:BootstrapEmail`. | Aleksandre Nadirashvili |
 | 0.5 | 2026-12-14 | Emails go to Mailpit locally, or to a Gmail inbox through user secrets. Register now confirms the email, login asks for an emailed code, and Forgot password sends a reset link. | Nikoloz Khidasheli |
 | 0.6 | 2026-12-15 | Log in and register with Google, and how to set up the Google client (section 8). | Nikoloz Khidasheli |
+| 0.7 | 2026-12-17 | The home page is the new Landing page. Its migration adds the page texts, the startups Thalio and SabaiJob, and the mentor Ivan Bilugan; their cover photos are copied into `App_Data/uploads/seed/` when the site starts. The section before the footer shows the About Us text. | Nikoloz Khidasheli |

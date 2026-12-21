@@ -12,6 +12,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Files that seeded rows point to (see Services/FileStorage/SeedFiles.cs). They are copied into file storage at startup. -->
+    <Content Include="Data/SeedFiles/**" CopyToPublishDirectory="PreserveNewest" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageReference Include="MailKit" Version="5.1.0" />
     <PackageReference Include="Markdig" Version="1.6.0" />

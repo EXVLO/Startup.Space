@@ -9,6 +9,8 @@ using StartupLab.Extensions;
 using StartupLab.Models.Entities;
 using StartupLab.Services.Account;
 using StartupLab.Services.Admin.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -109,6 +111,7 @@ if (!commandLine.Contains("ef.dll", StringComparison.OrdinalIgnoreCase) && !comm
     await using var scope = app.Services.CreateAsyncScope();
     var admin = scope.ServiceProvider.GetRequiredService<IAdminService>();
     await admin.EnsureBootstrapAdminAsync(app.Configuration["Admin:BootstrapEmail"], CancellationToken.None);
+    await SeedFiles.CopyAsync(scope.ServiceProvider.GetRequiredService<IFileStorageService>(), app.Environment.ContentRootPath, CancellationToken.None);
 }
 
 // Configure the HTTP request pipeline.

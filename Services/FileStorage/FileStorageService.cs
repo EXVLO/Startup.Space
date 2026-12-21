@@ -62,6 +62,20 @@ public partial class FileStorageService : IFileStorageService
         }
     }
 
+    public async Task CopyIfMissingAsync(string addressKey, string sourcePath, CancellationToken cancellationToken)
+    {
+        var path = Resolve(addressKey);
+        if (path is null || File.Exists(path))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using var source = File.OpenRead(sourcePath);
+        await using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        await source.CopyToAsync(target, cancellationToken);
+    }
+
     private (string AddressKey, string Path) NewLocation(string folder, string extension)
     {
         var addressKey = $"{folder.Trim('/')}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
