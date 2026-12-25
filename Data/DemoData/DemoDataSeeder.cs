@@ -158,8 +158,8 @@ public static class DemoDataSeeder
         await AddNewsAsync(context, storage, tags, random, now, cancellationToken);
         await AddPicturesAsync(context, storage, cancellationToken);
 
-        logger.LogInformation("Added demo data: {Users} people, {Startups} startups, {News} news items. Password for every demo account: {Password}",
-            users.Count, Startups.Length, NewsItems.Length, Password);
+        logger.LogInformation("Added demo data: {Users} people, {Startups} startups, {News} news items. All demo accounts share the configured demo password.",
+            users.Count, Startups.Length, NewsItems.Length);
     }
 
     /// <summary>
