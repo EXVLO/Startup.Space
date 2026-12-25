@@ -1,3 +1,4 @@
+@using StartupLab.Models.ViewModels.Shared
 @model ToolkitChecklistViewModel
 @{
     ViewData["Title"] = "Checklist";
@@ -5,37 +6,17 @@
     ViewData["Eyebrow"] = "Founders Toolkit";
 }
 
-@if (Model.Items.Count == 0)
-{
-    <p>There are no checklist items yet.</p>
-}
-else
-{
-    @if (Model.IsSignedIn)
+<section class="lp-section-card">
+    @if (Model.Items.Count == 0)
     {
-        <p>@Model.CompletedCount of @Model.Items.Count done</p>
+        <p>There are no checklist items yet.</p>
     }
     else
     {
-        <p><a href="/Login">Log in</a> to track your progress.</p>
-    }
-
-    <ul class="list-unstyled">
-        @foreach (var item in Model.Items)
+        @if (!Model.IsSignedIn)
         {
-            <li class="mb-2">
-                @if (Model.IsSignedIn)
-                {
-                    <form asp-action="Checklist" method="post" class="d-inline">
-                        <input type="hidden" name="toolkitChecklistId" value="@item.Id" />
-                        <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
-                        <button type="submit" class="btn btn-sm @(item.IsCompleted ? "btn-success" : "btn-outline-secondary")">
-                            @(item.IsCompleted ? "Done" : "Mark done")
-                        </button>
-                    </form>
-                }
-                <span>@item.Label</span>
-            </li>
+            <p><a href="/Login">Log in</a> to track your progress.</p>
         }
-    </ul>
-}
+        <partial name="_Checklist" model="@(new ChecklistViewModel("/Toolkit/Pathway", "toolkitChecklistId", Model.Items.Select(i => new ChecklistRowViewModel(i.Id, i.Label, i.IsCompleted, i.DateCompleted)).ToList(), Model.IsSignedIn))" />
+    }
+</section>

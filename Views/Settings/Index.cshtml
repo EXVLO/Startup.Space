@@ -1,27 +1,117 @@
+@using StartupLab.Models.ViewModels.Shared
 @model StartupLab.Models.ViewModels.Settings.SettingsViewModel
 @{
     ViewData["Title"] = "Settings";
     ViewData["Eyebrow"] = "Account";
-    ViewData["Width"] = "narrow";
+    ViewData["Lead"] = "Your account, shortcuts and sign-in options.";
+    var person = new PersonCardViewModel(Model.UserId, Model.Name, Model.Surname, null, Model.IsMentor);
+    var memberSince = Model.DateCreated.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
 }
 
-<p>@Model.Name @Model.Surname</p>
-<p>@Model.Email</p>
-<p>@(Model.IsActive ? "Active" : "Inactive")</p>
+<div class="lp-profile">
+    <aside class="lp-profile-summary lp-section-card">
+        <div class="lp-avatar">
+            @if (Model.HasPhoto)
+            {
+                <img src="/Profile/Photo" alt="Your photo" />
+            }
+            else
+            {
+                <span aria-hidden="true">@person.Initials</span>
+            }
+        </div>
+        <h2 class="h4">@person.FullName</h2>
+        <p class="text-muted small">@Model.Email</p>
+        <div class="lp-tags justify-content-center">
+            <span class="@(Model.IsActive ? "lp-status" : "lp-tag lp-tag-muted")">@(Model.IsActive ? "Active" : "Deactivated")</span>
+            @if (Model.IsMentor)
+            {
+                <span class="lp-tag">Mentor</span>
+            }
+        </div>
+        <p class="text-muted small">Member since @memberSince</p>
+        <a class="btn btn-outline-primary btn-sm" href="/Profile">Edit profile</a>
+    </aside>
 
-@if (Model.IsActive)
-{
-    <form asp-action="Deactivate" method="post" class="mb-3">
-        <button type="submit" class="btn btn-outline-secondary">Deactivate account</button>
-    </form>
-}
-else
-{
-    <form asp-action="Activate" method="post" class="mb-3">
-        <button type="submit" class="btn btn-primary">Activate account</button>
-    </form>
-}
+    <div class="lp-profile-main">
+        @if (TempData["Message"] is string message)
+        {
+            <div class="alert alert-success">@message</div>
+        }
 
-<form asp-action="Delete" method="post">
-    <button type="submit" class="btn btn-danger">Delete account</button>
-</form>
+        <section class="lp-section-card">
+            <h2 class="h3">Account</h2>
+            <dl class="lp-settings-list">
+                <div>
+                    <dt>Name</dt>
+                    <dd>@person.FullName</dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>@Model.Email</dd>
+                </div>
+                <div>
+                    <dt>Status</dt>
+                    <dd>@(Model.IsActive ? "Active: your founder page and startups are visible." : "Deactivated: your founder page is hidden.")</dd>
+                </div>
+                <div>
+                    <dt>Member since</dt>
+                    <dd>@memberSince</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="lp-section-card">
+            <h2 class="h3">Shortcuts</h2>
+            <div class="lp-card-grid lp-card-grid-2">
+                <partial name="_LinkTile" model="@(new LinkTileViewModel("/Profile", "user", "Profile", "Name, photo, contacts and experience"))" />
+                <partial name="_LinkTile" model="@(new LinkTileViewModel("/Founders/" + Model.UserId, "globe", "Public page", "How others see you"))" />
+                <partial name="_LinkTile" model="@(new LinkTileViewModel("/MyStartups", "folder", "My Startups", "Create and edit your startups"))" />
+                <partial name="_LinkTile" model="@(new LinkTileViewModel("/Booking", "calendar", "Office Hours", "Your mentor sessions"))" />
+            </div>
+        </section>
+
+        <section class="lp-section-card">
+            <h2 class="h3">Password</h2>
+            <div class="lp-settings-row">
+                <p class="text-muted mb-0">To change your password, we email you a link that works for 10 minutes. Other devices are signed out once it's changed.</p>
+                <a class="btn btn-outline-primary" href="/ForgotPassword">Change password</a>
+            </div>
+        </section>
+
+        <section class="lp-section-card lp-danger-zone">
+            <h2 class="h3">Danger zone</h2>
+            <div class="lp-settings-row">
+                @if (Model.IsActive)
+                {
+                    <div>
+                        <h3 class="h6 mb-1">Deactivate account</h3>
+                        <p class="text-muted small mb-0">Hides your founder page. Startups with no other active member move to the Archive. You can activate the account again at any time.</p>
+                    </div>
+                    <form asp-action="Deactivate" method="post" onsubmit="return confirm('Deactivate your account? You can activate it again later.');">
+                        <button type="submit" class="btn btn-outline-secondary">Deactivate</button>
+                    </form>
+                }
+                else
+                {
+                    <div>
+                        <h3 class="h6 mb-1">Activate account</h3>
+                        <p class="text-muted small mb-0">Shows your founder page again. Archived startups stay archived until their creator reactivates them.</p>
+                    </div>
+                    <form asp-action="Activate" method="post">
+                        <button type="submit" class="btn btn-primary">Activate</button>
+                    </form>
+                }
+            </div>
+            <div class="lp-settings-row">
+                <div>
+                    <h3 class="h6 mb-1">Delete account</h3>
+                    <p class="text-muted small mb-0">Deletes your account, profile, photo, contacts and experience for good. This can't be undone.</p>
+                </div>
+                <form asp-action="Delete" method="post" onsubmit="return confirm('Delete your account for good? This cannot be undone.');">
+                    <button type="submit" class="btn btn-danger">Delete account</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

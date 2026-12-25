@@ -1,95 +1,121 @@
+@using StartupLab.Models.ViewModels.Shared
 @model StartupLab.Models.ViewModels.Profile.ProfileViewModel
 @{
     ViewData["Title"] = "Profile";
     ViewData["Eyebrow"] = "Account";
-    ViewData["Width"] = "text";
+    var person = new PersonCardViewModel(Model.UserId, Model.Name, Model.Surname, Model.Description, Model.IsMentor);
 }
 
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger">@error</div>
-}
-
-<p>@Model.Email</p>
-
-<form asp-action="Update" method="post" class="mb-4">
-    <div class="mb-3">
-        <label class="form-label" for="name">Name</label>
-        <input class="form-control" id="name" name="name" value="@Model.Name" required />
-    </div>
-    <div class="mb-3">
-        <label class="form-label" for="surname">Surname</label>
-        <input class="form-control" id="surname" name="surname" value="@Model.Surname" />
-    </div>
-    <div class="mb-3">
-        <label class="form-label" for="description">Description</label>
-        <textarea class="form-control" id="description" name="description">@Model.Description</textarea>
-    </div>
-    <button type="submit" class="btn btn-primary">Save profile</button>
-</form>
-
-<h2>Photo</h2>
-@if (Model.PhotoAddressKey is not null)
-{
-    <p>@Model.PhotoAddressKey</p>
-    <form asp-action="DeletePhoto" method="post" class="mb-3">
-        <button type="submit" class="btn btn-outline-danger">Remove photo</button>
-    </form>
-}
-<form asp-action="Photo" method="post" class="mb-4">
-    <div class="mb-3">
-        <label class="form-label" for="addressKey">Photo address key</label>
-        <input class="form-control" id="addressKey" name="addressKey" value="@Model.PhotoAddressKey" required />
-    </div>
-    <button type="submit" class="btn btn-primary">Save photo</button>
-</form>
-
-<h2>Contacts</h2>
-@foreach (var contact in Model.Contacts)
-{
-    <form asp-action="UpdateContact" method="post" class="d-flex gap-2 mb-2">
-        <input type="hidden" name="contactId" value="@contact.ContactId" />
-        <input class="form-control" name="contactInfo" value="@contact.ContactInfo" required />
-        <button type="submit" class="btn btn-primary">Save</button>
-    </form>
-    <form asp-action="DeleteContact" method="post" class="mb-3">
-        <input type="hidden" name="contactId" value="@contact.ContactId" />
-        <button type="submit" class="btn btn-outline-danger">Delete</button>
-    </form>
-}
-<form asp-action="AddContact" method="post" class="mb-4">
-    <div class="mb-3">
-        <label class="form-label" for="contactInfo">New contact</label>
-        <input class="form-control" id="contactInfo" name="contactInfo" required />
-    </div>
-    <button type="submit" class="btn btn-primary">Add contact</button>
-</form>
-
-<h2>Experience</h2>
-@foreach (var experience in Model.Experiences)
-{
-    <form asp-action="UpdateExperience" method="post" class="mb-2">
-        <input type="hidden" name="experienceId" value="@experience.ExperienceId" />
-        <div class="mb-2">
-            <input class="form-control" name="title" value="@experience.Title" placeholder="Title" />
+<div class="lp-profile">
+    <aside class="lp-profile-summary lp-section-card">
+        <div class="lp-avatar">
+            @if (Model.PhotoAddressKey is not null)
+            {
+                <img src="/Profile/Photo" alt="Your photo" />
+            }
+            else
+            {
+                <span aria-hidden="true">@person.Initials</span>
+            }
         </div>
-        <div class="mb-2">
-            <textarea class="form-control" name="description" placeholder="Description">@experience.Description</textarea>
-        </div>
-        <button type="submit" class="btn btn-primary">Save</button>
-    </form>
-    <form asp-action="DeleteExperience" method="post" class="mb-3">
-        <input type="hidden" name="experienceId" value="@experience.ExperienceId" />
-        <button type="submit" class="btn btn-outline-danger">Delete</button>
-    </form>
-}
-<form asp-action="AddExperience" method="post">
-    <div class="mb-2">
-        <label class="form-label" for="title">New experience</label>
-        <input class="form-control" id="title" name="title" placeholder="Title" />
+        <h2 class="h4">@person.FullName</h2>
+        <p class="text-muted small">@Model.Email</p>
+        @if (Model.IsMentor)
+        {
+            <span class="lp-tag">Mentor</span>
+        }
+        @if (Model.Description is not null)
+        {
+            <p>@Model.Description</p>
+        }
+        <a class="btn btn-outline-primary btn-sm" href="/Founders/@Model.UserId">View public page</a>
+    </aside>
+
+    <div class="lp-profile-main">
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+
+        <section class="lp-section-card">
+            <h2 class="h3">Details</h2>
+            <form asp-action="Update" method="post" class="lp-form-stack">
+                <div class="lp-form-row">
+                    <div>
+                        <label class="form-label" for="name">Name</label>
+                        <input class="form-control" id="name" name="name" value="@Model.Name" required />
+                    </div>
+                    <div>
+                        <label class="form-label" for="surname">Surname</label>
+                        <input class="form-control" id="surname" name="surname" value="@Model.Surname" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="description">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3">@Model.Description</textarea>
+                </div>
+                <div><button type="submit" class="btn btn-primary">Save details</button></div>
+            </form>
+        </section>
+
+        <section class="lp-section-card">
+            <h2 class="h3">Photo</h2>
+            @if (Model.PhotoAddressKey is not null)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <div class="lp-avatar lp-avatar-small"><img src="/Profile/Photo" alt="Your round photo" /></div>
+                    <img class="lp-profile-card-photo" src="/Profile/Photo?card=true" alt="Your card photo" />
+                    <form asp-action="DeletePhoto" method="post">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove photo</button>
+                    </form>
+                </div>
+            }
+            <form asp-action="Photo" method="post" enctype="multipart/form-data" class="lp-form-stack">
+                <partial name="_PhotoCrop" model="@(new PhotoCropViewModel("photo", true, "JPG, PNG or WebP, up to 5 MB. Choose what the circle (your page header) and the card (founder lists) show.", [PhotoCropFrame.Circle("Circle"), PhotoCropFrame.Card("Card")]))" />
+                <div><button type="submit" class="btn btn-primary">@(Model.PhotoAddressKey is null ? "Upload photo" : "Replace photo")</button></div>
+            </form>
+        </section>
+
+        <section class="lp-section-card">
+            <h2 class="h3">Contacts</h2>
+            <div class="lp-form-stack">
+                @foreach (var contact in Model.Contacts)
+                {
+                    <form asp-action="UpdateContact" method="post" class="lp-inline-form">
+                        <input type="hidden" name="contactId" value="@contact.ContactId" />
+                        <input class="form-control" name="contactInfo" value="@contact.ContactInfo" aria-label="Contact" required />
+                        <button type="submit" class="btn btn-outline-primary">Save</button>
+                        <button type="submit" class="btn btn-outline-danger" formaction="/Profile/DeleteContact" formnovalidate>Delete</button>
+                    </form>
+                }
+                <form asp-action="AddContact" method="post" class="lp-inline-form">
+                    <input class="form-control" name="contactInfo" placeholder="Email, phone or link" aria-label="New contact" required />
+                    <button type="submit" class="btn btn-primary">Add contact</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="lp-section-card">
+            <h2 class="h3">Experience</h2>
+            <div class="lp-form-stack">
+                @foreach (var experience in Model.Experiences)
+                {
+                    <form asp-action="UpdateExperience" method="post" class="lp-experience-form">
+                        <input type="hidden" name="experienceId" value="@experience.ExperienceId" />
+                        <input class="form-control" name="title" value="@experience.Title" placeholder="Title" aria-label="Title" />
+                        <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description">@experience.Description</textarea>
+                        <div class="lp-inline-actions">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" formaction="/Profile/DeleteExperience">Delete</button>
+                        </div>
+                    </form>
+                }
+                <form asp-action="AddExperience" method="post" class="lp-experience-form">
+                    <input class="form-control" name="title" placeholder="Title, for example Product lead" aria-label="New experience title" />
+                    <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="New experience description"></textarea>
+                    <div class="lp-inline-actions"><button type="submit" class="btn btn-sm btn-primary">Add experience</button></div>
+                </form>
+            </div>
+        </section>
     </div>
-    <div class="mb-3">
-        <textarea class="form-control" name="description" placeholder="Description"></textarea>
-    </div>
-    <button type="submit" class="btn btn-primary">Add experience</button>
-</form>
+</div>

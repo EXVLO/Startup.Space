@@ -10,10 +10,10 @@ namespace StartupLab.Repositories.UserPhotos;
 /// </summary>
 public class UserPhotoWriteRepository(ApplicationDbContext context) : IUserPhotoWriteRepository
 {
-    public async Task<string?> SetByUserIdAsync(int userId, string addressKey, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> SetByUserIdAsync(int userId, string addressKey, string cardAddressKey, CancellationToken cancellationToken)
     {
         var photo = await context.UserPhotos.SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken);
-        var previousAddressKey = photo?.AddressKey;
+        var previousAddressKeys = Keys(photo);
 
         if (photo is null)
         {
@@ -22,22 +22,26 @@ public class UserPhotoWriteRepository(ApplicationDbContext context) : IUserPhoto
         }
 
         photo.AddressKey = addressKey;
+        photo.CardAddressKey = cardAddressKey;
         photo.DateCreated = DateTime.UtcNow;
 
         await context.SaveChangesAsync(cancellationToken);
-        return previousAddressKey;
+        return previousAddressKeys;
     }
 
-    public async Task<string?> DeleteByUserIdAsync(int userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> DeleteByUserIdAsync(int userId, CancellationToken cancellationToken)
     {
         var photo = await context.UserPhotos.SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         if (photo is null)
         {
-            return null;
+            return [];
         }
 
         context.UserPhotos.Remove(photo);
         await context.SaveChangesAsync(cancellationToken);
-        return photo.AddressKey;
+        return Keys(photo);
     }
+
+    private static List<string> Keys(UserPhoto? photo) =>
+        photo is null ? [] : photo.CardAddressKey is null ? [photo.AddressKey] : [photo.AddressKey, photo.CardAddressKey];
 }

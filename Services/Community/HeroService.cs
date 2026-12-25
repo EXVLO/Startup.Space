@@ -1,27 +1,31 @@
+using Microsoft.Extensions.Options;
 using StartupLab.Models.Entities;
-using StartupLab.Models.ViewModels.Categories;
 using StartupLab.Models.ViewModels.Community;
 using StartupLab.Models.ViewModels.Founders;
 using StartupLab.Models.ViewModels.Startups;
 using StartupLab.Repositories.Startups.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
 using StartupLab.Services.Community.Interfaces;
+using StartupLab.Services.Startups;
 
 namespace StartupLab.Services.Community;
 
 /// <summary>
 /// Implementation of <see cref="IHeroService"/>.
 /// </summary>
-public class HeroService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IUserReadRepository userReadRepository, IUserWriteRepository userWriteRepository) : IHeroService
+public class HeroService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IUserReadRepository userReadRepository, IUserWriteRepository userWriteRepository, IOptions<AdminOptions> adminOptions) : IHeroService
 {
     public const int MaxHeroes = 5;
 
     private const int ChoiceLimit = 200;
 
+    private readonly string? bootstrapEmail = adminOptions.Value.NormalizedBootstrapEmail;
+
     public async Task<CommunityViewModel> GetCommunityAsync(CancellationToken cancellationToken)
     {
         var startups = await startupReadRepository.GetHighlightedAsync(MaxHeroes, cancellationToken);
-        var founders = await userReadRepository.GetHighlightedAsync(MaxHeroes, cancellationToken);
+        var founders = await userReadRepository.GetHighlightedAsync(MaxHeroes, bootstrapEmail, cancellationToken);
         return new CommunityViewModel
         {
             Startups = startups.Select(ToCard).ToList(),
@@ -31,8 +35,8 @@ public class HeroService(IStartupReadRepository startupReadRepository, IStartupW
 
     public async Task<HeroAdminViewModel> GetChoicesAsync(CancellationToken cancellationToken)
     {
-        var startups = await startupReadRepository.GetStartupsAsync(true, null, null, null, 0, ChoiceLimit, cancellationToken);
-        var founders = await userReadRepository.GetUsersAsync(true, null, 0, ChoiceLimit, cancellationToken);
+        var startups = await startupReadRepository.GetStartupsAsync(true, null, null, null, null, 0, ChoiceLimit, cancellationToken);
+        var founders = await userReadRepository.GetFoundersAsync(null, bootstrapEmail, 0, ChoiceLimit, cancellationToken);
         return new HeroAdminViewModel
         {
             Startups = startups.Select(st => new HeroChoiceViewModel { Id = st.Id, Name = st.Name, IsHighlighted = st.IsHighlighted }).ToList(),
@@ -69,19 +73,8 @@ public class HeroService(IStartupReadRepository startupReadRepository, IStartupW
         return true;
     }
 
-    private static StartupCardViewModel ToCard(Startup startup) =>
-        new()
-        {
-            Id = startup.Id,
-            Name = startup.Name,
-            Description = startup.Description,
-            IsActive = startup.IsActive,
-            PrimaryPhotoAddressKey = startup.Photos.FirstOrDefault(p => p.IsPrimary)?.AddressKey,
-            Categories = startup.StartupCategories
-                .Where(sc => sc.Category.IsActive)
-                .Select(sc => new CategoryItemViewModel { Id = sc.Category.Id, Title = sc.Category.Title, IsActive = true })
-                .ToList()
-        };
+    private StartupCardViewModel ToCard(Startup startup) =>
+        StartupCards.ToCard(startup, bootstrapEmail);
 
     private static FounderCardViewModel ToFounder(User user) =>
         new()

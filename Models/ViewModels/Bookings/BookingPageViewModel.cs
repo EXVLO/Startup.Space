@@ -19,5 +19,13 @@ public class BookingPageViewModel
     /// </summary>
     public IReadOnlyList<BookingItemViewModel> Incoming { get; init; } = [];
 
+    /// <summary>
+    /// The mentors this user can ask, shown as cards. The user themselves is left out.
+    /// </summary>
     public IReadOnlyList<MentorCardViewModel> Mentors { get; init; } = [];
+
+    /// <summary>
+    /// The mentor whose card was chosen, so the request form is open for them. Null shows only the cards.
+    /// </summary>
+    public MentorCardViewModel? SelectedMentor { get; init; }
 }

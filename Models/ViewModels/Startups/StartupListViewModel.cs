@@ -23,6 +23,11 @@ public class StartupListViewModel
     public string? Search { get; init; }
 
     /// <summary>
+    /// The founder name search, or null when it isn't used.
+    /// </summary>
+    public string? FounderSearch { get; init; }
+
+    /// <summary>
     /// The category the list is filtered by, or null for all categories.
     /// </summary>
     public int? SelectedCategoryId { get; init; }

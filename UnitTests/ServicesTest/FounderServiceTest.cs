@@ -1,7 +1,10 @@
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using StartupLab.Models.Entities;
 using StartupLab.Repositories.Startups.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Founders;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -11,20 +14,22 @@ namespace StartupLab.UnitTests.ServicesTest;
 /// </summary>
 public class FounderServiceTest
 {
+    private const string BootstrapEmail = "ROOT@LAB.DEV";
+
     private readonly IUserReadRepository users = Substitute.For<IUserReadRepository>();
     private readonly IStartupReadRepository startups = Substitute.For<IStartupReadRepository>();
     private readonly FounderService service;
 
     public FounderServiceTest()
     {
-        service = new FounderService(users, startups);
+        service = new FounderService(users, startups, Substitute.For<IFileStorageService>(), Options.Create(new AdminOptions { BootstrapEmail = " root@lab.dev " }));
     }
 
     [Fact]
     public async Task GetFoundersPage_TrimsTheSearchAndClampsThePage()
     {
-        users.CountUsersAsync(true, "ada", Arg.Any<CancellationToken>()).Returns(13);
-        users.GetUsersAsync(true, "ada", 12, 12, Arg.Any<CancellationToken>()).Returns(
+        users.CountFoundersAsync("ada", BootstrapEmail, Arg.Any<CancellationToken>()).Returns(13);
+        users.GetFoundersAsync("ada", BootstrapEmail, 12, 12, Arg.Any<CancellationToken>()).Returns(
         [
             new User { Id = 4, Name = "Ada", Surname = "Lovelace", IsMentor = true, Photo = new UserPhoto { AddressKey = "users/4.jpg" } }
         ]);
@@ -46,8 +51,8 @@ public class FounderServiceTest
     {
         var search = new string('a', 120);
         var cut = search[..100];
-        users.CountUsersAsync(true, cut, Arg.Any<CancellationToken>()).Returns(0);
-        users.GetUsersAsync(true, cut, 0, 12, Arg.Any<CancellationToken>()).Returns([]);
+        users.CountFoundersAsync(cut, BootstrapEmail, Arg.Any<CancellationToken>()).Returns(0);
+        users.GetFoundersAsync(cut, BootstrapEmail, 0, 12, Arg.Any<CancellationToken>()).Returns([]);
 
         var page = await service.GetFoundersPageAsync(search, 0, CancellationToken.None);
 
@@ -67,21 +72,33 @@ public class FounderServiceTest
     }
 
     [Fact]
+    public async Task GetDetails_HidesAnAccountThatIsNotAUserAndTheBootstrapAdmin()
+    {
+        users.GetProfileAsync(5, Arg.Any<CancellationToken>()).Returns(new User { Id = 5, IsActive = true, IsAdmin = true, IsUser = false });
+        users.GetProfileAsync(6, Arg.Any<CancellationToken>()).Returns(new User { Id = 6, IsActive = true, IsAdmin = true, NormalizedEmail = BootstrapEmail });
+
+        Assert.Null(await service.GetDetailsAsync(5, true, CancellationToken.None));
+        Assert.Null(await service.GetDetailsAsync(6, true, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task GetDetails_HidesContactsFromAVisitorAndShowsThemToASignedInUser()
     {
         var user = Profile();
         users.GetProfileAsync(3, Arg.Any<CancellationToken>()).Returns(user);
-        startups.GetStartupsAsync(true, null, null, 3, 0, 3, Arg.Any<CancellationToken>()).Returns(
+        startups.GetStartupsAsync(true, null, null, 3, null, 0, 3, Arg.Any<CancellationToken>()).Returns(
         [
             new Startup
             {
                 Id = 8,
                 Name = "Lab",
                 Photos = [new StartupPhoto { IsPrimary = true, AddressKey = "covers/8.jpg" }],
-                StartupCategories = [new StartupCategory { Category = new Category { Id = 1, Title = "Fintech", IsActive = true } }]
+                StartupCategories = [new StartupCategory { Category = new Category { Id = 1, Title = "Fintech", IsActive = true } }],
+                CreatorId = 3,
+                Creator = user
             }
         ]);
-        startups.CountStartupsAsync(true, null, null, 3, Arg.Any<CancellationToken>()).Returns(4);
+        startups.CountStartupsAsync(true, null, null, 3, null, Arg.Any<CancellationToken>()).Returns(4);
 
         var hidden = await service.GetDetailsAsync(3, false, CancellationToken.None);
         var shown = await service.GetDetailsAsync(3, true, CancellationToken.None);
@@ -91,11 +108,13 @@ public class FounderServiceTest
         Assert.Empty(hidden.Contacts);
         Assert.NotNull(shown);
         Assert.Equal(["ada@lab.dev"], shown.Contacts);
-        Assert.True(shown.HasMoreStartups);
+        Assert.Equal(4, shown.StartupCount);
         Assert.Equal("Built a lab", Assert.Single(shown.Experiences).Title);
         var card = Assert.Single(shown.Startups);
         Assert.Equal("covers/8.jpg", card.PrimaryPhotoAddressKey);
         Assert.Equal("Fintech", Assert.Single(card.Categories).Title);
+        Assert.Equal("Ada Lovelace", card.CreatorName);
+        Assert.True(card.IsCreatorPublic);
     }
 
     private static User Profile() =>

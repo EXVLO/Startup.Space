@@ -24,6 +24,15 @@
 
     --lp-rail-width: 96px;
     --lp-gutter: 64px;
+
+    /* Spacing shared by the pages: gaps between cards and sections, and inside rows. */
+    --lp-space-xs: 8px;
+    --lp-space-sm: 12px;
+    --lp-space-md: 24px;
+
+    /* Line heights that items placed next to a title reuse, so they share its center line. */
+    --lp-band-title-line: 60px;
+    --lp-person-name-line: 24px;
 }
 
 * {
@@ -382,7 +391,7 @@ body.lp {
 .lp-card-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    gap: var(--lp-space-md);
 }
 
 .lp-card-grid-4 {
@@ -422,6 +431,7 @@ body.lp {
 
 .lp-tags {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 
@@ -465,6 +475,80 @@ body.lp {
 
 .lp-startup-cover {
     display: block;
+}
+
+/* The whole startup card opens the startup: the "View startup" link covers the card, and the creator link sits above it. */
+.lp-startup-card {
+    position: relative;
+}
+
+.lp-startup-card:hover {
+    border-color: var(--lp-purple-200);
+}
+
+.lp-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.lp-startup-by a {
+    position: relative;
+    z-index: 1;
+}
+
+.lp-startup-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lp-startup-by {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--lp-text-muted);
+}
+
+.lp-startup-by a {
+    font-weight: var(--lp-medium);
+    color: var(--lp-purple-600);
+}
+
+.lp-startup-by a:hover {
+    color: var(--lp-purple-900);
+    text-decoration: underline;
+}
+
+/* News cards use the startup card's shape. The text is cut to three lines; the featured item is larger and shows it all. */
+.lp-news-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.lp-news-text > * {
+    margin: 0;
+}
+
+.lp-news-featured .lp-startup-cover {
+    height: 360px;
+}
+
+.lp-news-featured .lp-startup-body {
+    padding: var(--lp-space-md) 14px 4px;
+}
+
+.lp-news-featured h3.lp-h4 {
+    font-size: 30px;
+    line-height: 38px;
+}
+
+.lp-news-featured .lp-news-text {
+    display: block;
+    font-size: 16px;
+    line-height: 26px;
 }
 
 .lp-cover-letter {
@@ -519,11 +603,16 @@ a.lp-person-card:hover {
     text-decoration: none !important;
 }
 
+.lp-person-card.is-selected {
+    border-color: var(--lp-purple-600);
+    box-shadow: 0 0 0 1px var(--lp-purple-600);
+}
+
 .lp-person-photo {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 200px;
+    aspect-ratio: 4 / 3;
     margin-bottom: 14px;
     border-radius: 14px;
     background: var(--lp-purple-100);
@@ -533,16 +622,34 @@ a.lp-person-card:hover {
     color: var(--lp-purple-400);
 }
 
+.lp-person-photo {
+    overflow: hidden;
+}
+
+.lp-person-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .lp-person-name {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    align-items: flex-start;
+    gap: var(--lp-space-xs);
     padding: 0 8px;
     font-size: 18px;
-    line-height: 24px;
+    line-height: var(--lp-person-name-line);
     font-weight: var(--lp-medium);
     color: var(--lp-text);
+}
+
+/* The tag takes the name's line height and no vertical padding, so both share the first line's center. */
+.lp-person-name .lp-tag {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: var(--lp-person-name-line);
 }
 
 .lp-person-role {
@@ -555,6 +662,11 @@ a.lp-person-card:hover {
 
 .lp-card-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Cards of a fixed size that fill the row, so two cards don't stretch across a wide section (a startup's team). */
+.lp-card-grid.lp-card-grid-fill {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
 .lp-link-tile {
@@ -612,7 +724,7 @@ a.lp-person-card:hover {
 
 /* A section of a details page (Startup, Founder) in a white card. */
 .lp-section-card {
-    margin-bottom: 24px;
+    margin-bottom: var(--lp-space-md);
     padding: 28px 32px;
     border-radius: 20px;
     background: #fff;
@@ -621,6 +733,592 @@ a.lp-person-card:hover {
 
 .lp-section-card > :last-child {
     margin-bottom: 0;
+}
+
+.lp-section-foot {
+    margin-top: var(--lp-space-md);
+}
+
+/* Inside a section card, the heading, text and tags are spaced evenly. */
+.lp-page .lp-section-card > h2 {
+    margin-bottom: var(--lp-space-sm);
+}
+
+.lp-section-card .lp-tags {
+    margin-top: var(--lp-space-sm);
+}
+
+/* Forms inside section cards: fields stacked with one gap, short fields side by side, one-line forms with their buttons. */
+.lp-form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-sm);
+}
+
+.lp-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lp-space-sm);
+}
+
+.lp-inline-form {
+    display: flex;
+    gap: var(--lp-space-xs);
+}
+
+.lp-inline-form .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lp-inline-form .btn {
+    flex-shrink: 0;
+}
+
+.lp-experience-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-xs);
+    padding-bottom: var(--lp-space-sm);
+    border-bottom: 1px solid var(--lp-purple-50);
+}
+
+.lp-experience-form:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.lp-inline-actions {
+    display: flex;
+    gap: var(--lp-space-xs);
+}
+
+/* The profile page: a summary on the left that stays in view, the sections on the right. */
+.lp-profile {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: var(--lp-space-md);
+    align-items: start;
+}
+
+.lp-profile-summary {
+    position: sticky;
+    top: var(--lp-space-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--lp-space-xs);
+    text-align: center;
+}
+
+.lp-page .lp-profile-summary > h2 {
+    margin: var(--lp-space-xs) 0 0;
+}
+
+.lp-profile-summary .btn {
+    margin-top: var(--lp-space-xs);
+}
+
+/* The settings page: label and value rows, and rows of a description with its button on the right. */
+.lp-settings-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.lp-settings-list > div {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: var(--lp-space-sm);
+    padding: var(--lp-space-sm) 0;
+    border-top: 1px solid var(--lp-purple-50);
+}
+
+.lp-settings-list > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.lp-settings-list dt {
+    font-weight: var(--lp-medium);
+    color: var(--lp-text-muted);
+}
+
+.lp-settings-list dd {
+    margin: 0;
+}
+
+.lp-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lp-space-md);
+    padding: var(--lp-space-sm) 0;
+    border-top: 1px solid var(--lp-purple-50);
+}
+
+.lp-page .lp-section-card > h2 + .lp-settings-row {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.lp-settings-row > form,
+.lp-settings-row > .btn {
+    flex-shrink: 0;
+}
+
+.lp-danger-zone {
+    border-color: #f5c2c2;
+}
+
+.lp-page .lp-danger-zone > h2 {
+    color: #a32020;
+}
+
+.lp-profile-card-photo {
+    width: 128px;
+    aspect-ratio: 4 / 3;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+/* The top of a startup page, like a store page: a big viewer with a strip of thumbnails, and the startup's card. */
+.lp-showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    gap: var(--lp-space-md);
+    align-items: start;
+    margin-bottom: var(--lp-space-md);
+}
+
+.lp-showcase.no-media {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.lp-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-sm);
+    min-width: 0;
+}
+
+.lp-viewer-stage {
+    aspect-ratio: 16 / 9;
+    border-radius: 20px;
+    background: #14112b;
+    overflow: hidden;
+}
+
+.lp-viewer-stage img,
+.lp-viewer-stage video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lp-viewer-stage img {
+    cursor: zoom-in;
+}
+
+/* A photo or video opened full screen from the viewer. */
+.lp-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lp-space-md);
+    padding: 56px var(--lp-space-md);
+    background: rgb(12 10 30 / 92%);
+}
+
+.lp-lightbox-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+}
+
+.lp-lightbox-content img,
+.lp-lightbox-content video {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+.lp-lightbox-arrow,
+.lp-lightbox-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 12%);
+    font-size: 30px;
+    line-height: 1;
+    color: #fff;
+    cursor: pointer;
+}
+
+.lp-lightbox-arrow:hover,
+.lp-lightbox-close:hover {
+    background: rgb(255 255 255 / 24%);
+}
+
+.lp-lightbox-close {
+    position: absolute;
+    top: var(--lp-space-md);
+    right: var(--lp-space-md);
+}
+
+body.lp-no-scroll {
+    overflow: hidden;
+}
+
+.lp-viewer-strip-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-xs);
+}
+
+.lp-viewer-strip {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--lp-space-xs);
+    min-width: 0;
+    margin: 0;
+    padding: 4px 2px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+.lp-viewer-strip li {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+}
+
+.lp-viewer-thumb {
+    position: relative;
+    display: block;
+    width: 148px;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: #14112b;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.lp-viewer-thumb:hover,
+.lp-viewer-thumb.is-active {
+    opacity: 1;
+}
+
+.lp-viewer-thumb.is-active {
+    border-color: var(--lp-purple-600);
+}
+
+.lp-viewer-thumb img,
+.lp-viewer-thumb video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.lp-viewer-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #fff;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 60%);
+}
+
+.lp-viewer-arrow {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--lp-purple-200);
+    border-radius: 50%;
+    background: #fff;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--lp-purple-800);
+    cursor: pointer;
+}
+
+.lp-viewer-arrow:hover {
+    background: var(--lp-purple-50);
+}
+
+.lp-showcase-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-sm);
+    padding: var(--lp-space-md);
+    border: 1px solid var(--lp-border);
+    border-radius: 20px;
+    background: #fff;
+}
+
+.lp-showcase-capsule {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+.lp-page .lp-showcase-name {
+    margin: 0;
+    font-size: 26px;
+    line-height: 32px;
+}
+
+.lp-showcase-text {
+    color: var(--lp-text-muted);
+}
+
+.lp-showcase-facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px var(--lp-space-sm);
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.lp-showcase-facts dt {
+    font-weight: var(--lp-medium);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--lp-purple-400);
+}
+
+.lp-showcase-facts dd {
+    margin: 0;
+}
+
+.lp-page .lp-showcase-info .lp-tags {
+    margin-top: 0;
+}
+
+/* Gallery photos on the startup page and the edit page. */
+.lp-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--lp-space-sm);
+    padding: 0;
+    list-style: none;
+}
+
+.lp-photo-grid img,
+.lp-photo-grid video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 14px;
+    object-fit: cover;
+    background: var(--lp-purple-50);
+}
+
+.lp-photo-grid form {
+    margin-top: var(--lp-space-xs);
+}
+
+/* The round photo cropper (_PhotoCrop). */
+.lp-crop-stage:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--lp-space-md);
+    margin-top: var(--lp-space-sm);
+}
+
+.lp-crop-stage > .form-text {
+    flex-basis: 100%;
+}
+
+.lp-crop-frame {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lp-space-xs);
+}
+
+.lp-crop-label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: var(--lp-medium);
+    color: var(--lp-text-muted);
+}
+
+.lp-crop-view {
+    position: relative;
+    width: 220px;
+    flex-shrink: 0;
+    border: 4px solid var(--lp-purple-100);
+    border-radius: 14px;
+    background: var(--lp-purple-50);
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+}
+
+.lp-crop-view.is-round {
+    border-radius: 50%;
+}
+
+.lp-crop-frame:has(.lp-crop-view:not(.is-round)) .lp-crop-view {
+    width: 280px;
+}
+
+.lp-crop-view:active {
+    cursor: grabbing;
+}
+
+.lp-crop-view img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    user-select: none;
+    pointer-events: none;
+}
+
+
+/* A checklist (startup checklist, founder pathway): a purple progress bar, then one line per item. */
+.lp-progress-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: var(--lp-space-xs);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: var(--lp-medium);
+}
+
+.lp-progress-percent {
+    color: var(--lp-purple-600);
+}
+
+.lp-progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    margin-bottom: var(--lp-space-sm);
+    border: 0;
+    border-radius: 999px;
+    background: var(--lp-purple-100);
+    color: var(--lp-purple-600);
+    overflow: hidden;
+    appearance: none;
+}
+
+.lp-progress::-webkit-progress-bar {
+    background: var(--lp-purple-100);
+    border-radius: 999px;
+}
+
+.lp-progress::-webkit-progress-value {
+    background: var(--lp-purple-600);
+    border-radius: 999px;
+}
+
+.lp-progress::-moz-progress-bar {
+    background: var(--lp-purple-600);
+    border-radius: 999px;
+}
+
+.lp-checklist {
+    padding: 0;
+    list-style: none;
+}
+
+.lp-check-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-sm);
+    padding: var(--lp-space-xs) 0;
+    border-top: 1px solid var(--lp-purple-50);
+}
+
+.lp-check-row:first-child {
+    border-top: 0;
+}
+
+.lp-check-form {
+    display: contents;
+}
+
+.lp-check-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid var(--lp-purple-200);
+    border-radius: 50%;
+    background: #fff;
+    color: transparent;
+}
+
+button.lp-check-box {
+    cursor: pointer;
+}
+
+button.lp-check-box:hover {
+    border-color: var(--lp-purple-600);
+}
+
+.lp-check-box svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.is-done .lp-check-box {
+    border-color: var(--lp-purple-600);
+    background: var(--lp-purple-600);
+    color: #fff;
+}
+
+.lp-check-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.is-done .lp-check-label {
+    color: var(--lp-text-muted);
+}
+
+.lp-check-date {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--lp-text-muted);
+    white-space: nowrap;
 }
 
 .lp-pager {
@@ -648,12 +1346,67 @@ button.lp-rail-sign-in {
 
 /* Every page except the home page: a purple header band with the title, then the page on light purple. */
 
+/* The band's picture (the home page's hero photo unless the page sets --band-image) is drawn in purple: its
+   brightness over the purple background (luminosity blend), under the same gradient the band always had.
+   The band is much wider than tall, so stretching the picture across it would show only a thin slice. Instead the
+   picture takes the right part of the band at a smaller size, so more of it is visible, and fades into the purple. */
 .lp-band {
     position: relative;
     padding: 72px var(--lp-gutter) 56px;
-    background: linear-gradient(120deg, var(--lp-purple-900), var(--lp-purple-800) 60%, var(--lp-purple-600));
+    background-color: var(--lp-purple-800);
+    background-image:
+        linear-gradient(120deg, rgb(62 55 122 / 88%), rgb(79 70 156 / 68%) 60%, rgb(104 93 197 / 45%)),
+        linear-gradient(to right, var(--lp-purple-800) 38%, rgb(79 70 156 / 0%) 58%),
+        var(--band-image, url("../images/landing/hero-bangkok.jpg"));
+    background-position: center, center, right 62%;
+    background-size: 100% 100%, 100% 100%, max(62%, 560px) auto;
+    background-repeat: no-repeat;
+    background-blend-mode: normal, normal, luminosity;
     color: #fff;
     overflow: hidden;
+}
+
+.lp-band-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-md);
+}
+
+.lp-band-text {
+    min-width: 0;
+}
+
+/* A round picture: the logo or profile photo left of the heading, in its own colors. */
+.lp-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+    border: 4px solid rgb(255 255 255 / 85%);
+    border-radius: 50%;
+    background: var(--lp-purple-100);
+    overflow: hidden;
+    font-size: 44px;
+    line-height: 1;
+    font-weight: var(--lp-medium);
+    color: var(--lp-purple-600);
+}
+
+.lp-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.lp-avatar-small {
+    width: 96px;
+    height: 96px;
+    border-width: 2px;
+    border-color: var(--lp-purple-100);
+    font-size: 34px;
 }
 
 .lp-band::before {
@@ -673,10 +1426,30 @@ button.lp-rail-sign-in {
     margin-bottom: 10px;
 }
 
+/* The heading, and next to it the page's "HeadingAside" items (a tag, a button), centered on the heading's first line. */
+.lp-band-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: var(--lp-space-md);
+    row-gap: var(--lp-space-sm);
+}
+
+.lp-band-aside {
+    display: flex;
+    align-items: center;
+    gap: var(--lp-space-sm);
+    min-height: var(--lp-band-title-line);
+}
+
+.lp-band-aside:not(:has(*)) {
+    display: none;
+}
+
 .lp-band-title {
     max-width: 900px;
     font-size: 56px;
-    line-height: 60px;
+    line-height: var(--lp-band-title-line);
     font-weight: var(--lp-medium);
     letter-spacing: -1.2px;
     color: #fff;
@@ -938,6 +1711,14 @@ body.lp {
     border-color: #cac6eb;
 }
 
+.form-range::-webkit-slider-thumb {
+    background-color: #685dc5;
+}
+
+.form-range::-moz-range-thumb {
+    background-color: #685dc5;
+}
+
 .form-check-input:checked {
     background-color: #685dc5;
     border-color: #685dc5;
@@ -1099,12 +1880,22 @@ body.lp {
     .lp-footer-top {
         flex-direction: column;
     }
+
+    .lp-profile,
+    .lp-showcase {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lp-profile-summary {
+        position: static;
+    }
 }
 
 @media (max-width: 700px) {
     :root {
         --lp-rail-width: 0px;
         --lp-gutter: 20px;
+        --lp-band-title-line: 42px;
     }
 
     /* The sidebar becomes a bar along the bottom of the screen. */
@@ -1165,8 +1956,17 @@ body.lp {
 
     .lp-band-title {
         font-size: 36px;
-        line-height: 42px;
         letter-spacing: -0.8px;
+    }
+
+    .lp-avatar {
+        width: 80px;
+        height: 80px;
+        font-size: 30px;
+    }
+
+    .lp-news-featured .lp-startup-cover {
+        height: 220px;
     }
 
     .lp-band-lead {

@@ -23,6 +23,21 @@ public class StartupEditViewModel
     /// </summary>
     public string? CoverUrl { get; init; }
 
+    /// <summary>
+    /// Address of the round logo cut from the cover picture, or null if the startup has none.
+    /// </summary>
+    public string? LogoUrl { get; init; }
+
+    /// <summary>
+    /// The startup's gallery photos in display order. The cover and the logo are not included.
+    /// </summary>
+    public IReadOnlyList<StartupMediaItemViewModel> Photos { get; init; } = [];
+
+    /// <summary>
+    /// The startup's videos in display order.
+    /// </summary>
+    public IReadOnlyList<StartupMediaItemViewModel> Videos { get; init; } = [];
+
     public IReadOnlyList<StartupDocumentViewModel> Documents { get; init; } = [];
 
     public IReadOnlyList<StartupLinkViewModel> Links { get; init; } = [];

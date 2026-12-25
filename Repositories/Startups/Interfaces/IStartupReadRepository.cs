@@ -19,14 +19,15 @@ public interface IStartupReadRepository
 
     /// <summary>
     /// Gets one page of active or inactive startups with their primary photo and categories, sorted by name.
-    /// <paramref name="search"/> matches part of the name, ignoring case. Null filters are not applied.
+    /// <paramref name="search"/> matches part of the name, ignoring case. <paramref name="founderSearch"/> matches part of
+    /// the name, surname or full name of an active team member who is shown as a founder. Null filters are not applied.
     /// </summary>
-    Task<IReadOnlyList<Startup>> GetStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, int skip, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Startup>> GetStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, string? founderSearch, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>
     /// Counts the startups that <see cref="GetStartupsAsync"/> would return with the same filters. Used for paging.
     /// </summary>
-    Task<int> CountStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, CancellationToken cancellationToken);
+    Task<int> CountStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, string? founderSearch, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets up to <paramref name="max"/> startups the user founded, active and inactive, with their primary photo and categories, sorted by name.

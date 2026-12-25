@@ -17,6 +17,11 @@ public static class UploadRules
     public const long MaxDocumentBytes = 10 * 1024 * 1024;
 
     /// <summary>
+    /// Largest video, in bytes (50 MB).
+    /// </summary>
+    public const long MaxVideoBytes = 50 * 1024 * 1024;
+
+    /// <summary>
     /// File types allowed for cover photos, for the file picker.
     /// </summary>
     public const string CoverAccept = ".jpg,.jpeg,.png,.webp";
@@ -26,11 +31,17 @@ public static class UploadRules
     /// </summary>
     public const string DocumentAccept = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 
+    /// <summary>
+    /// File types allowed for videos, for the file picker. Browsers play both without plugins.
+    /// </summary>
+    public const string VideoAccept = ".mp4,.webm";
+
     private static readonly byte[] JpegStart = [0xFF, 0xD8, 0xFF];
     private static readonly byte[] PngStart = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] PdfStart = "%PDF"u8.ToArray();
     private static readonly byte[] ZipStart = [0x50, 0x4B, 0x03, 0x04];
     private static readonly byte[] OldOfficeStart = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+    private static readonly byte[] WebmStart = [0x1A, 0x45, 0xDF, 0xA3];
 
     private static readonly Dictionary<string, string> DocumentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -86,6 +97,27 @@ public static class UploadRules
     }
 
     /// <summary>
+    /// Checks that the upload is an MP4 or WebM video of at most 50 MB.
+    /// </summary>
+    public static bool IsAllowedVideo(FileUpload upload)
+    {
+        if (upload.Length <= 0 || upload.Length > MaxVideoBytes)
+        {
+            return false;
+        }
+
+        var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
+        var head = ReadHead(upload);
+        return extension switch
+        {
+            // An MP4 file starts with a box size, then "ftyp".
+            ".mp4" => head.Length >= 8 && head.AsSpan(4, 4).SequenceEqual("ftyp"u8),
+            ".webm" => head.AsSpan().StartsWith(WebmStart),
+            _ => false
+        };
+    }
+
+    /// <summary>
     /// Gets the lower-case extension of a document that passed <see cref="IsAllowedDocument"/>, for example <c>.pdf</c>.
     /// </summary>
     public static string DocumentExtension(string fileName) =>
@@ -110,6 +142,16 @@ public static class UploadRules
         if (extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
         {
             return "image/webp";
+        }
+
+        if (extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase))
+        {
+            return "video/mp4";
+        }
+
+        if (extension.Equals(".webm", StringComparison.OrdinalIgnoreCase))
+        {
+            return "video/webm";
         }
 
         return DocumentTypes.TryGetValue(extension, out var type) ? type : "application/octet-stream";

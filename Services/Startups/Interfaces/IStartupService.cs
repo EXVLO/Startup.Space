@@ -13,10 +13,10 @@ namespace StartupLab.Services.Startups.Interfaces;
 public interface IStartupService
 {
     /// <summary>
-    /// Gets one page of active startups, sorted by name. <paramref name="search"/> matches part of the name.
-    /// A missing or inactive category or founder is not applied. A page number outside the range shows the nearest page.
+    /// Gets one page of active startups, sorted by name. <paramref name="search"/> matches part of the name, and
+    /// <paramref name="founderSearch"/> part of a team member's name. A missing or inactive category or founder is not applied. A page number outside the range shows the nearest page.
     /// </summary>
-    Task<StartupListViewModel> GetStartupsPageAsync(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken);
+    Task<StartupListViewModel> GetStartupsPageAsync(string? search, string? founderSearch, int? categoryId, int? founderId, int page, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets a startup with its cover, team, categories, photos, videos, documents and links, or null if not found.
@@ -29,6 +29,21 @@ public interface IStartupService
     /// Gets the startup's cover photo, or null if it has none or the file is missing.
     /// </summary>
     Task<StoredFile?> GetCoverAsync(int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the startup's round logo, or null if it has none or the file is missing.
+    /// </summary>
+    Task<StoredFile?> GetLogoAsync(int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets one of the startup's gallery photos, or null if it doesn't exist or the file is missing.
+    /// </summary>
+    Task<StoredFile?> GetPhotoAsync(int startupId, int photoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets one of the startup's videos, or null if it doesn't exist or the file is missing.
+    /// </summary>
+    Task<StoredFile?> GetVideoAsync(int startupId, int videoId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets one of the startup's documents for download, or null if it doesn't exist or the file is missing.
@@ -90,14 +105,36 @@ public interface IStartupService
     Task<StartupChange> DeleteAsync(int userId, int startupId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Sets the cover photo, cropped to 16:9 and resized to 1200x675 JPEG. A previous cover is replaced and its file deleted.
+    /// Sets the cover photo, cropped to 16:9 and resized to 1200x675 JPEG, and the round logo cut from the same picture:
+    /// the <paramref name="logoCrop"/> square, or the middle one when it is null. The previous cover, logo and files are deleted.
     /// </summary>
-    Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken);
+    Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, ImageCrop? logoCrop, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes the cover photo and deletes its file. Returns <see cref="StartupChange.NotFound"/> if there is no cover.
+    /// Removes the cover photo and the logo and deletes their files. Returns <see cref="StartupChange.NotFound"/> if there is no cover.
     /// </summary>
     Task<StartupChange> RemoveCoverAsync(int userId, int startupId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds a gallery photo (JPG, PNG or WebP, up to 5 MB), resized so its longest side is at most 1600 pixels.
+    /// A startup can have at most <see cref="StartupLimits.MaxPhotos"/>.
+    /// </summary>
+    Task<StartupChange> AddPhotoAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a gallery photo and deletes its file. The cover and the logo are not gallery photos.
+    /// </summary>
+    Task<StartupChange> RemovePhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds a video (MP4 or WebM, up to 50 MB). A startup can have at most <see cref="StartupLimits.MaxVideos"/>.
+    /// </summary>
+    Task<StartupChange> AddVideoAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a video and deletes its file.
+    /// </summary>
+    Task<StartupChange> RemoveVideoAsync(int userId, int startupId, int videoId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Uploads a document (PDF, Word, PowerPoint or Excel, up to 10 MB). A blank <paramref name="title"/> uses the file name.

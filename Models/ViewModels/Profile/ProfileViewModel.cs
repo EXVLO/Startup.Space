@@ -5,6 +5,13 @@ namespace StartupLab.Models.ViewModels.Profile;
 /// </summary>
 public class ProfileViewModel
 {
+    public int UserId { get; set; }
+
+    /// <summary>
+    /// True if an admin gave this user the mentor role.
+    /// </summary>
+    public bool IsMentor { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string Surname { get; set; } = string.Empty;

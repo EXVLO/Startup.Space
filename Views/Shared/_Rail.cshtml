@@ -7,16 +7,22 @@
     var icons = Url.Content("~/images/landing/icons.svg");
     var path = Context.Request.Path.Value ?? "/";
 
-    bool IsActive(string href) => href == "/"
-        ? path == "/"
-        : path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+    bool IsUnder(string href) =>
+        path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    // The startup and founder lists open from the combined Community page, so its item stays lit on them too.
+    bool IsActive(string href) => href switch
+    {
+        "/" => path == "/",
+        "/Community" => IsUnder("/Community") || IsUnder("/Startups") || IsUnder("/Founders"),
+        _ => IsUnder(href)
+    };
 
     var main = new List<(string Href, string Icon, string Label, bool OnPhone)>
     {
         ("/", "home", "Home", true),
         ("/AboutUs", "info", "Program", false),
-        ("/Startups", "rocket", "Startups", true),
-        ("/Founders", "users", "Founders", true),
+        ("/Community", "rocket", "Community", true),
         ("/Booking", "calendar", "Office Hours", false),
         ("/Toolkit", "toolkit", "Toolkit", true),
         ("/News", "megaphone", "Updates", true)

@@ -3,6 +3,8 @@ using StartupLab.Models.Entities;
 using StartupLab.Repositories.UserContacts.Interfaces;
 using StartupLab.Repositories.UserPhotos.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Users;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -16,11 +18,12 @@ public class UserServiceTest
     private readonly IUserWriteRepository userWrite = Substitute.For<IUserWriteRepository>();
     private readonly IUserPhotoWriteRepository photos = Substitute.For<IUserPhotoWriteRepository>();
     private readonly IUserContactWriteRepository contacts = Substitute.For<IUserContactWriteRepository>();
+    private readonly IFileStorageService files = Substitute.For<IFileStorageService>();
     private readonly UserService service;
 
     public UserServiceTest()
     {
-        service = new UserService(userRead, userWrite, photos, contacts);
+        service = new UserService(userRead, userWrite, photos, contacts, files);
     }
 
     [Fact]
@@ -44,34 +47,45 @@ public class UserServiceTest
     }
 
     [Fact]
-    public async Task SetPhoto_FailsWhenTheKeyIsBlankOrTheUserIsMissing()
+    public async Task UploadPhoto_FailsForAFileThatIsNotAnImageOrAMissingUser()
     {
         userRead.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(new User { Id = 1 });
         userRead.GetByIdAsync(2, Arg.Any<CancellationToken>()).Returns((User?)null);
+        var text = new FileUpload("notes.txt", 4, () => new MemoryStream("text"u8.ToArray()));
 
-        Assert.False((await service.SetPhotoAsync(1, "  ", CancellationToken.None)).Saved);
-        Assert.False((await service.SetPhotoAsync(2, "users/2.jpg", CancellationToken.None)).Saved);
-        await photos.DidNotReceiveWithAnyArgs().SetByUserIdAsync(0, null!, CancellationToken.None);
+        Assert.False((await service.UploadPhotoAsync(1, text, null, null, CancellationToken.None)).Saved);
+        Assert.False((await service.UploadPhotoAsync(2, TestImages.Png("me.png", 300, 200), null, null, CancellationToken.None)).Saved);
+        await photos.DidNotReceiveWithAnyArgs().SetByUserIdAsync(0, null!, null!, CancellationToken.None);
     }
 
     [Fact]
-    public async Task SetPhoto_ReturnsThePreviousKey()
+    public async Task UploadPhoto_SavesTheRoundAndCardPicturesAndDeletesThePreviousFiles()
     {
         userRead.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(new User { Id = 1 });
-        photos.SetByUserIdAsync(1, "users/1.jpg", Arg.Any<CancellationToken>()).Returns("users/old.jpg");
+        var saved = new List<byte[]>();
+        files.SaveAsync(Arg.Do<byte[]>(saved.Add), "users/1/photo", ".jpg", Arg.Any<CancellationToken>()).Returns("users/1/photo/round.jpg", "users/1/photo/card.jpg");
+        photos.SetByUserIdAsync(1, "users/1/photo/round.jpg", "users/1/photo/card.jpg", Arg.Any<CancellationToken>()).Returns(["users/1/photo/old.jpg", "users/1/photo/old-card.jpg"]);
 
-        var change = await service.SetPhotoAsync(1, " users/1.jpg ", CancellationToken.None);
+        var change = await service.UploadPhotoAsync(1, TestImages.Png("me.png", 600, 300), new ImageCrop(0.25, 0, 0.5), new ImageCrop(0, 0, 0.6), CancellationToken.None);
 
         Assert.True(change.Saved);
-        Assert.Equal("users/old.jpg", change.PreviousAddressKey);
+        files.Received(1).Delete("users/1/photo/old.jpg");
+        files.Received(1).Delete("users/1/photo/old-card.jpg");
+        Assert.Equal(2, saved.Count);
+        Assert.Equal((PhotoImage.SquareSize, PhotoImage.SquareSize), TestImages.Size(saved[0]));
+        Assert.Equal((PhotoImage.CardWidth, PhotoImage.CardHeight), TestImages.Size(saved[1]));
     }
 
     [Fact]
-    public async Task DeletePhoto_ReturnsTheRemovedKey()
+    public async Task DeletePhoto_DeletesBothFiles()
     {
-        photos.DeleteByUserIdAsync(1, Arg.Any<CancellationToken>()).Returns("users/1.jpg");
+        photos.DeleteByUserIdAsync(1, Arg.Any<CancellationToken>()).Returns(["users/1.jpg", "users/1-card.jpg"]);
+        photos.DeleteByUserIdAsync(2, Arg.Any<CancellationToken>()).Returns([]);
 
-        Assert.Equal("users/1.jpg", await service.DeletePhotoAsync(1, CancellationToken.None));
+        Assert.True(await service.DeletePhotoAsync(1, CancellationToken.None));
+        Assert.False(await service.DeletePhotoAsync(2, CancellationToken.None));
+        files.Received(1).Delete("users/1.jpg");
+        files.Received(1).Delete("users/1-card.jpg");
     }
 
     [Fact]

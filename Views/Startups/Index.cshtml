@@ -1,16 +1,24 @@
 @model StartupLab.Models.ViewModels.Startups.StartupListViewModel
 @{
     ViewData["Title"] = "Startups";
-    ViewData["Eyebrow"] = "Portfolio";
+    ViewData["Heading"] = "All startups";
+    ViewData["Eyebrow"] = "Startups & Founders";
     ViewData["Lead"] = "Startups built by Harbour.Space@UTCC students and alumni.";
+    string PageUrl(int page) =>
+        $"/Startups?search={Uri.EscapeDataString(Model.Search ?? "")}&founder={Uri.EscapeDataString(Model.FounderSearch ?? "")}&categoryId={Model.SelectedCategoryId}&founderId={Model.SelectedFounderId}&page={page}";
 }
 
+<p class="mb-3"><a href="/Community">&larr; Back to Startups &amp; Founders</a></p>
+
 <form method="get" action="/Startups" class="row g-2 mb-3">
-    <div class="col-md-6">
-        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by name" maxlength="100" />
-    </div>
     <div class="col-md-4">
-        <select class="form-select" name="categoryId">
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search by startup name" aria-label="Startup name" maxlength="100" />
+    </div>
+    <div class="col-md-3">
+        <input class="form-control" type="search" name="founder" value="@Model.FounderSearch" placeholder="Search by founder" aria-label="Founder name" maxlength="100" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="categoryId" aria-label="Category">
             <option value="">All categories</option>
             @foreach (var category in Model.Categories)
             {
@@ -51,15 +59,15 @@ else
 
 @if (Model.TotalPages > 1)
 {
-    <nav class="d-flex gap-2 align-items-center">
+    <nav class="lp-pager">
         @if (Model.Page > 1)
         {
-            <a href="/Startups?search=@Uri.EscapeDataString(Model.Search ?? "")&categoryId=@Model.SelectedCategoryId&founderId=@Model.SelectedFounderId&page=@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
+            <a href="@PageUrl(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>
         }
         <span>Page @Model.Page of @Model.TotalPages</span>
         @if (Model.Page < Model.TotalPages)
         {
-            <a href="/Startups?search=@Uri.EscapeDataString(Model.Search ?? "")&categoryId=@Model.SelectedCategoryId&founderId=@Model.SelectedFounderId&page=@(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
+            <a href="@PageUrl(Model.Page + 1)" class="btn btn-sm btn-outline-secondary">Next</a>
         }
     </nav>
 }

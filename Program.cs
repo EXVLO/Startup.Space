@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StartupLab.Controllers.Admin;
 using StartupLab.Data;
+using StartupLab.Data.DemoData;
 using StartupLab.Extensions;
 using StartupLab.Models.Entities;
 using StartupLab.Services.Account;
+using StartupLab.Services.Admin;
 using StartupLab.Services.Admin.Interfaces;
 using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
@@ -98,6 +100,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddEmail(builder.Configuration);
+builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
 
 builder.Services.AddApplicationServices();
 builder.Services.AddScoped<AdminOnlyFilter>();
@@ -112,6 +115,19 @@ if (!commandLine.Contains("ef.dll", StringComparison.OrdinalIgnoreCase) && !comm
     var admin = scope.ServiceProvider.GetRequiredService<IAdminService>();
     await admin.EnsureBootstrapAdminAsync(app.Configuration["Admin:BootstrapEmail"], CancellationToken.None);
     await SeedFiles.CopyAsync(scope.ServiceProvider.GetRequiredService<IFileStorageService>(), app.Environment.ContentRootPath, CancellationToken.None);
+
+    // Made-up content for trying the pages locally: dotnet run -- --DemoData:Seed=true (or --DemoData:Remove=true).
+    if (app.Environment.IsDevelopment())
+    {
+        if (app.Configuration.GetValue<bool>("DemoData:Remove"))
+        {
+            await DemoDataSeeder.RemoveAsync(scope.ServiceProvider, CancellationToken.None);
+        }
+        else if (app.Configuration.GetValue<bool>("DemoData:Seed"))
+        {
+            await DemoDataSeeder.SeedAsync(scope.ServiceProvider, CancellationToken.None);
+        }
+    }
 }
 
 // Configure the HTTP request pipeline.

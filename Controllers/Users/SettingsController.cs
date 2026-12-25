@@ -29,6 +29,10 @@ public class SettingsController(IUserService userService, IAccountService accoun
 
         return View(new SettingsViewModel
         {
+            UserId = user.Id,
+            IsMentor = user.IsMentor,
+            HasPhoto = user.Photo is not null,
+            DateCreated = user.DateCreated,
             Name = user.Name,
             Surname = user.Surname ?? string.Empty,
             Email = user.Email,
@@ -50,6 +54,7 @@ public class SettingsController(IUserService userService, IAccountService accoun
             return NotFound();
         }
 
+        TempData["Message"] = "Your account is deactivated. Your founder page is hidden, and startups with no other active member moved to the Archive.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -67,6 +72,7 @@ public class SettingsController(IUserService userService, IAccountService accoun
             return NotFound();
         }
 
+        TempData["Message"] = "Welcome back. Your account is active again.";
         return RedirectToAction(nameof(Index));
     }
 

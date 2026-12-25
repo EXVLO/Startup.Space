@@ -5,7 +5,7 @@ using StartupLab.Services.Founders.Interfaces;
 namespace StartupLab.Controllers.Founders;
 
 /// <summary>
-/// The public founder pages: the list (<c>/Founders</c>) and one founder (<c>/Founders/{id}</c>).
+/// The public founder pages: the list (<c>/Founders</c>), one founder (<c>/Founders/{id}</c>) and their round and card photos.
 /// </summary>
 [Route("Founders")]
 public class FoundersController(IFounderService founderService) : Controller
@@ -27,5 +27,19 @@ public class FoundersController(IFounderService founderService) : Controller
         }
 
         return View(model);
+    }
+
+    [HttpGet("{userId:int}/Photo")]
+    public async Task<IActionResult> Photo(int userId, CancellationToken cancellationToken) =>
+        await PhotoFileAsync(userId, false, cancellationToken);
+
+    [HttpGet("{userId:int}/Card")]
+    public async Task<IActionResult> CardPhoto(int userId, CancellationToken cancellationToken) =>
+        await PhotoFileAsync(userId, true, cancellationToken);
+
+    private async Task<IActionResult> PhotoFileAsync(int userId, bool card, CancellationToken cancellationToken)
+    {
+        var file = await founderService.GetPhotoAsync(userId, card, cancellationToken);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
     }
 }

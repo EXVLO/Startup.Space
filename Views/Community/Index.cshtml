@@ -8,7 +8,7 @@
 
 <section class="mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h3 mb-0">Startups</h2>
+        <h2 class="h3 mb-0">Highlighted startups</h2>
         <a class="btn btn-primary" href="/Startups">Show all startups</a>
     </div>
     @if (Model.Startups.Count == 0)
@@ -28,7 +28,7 @@
 
 <section>
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h3 mb-0">Founders</h2>
+        <h2 class="h3 mb-0">Highlighted founders</h2>
         <a class="btn btn-primary" href="/Founders">Show all founders</a>
     </div>
     @if (Model.Founders.Count == 0)
@@ -37,10 +37,10 @@
     }
     else
     {
-        <div class="lp-card-grid">
+        <div class="lp-card-grid lp-card-grid-fill">
             @foreach (var founder in Model.Founders)
             {
-                <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor)" />
+                <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor, HasPhoto: founder.PhotoAddressKey is not null)" />
             }
         </div>
     }

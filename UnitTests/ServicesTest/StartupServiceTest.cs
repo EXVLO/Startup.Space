@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using StartupLab.Models.Entities;
 using StartupLab.Repositories.Categories.Interfaces;
@@ -5,7 +6,9 @@ using StartupLab.Repositories.StartupDocuments.Interfaces;
 using StartupLab.Repositories.StartupLinks.Interfaces;
 using StartupLab.Repositories.StartupPhotos.Interfaces;
 using StartupLab.Repositories.Startups.Interfaces;
+using StartupLab.Repositories.StartupVideos.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
 using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Startups;
@@ -24,6 +27,8 @@ public class StartupServiceTest
     private readonly IStartupDocumentReadRepository documentRead = Substitute.For<IStartupDocumentReadRepository>();
     private readonly IStartupDocumentWriteRepository documentWrite = Substitute.For<IStartupDocumentWriteRepository>();
     private readonly IStartupLinkWriteRepository linkWrite = Substitute.For<IStartupLinkWriteRepository>();
+    private readonly IStartupVideoReadRepository videoRead = Substitute.For<IStartupVideoReadRepository>();
+    private readonly IStartupVideoWriteRepository videoWrite = Substitute.For<IStartupVideoWriteRepository>();
     private readonly ICategoryReadRepository categories = Substitute.For<ICategoryReadRepository>();
     private readonly IUserReadRepository users = Substitute.For<IUserReadRepository>();
     private readonly IFileStorageService files = Substitute.For<IFileStorageService>();
@@ -31,7 +36,7 @@ public class StartupServiceTest
 
     public StartupServiceTest()
     {
-        service = new StartupService(startupRead, startupWrite, photoRead, photoWrite, documentRead, documentWrite, linkWrite, categories, users, files);
+        service = new StartupService(startupRead, startupWrite, photoRead, photoWrite, documentRead, documentWrite, linkWrite, videoRead, videoWrite, categories, users, files, Options.Create(new AdminOptions()));
         categories.GetCategoriesAsync(true, 0, 200, Arg.Any<CancellationToken>()).Returns([]);
     }
 
@@ -39,10 +44,10 @@ public class StartupServiceTest
     public async Task GetStartupsPage_DropsAnUnknownCategoryAndAnInactiveFounder()
     {
         users.GetByIdAsync(4, Arg.Any<CancellationToken>()).Returns(new User { Id = 4, Name = "Ada", IsActive = false });
-        startupRead.CountStartupsAsync(true, "lab", null, null, Arg.Any<CancellationToken>()).Returns(0);
-        startupRead.GetStartupsAsync(true, "lab", null, null, 0, 12, Arg.Any<CancellationToken>()).Returns([]);
+        startupRead.CountStartupsAsync(true, "lab", null, null, null, Arg.Any<CancellationToken>()).Returns(0);
+        startupRead.GetStartupsAsync(true, "lab", null, null, null, 0, 12, Arg.Any<CancellationToken>()).Returns([]);
 
-        var page = await service.GetStartupsPageAsync("  lab  ", 99, 4, 0, CancellationToken.None);
+        var page = await service.GetStartupsPageAsync("  lab  ", null, 99, 4, 0, CancellationToken.None);
 
         Assert.Equal("lab", page.Search);
         Assert.Null(page.SelectedCategoryId);
@@ -57,13 +62,13 @@ public class StartupServiceTest
     {
         categories.GetCategoriesAsync(true, 0, 200, Arg.Any<CancellationToken>()).Returns([new Category { Id = 2, Title = "Fintech", IsActive = true }]);
         users.GetByIdAsync(4, Arg.Any<CancellationToken>()).Returns(new User { Id = 4, Name = "Ada", Surname = "Lovelace", IsActive = true });
-        startupRead.CountStartupsAsync(true, null, 2, 4, Arg.Any<CancellationToken>()).Returns(13);
-        startupRead.GetStartupsAsync(true, null, 2, 4, 12, 12, Arg.Any<CancellationToken>()).Returns(
+        startupRead.CountStartupsAsync(true, null, 2, 4, null, Arg.Any<CancellationToken>()).Returns(13);
+        startupRead.GetStartupsAsync(true, null, 2, 4, null, 12, 12, Arg.Any<CancellationToken>()).Returns(
         [
             new Startup { Id = 8, Name = "Lab", Photos = [], StartupCategories = [] }
         ]);
 
-        var page = await service.GetStartupsPageAsync("   ", 2, 4, 99, CancellationToken.None);
+        var page = await service.GetStartupsPageAsync("   ", null, 2, 4, 99, CancellationToken.None);
 
         Assert.Null(page.Search);
         Assert.Equal(2, page.SelectedCategoryId);
@@ -347,7 +352,83 @@ public class StartupServiceTest
         AllowEdit(1, isFounder: true);
         var upload = new FileUpload("notes.txt", 4, () => new MemoryStream("text"u8.ToArray()));
 
-        Assert.Equal(StartupChange.InvalidFile, await service.SetCoverAsync(1, 8, upload, CancellationToken.None));
+        Assert.Equal(StartupChange.InvalidFile, await service.SetCoverAsync(1, 8, upload, null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SetCover_SavesTheCoverAndTheLogoAndRemovesTheOldOnes()
+    {
+        AllowEdit(1, isFounder: true);
+        photoRead.GetByStartupIdAsync(8, Arg.Any<CancellationToken>()).Returns(
+        [
+            new StartupPhoto { Id = 1, StartupId = 8, IsPrimary = true, Title = "Cover", AddressKey = "startups/8/cover/old.jpg" },
+            new StartupPhoto { Id = 2, StartupId = 8, Title = "Logo", AddressKey = "startups/8/logo/old.jpg" },
+            new StartupPhoto { Id = 3, StartupId = 8, AddressKey = "startups/8/photos/keep.jpg" }
+        ]);
+        files.SaveAsync(Arg.Any<byte[]>(), "startups/8/cover", ".jpg", Arg.Any<CancellationToken>()).Returns("startups/8/cover/new.jpg");
+        files.SaveAsync(Arg.Any<byte[]>(), "startups/8/logo", ".jpg", Arg.Any<CancellationToken>()).Returns("startups/8/logo/new.jpg");
+        photoWrite.AddAsync(8, "startups/8/cover/new.jpg", "Cover", null, 0, Arg.Any<CancellationToken>()).Returns(new StartupPhoto { Id = 10, StartupId = 8 });
+        photoWrite.AddAsync(8, "startups/8/logo/new.jpg", "Logo", null, 0, Arg.Any<CancellationToken>()).Returns(new StartupPhoto { Id = 11, StartupId = 8 });
+        photoWrite.DeleteAsync(8, 1, Arg.Any<CancellationToken>()).Returns("startups/8/cover/old.jpg");
+        photoWrite.DeleteAsync(8, 2, Arg.Any<CancellationToken>()).Returns("startups/8/logo/old.jpg");
+
+        var result = await service.SetCoverAsync(1, 8, TestImages.Png("cover.png", 800, 450), new ImageCrop(0.1, 0.1, 0.4), CancellationToken.None);
+
+        Assert.Equal(StartupChange.Saved, result);
+        await photoWrite.Received(1).SetPrimaryAsync(8, 10, Arg.Any<CancellationToken>());
+        files.Received(1).Delete("startups/8/cover/old.jpg");
+        files.Received(1).Delete("startups/8/logo/old.jpg");
+        await photoWrite.DidNotReceive().DeleteAsync(8, 3, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AddPhoto_RejectsAFullGalleryAndSavesAnImage()
+    {
+        AllowEdit(1, isFounder: true);
+        photoRead.GetByStartupIdAsync(8, Arg.Any<CancellationToken>()).Returns(
+            Enumerable.Range(1, StartupLimits.MaxPhotos).Select(i => new StartupPhoto { Id = i, StartupId = 8, DisplayOrder = i }).ToList());
+        Assert.Equal(StartupChange.LimitReached, await service.AddPhotoAsync(1, 8, TestImages.Png("a.png", 50, 50), CancellationToken.None));
+
+        photoRead.GetByStartupIdAsync(8, Arg.Any<CancellationToken>()).Returns(
+            [new StartupPhoto { Id = 1, StartupId = 8, IsPrimary = true, Title = "Cover", DisplayOrder = 0 }, new StartupPhoto { Id = 2, StartupId = 8, DisplayOrder = 4 }]);
+        files.SaveAsync(Arg.Any<byte[]>(), "startups/8/photos", ".jpg", Arg.Any<CancellationToken>()).Returns("startups/8/photos/new.jpg");
+
+        Assert.Equal(StartupChange.Saved, await service.AddPhotoAsync(1, 8, TestImages.Png("a.png", 50, 50), CancellationToken.None));
+        await photoWrite.Received(1).AddAsync(8, "startups/8/photos/new.jpg", null, null, 5, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RemovePhoto_RefusesTheCoverAndTheLogo()
+    {
+        AllowEdit(1, isFounder: true);
+        photoRead.GetByIdAsync(8, 1, Arg.Any<CancellationToken>()).Returns(new StartupPhoto { Id = 1, StartupId = 8, IsPrimary = true, Title = "Cover" });
+        photoRead.GetByIdAsync(8, 2, Arg.Any<CancellationToken>()).Returns(new StartupPhoto { Id = 2, StartupId = 8, Title = "Logo" });
+        photoRead.GetByIdAsync(8, 3, Arg.Any<CancellationToken>()).Returns(new StartupPhoto { Id = 3, StartupId = 8 });
+        photoWrite.DeleteAsync(8, 3, Arg.Any<CancellationToken>()).Returns("startups/8/photos/3.jpg");
+
+        Assert.Equal(StartupChange.NotFound, await service.RemovePhotoAsync(1, 8, 1, CancellationToken.None));
+        Assert.Equal(StartupChange.NotFound, await service.RemovePhotoAsync(1, 8, 2, CancellationToken.None));
+        Assert.Equal(StartupChange.Saved, await service.RemovePhotoAsync(1, 8, 3, CancellationToken.None));
+        files.Received(1).Delete("startups/8/photos/3.jpg");
+    }
+
+    [Fact]
+    public async Task AddVideo_AcceptsAnMp4AndRejectsOtherFilesAndAFullList()
+    {
+        AllowEdit(1, isFounder: true);
+        videoRead.GetByStartupIdAsync(8, Arg.Any<CancellationToken>()).Returns([]);
+        files.SaveAsync(Arg.Any<Stream>(), "startups/8/videos", ".mp4", Arg.Any<CancellationToken>()).Returns("startups/8/videos/a.mp4");
+        byte[] mp4 = [0, 0, 0, 24, .. "ftypisom"u8.ToArray(), 0, 0, 0, 0];
+        var video = new FileUpload("demo.mp4", mp4.Length, () => new MemoryStream(mp4));
+        var fake = new FileUpload("demo.mp4", 4, () => new MemoryStream("text"u8.ToArray()));
+
+        Assert.Equal(StartupChange.Saved, await service.AddVideoAsync(1, 8, video, CancellationToken.None));
+        await videoWrite.Received(1).AddAsync(8, "startups/8/videos/a.mp4", null, null, 1, Arg.Any<CancellationToken>());
+        Assert.Equal(StartupChange.InvalidFile, await service.AddVideoAsync(1, 8, fake, CancellationToken.None));
+
+        videoRead.GetByStartupIdAsync(8, Arg.Any<CancellationToken>()).Returns(
+            Enumerable.Range(1, StartupLimits.MaxVideos).Select(i => new StartupVideo { Id = i, StartupId = 8 }).ToList());
+        Assert.Equal(StartupChange.LimitReached, await service.AddVideoAsync(1, 8, video, CancellationToken.None));
     }
 
     [Fact]

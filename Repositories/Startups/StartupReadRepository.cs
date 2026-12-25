@@ -33,16 +33,16 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
             .AsSplitQuery()
             .SingleOrDefaultAsync(st => st.Id == startupId, cancellationToken);
 
-    public async Task<IReadOnlyList<Startup>> GetStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, int skip, int take, CancellationToken cancellationToken) =>
-        await WithCardData(Filter(isActive, search, categoryId, founderId))
+    public async Task<IReadOnlyList<Startup>> GetStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, string? founderSearch, int skip, int take, CancellationToken cancellationToken) =>
+        await WithCardData(Filter(isActive, search, categoryId, founderId, founderSearch))
             .OrderBy(st => st.Name)
             .ThenBy(st => st.Id)
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public async Task<int> CountStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, CancellationToken cancellationToken) =>
-        await Filter(isActive, search, categoryId, founderId).CountAsync(cancellationToken);
+    public async Task<int> CountStartupsAsync(bool isActive, string? search, int? categoryId, int? founderId, string? founderSearch, CancellationToken cancellationToken) =>
+        await Filter(isActive, search, categoryId, founderId, founderSearch).CountAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Startup>> GetByFounderAsync(int userId, int max, CancellationToken cancellationToken) =>
         await WithCardData(context.Startups.Where(st => st.UserStartups.Any(us => us.UserId == userId)))
@@ -87,7 +87,7 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
         return query.Where(st => EF.Functions.ILike(st.Name, pattern, LikeEscapeCharacter));
     }
 
-    private IQueryable<Startup> Filter(bool isActive, string? search, int? categoryId, int? founderId)
+    private IQueryable<Startup> Filter(bool isActive, string? search, int? categoryId, int? founderId, string? founderSearch)
     {
         var query = context.Startups.Where(st => st.IsActive == isActive);
 
@@ -107,6 +107,16 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
             query = query.Where(st => st.UserStartups.Any(us => us.UserId == founderId));
         }
 
+        if (!string.IsNullOrWhiteSpace(founderSearch))
+        {
+            var pattern = $"%{EscapeLikePattern(founderSearch.Trim())}%";
+            query = query.Where(st => st.UserStartups.Any(us =>
+                us.User.IsActive && us.User.IsUser
+                && (EF.Functions.ILike(us.User.Name, pattern, LikeEscapeCharacter)
+                    || (us.User.Surname != null && EF.Functions.ILike(us.User.Surname, pattern, LikeEscapeCharacter))
+                    || (us.User.Surname != null && EF.Functions.ILike(us.User.Name + " " + us.User.Surname, pattern, LikeEscapeCharacter)))));
+        }
+
         return query;
     }
 
@@ -116,6 +126,7 @@ public class StartupReadRepository(ApplicationDbContext context) : IStartupReadR
             .Include(st => st.Photos.Where(p => p.IsPrimary))
             .Include(st => st.StartupCategories.OrderBy(sc => sc.CategoryId))
                 .ThenInclude(sc => sc.Category)
+            .Include(st => st.Creator)
             .AsSplitQuery();
 
     private static string EscapeLikePattern(string value) =>

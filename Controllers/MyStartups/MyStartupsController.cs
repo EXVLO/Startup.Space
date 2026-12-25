@@ -19,6 +19,7 @@ public class MyStartupsController(IStartupService startupService) : Controller
     private const long MaxCreateRequestBytes = 64 * 1024 * 1024;
     private const long MaxDocumentRequestBytes = UploadRules.MaxDocumentBytes * 2;
     private const long MaxCoverRequestBytes = UploadRules.MaxCoverBytes * 2;
+    private const long MaxVideoRequestBytes = UploadRules.MaxVideoBytes + 1024 * 1024;
 
     [HttpGet("")]
     public async Task<IActionResult> Index(string? search, int? categoryId, CancellationToken cancellationToken)
@@ -48,7 +49,7 @@ public class MyStartupsController(IStartupService startupService) : Controller
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxCreateRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxCreateRequestBytes)]
-    public async Task<IActionResult> New(StartupCreateViewModel model, IFormFile? cover, List<IFormFile>? documents, CancellationToken cancellationToken)
+    public async Task<IActionResult> New(StartupCreateViewModel model, IFormFile? cover, double? cropX, double? cropY, double? cropSize, List<IFormFile>? documents, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
@@ -72,7 +73,8 @@ public class MyStartupsController(IStartupService startupService) : Controller
             model.CategoryIds,
             cover is { Length: > 0 } ? ToUpload(cover) : null,
             (documents ?? []).Where(d => d.Length > 0).Select(ToUpload).ToList(),
-            links), cancellationToken);
+            links,
+            ImageCrop.From(cropX, cropY, cropSize)), cancellationToken);
 
         if (result.StartupId is not int startupId)
         {
@@ -131,7 +133,7 @@ public class MyStartupsController(IStartupService startupService) : Controller
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxCoverRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxCoverRequestBytes)]
-    public async Task<IActionResult> Cover(int startupId, IFormFile? cover, CancellationToken cancellationToken)
+    public async Task<IActionResult> Cover(int startupId, IFormFile? cover, double? cropX, double? cropY, double? cropSize, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
@@ -143,8 +145,74 @@ public class MyStartupsController(IStartupService startupService) : Controller
             return Back(startupId, StartupChange.InvalidFile, "");
         }
 
-        var result = await startupService.SetCoverAsync(userId, startupId, ToUpload(cover), cancellationToken);
-        return Back(startupId, result, "Cover photo saved.");
+        var result = await startupService.SetCoverAsync(userId, startupId, ToUpload(cover), ImageCrop.From(cropX, cropY, cropSize), cancellationToken);
+        return Back(startupId, result, "Cover photo and logo saved.");
+    }
+
+    [HttpPost("{startupId:int}/Photos")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxCoverRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxCoverRequestBytes)]
+    public async Task<IActionResult> AddPhoto(int startupId, IFormFile? photo, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        if (photo is not { Length: > 0 })
+        {
+            return Back(startupId, StartupChange.InvalidFile, "");
+        }
+
+        var result = await startupService.AddPhotoAsync(userId, startupId, ToUpload(photo), cancellationToken);
+        return Back(startupId, result, "Photo added.");
+    }
+
+    [HttpPost("{startupId:int}/Videos")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxVideoRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxVideoRequestBytes)]
+    public async Task<IActionResult> AddVideo(int startupId, IFormFile? video, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        if (video is not { Length: > 0 })
+        {
+            return Back(startupId, StartupChange.InvalidFile, "");
+        }
+
+        var result = await startupService.AddVideoAsync(userId, startupId, ToUpload(video), cancellationToken);
+        return Back(startupId, result, "Video added.");
+    }
+
+    [HttpPost("{startupId:int}/Videos/{videoId:int}/Remove")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveVideo(int startupId, int videoId, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        var result = await startupService.RemoveVideoAsync(userId, startupId, videoId, cancellationToken);
+        return Back(startupId, result, "Video removed.");
+    }
+
+    [HttpPost("{startupId:int}/Photos/{photoId:int}/Remove")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemovePhoto(int startupId, int photoId, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
+        {
+            return Redirect("/Login");
+        }
+
+        var result = await startupService.RemovePhotoAsync(userId, startupId, photoId, cancellationToken);
+        return Back(startupId, result, "Photo removed.");
     }
 
     [HttpPost("{startupId:int}/Cover/Remove")]
@@ -341,10 +409,10 @@ public class MyStartupsController(IStartupService startupService) : Controller
     private static string ErrorMessage(StartupChange result) =>
         result switch
         {
-            StartupChange.InvalidFile => "Choose a valid file: a cover photo must be JPG, PNG or WebP up to 5 MB and 40 megapixels, a document PDF, Word, PowerPoint or Excel up to 10 MB.",
+            StartupChange.InvalidFile => "Choose a valid file: a photo must be JPG, PNG or WebP up to 5 MB and 40 megapixels, a video MP4 or WebM up to 50 MB, a document PDF, Word, PowerPoint or Excel up to 10 MB.",
             StartupChange.InvalidLink => "Links must be full web addresses starting with http:// or https://.",
             StartupChange.InvalidRole => $"A role can be at most {StartupRoles.MaxLength} characters.",
-            StartupChange.LimitReached => $"A startup can have at most {StartupLimits.MaxDocuments} documents, {StartupLimits.MaxLinks} links and {StartupLimits.MaxMembers} team members.",
+            StartupChange.LimitReached => $"A startup can have at most {StartupLimits.MaxPhotos} photos, {StartupLimits.MaxVideos} videos, {StartupLimits.MaxDocuments} documents, {StartupLimits.MaxLinks} links and {StartupLimits.MaxMembers} team members.",
             StartupChange.UserNotFound => "No active account has that email.",
             StartupChange.AlreadyMember => "That person is already on the team.",
             StartupChange.CreatorMustTransferFirst => "The creator can't leave or be removed. Give the creator role to another member first.",

@@ -39,6 +39,11 @@ public interface IAdminService
     Task<AdminResult> SetInvestorAsync(int userId, bool isInvestor, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks or unmarks the account as a user. Only users are shown as founders. Returns <see cref="AdminResult.NotFound"/> if the user doesn't exist.
+    /// </summary>
+    Task<AdminResult> SetUserAsync(int userId, bool isUser, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gives or removes the admin role. An admin can't remove their own role, and the last active admin can't be removed.
     /// </summary>
     Task<AdminResult> SetAdminAsync(int actorUserId, int userId, bool isAdmin, CancellationToken cancellationToken);
@@ -49,12 +54,12 @@ public interface IAdminService
     Task<AdminResult> ActivateAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Makes the user inactive. An admin can't deactivate themselves, and the last active admin can't be deactivated.
+    /// Makes the user inactive. An admin can't deactivate themselves, the last active admin, or the bootstrap admin.
     /// </summary>
     Task<AdminResult> DeactivateAsync(int actorUserId, int userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the user for good, and their stored photo. An admin can't delete themselves, and the last active admin can't be deleted.
+    /// Deletes the user for good, and their stored photo. An admin can't delete themselves, the last active admin, or the bootstrap admin.
     /// </summary>
     Task<AdminResult> DeleteAsync(int actorUserId, int userId, CancellationToken cancellationToken);
 }

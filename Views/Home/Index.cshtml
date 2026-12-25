@@ -122,12 +122,12 @@
         @foreach (var startup in Model.Startups)
         {
             <article class="lp-startup-card">
-                <div class="lp-startup-cover">
+                <a class="lp-startup-cover" href="/Startups/@startup.Id" tabindex="-1" aria-hidden="true">
                     @if (startup.HasCover)
                     {
                         <img src="/Startups/@startup.Id/Cover" alt="" loading="lazy" />
                     }
-                </div>
+                </a>
                 <div class="lp-startup-body">
                     @if (startup.Category is not null || startup.Status is not null)
                     {
@@ -144,8 +144,8 @@
                     }
                     <h3 class="lp-h4">@startup.Name</h3>
                     <p class="lp-startup-text">@startup.Description</p>
-                    <a class="lp-link lp-link-14" href="/Startups/@startup.Id">
-                        View profile
+                    <a class="lp-link lp-link-14 lp-card-link" href="/Startups/@startup.Id">
+                        View startup
                         <svg class="lp-icon lp-icon-16"><use href="@(icons)#arrow-up-right" /></svg>
                     </a>
                 </div>

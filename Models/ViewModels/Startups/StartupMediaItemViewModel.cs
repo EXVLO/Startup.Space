@@ -12,6 +12,11 @@ public class StartupMediaItemViewModel
     /// </summary>
     public string AddressKey { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Where the browser loads the picture or video.
+    /// </summary>
+    public string? Url { get; init; }
+
     public string? Title { get; init; }
 
     public string? Description { get; init; }

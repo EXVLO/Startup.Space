@@ -9,6 +9,10 @@
       ViewData["Width"]   - "narrow" puts the page in a small white card (forms such as Login), "text" in a wider one
                             for reading (FAQ, Privacy); by default the page uses the full width
       ViewData["Bare"]    - true for a page that draws its own top and sections (the home page)
+      ViewData["BandImage"] - the address of the band's background picture, shown in purple; by default the home
+                            page's hero photo
+    A page can also define two sections: "HeadingMedia", a round picture left of the heading (a logo or profile photo),
+    and "HeadingAside", small items (a tag, a button) shown on the heading's first line.
 *@
 @{
     var bare = ViewData["Bare"] as bool? == true;
@@ -16,6 +20,7 @@
     var eyebrow = ViewData["Eyebrow"] as string;
     var lead = ViewData["Lead"] as string;
     var title = ViewData["Title"] as string;
+    var bandImage = ViewData["BandImage"] as string;
     var width = (ViewData["Width"] as string) switch
     {
         "narrow" => "lp-page-card lp-page-narrow",
@@ -47,16 +52,30 @@
         }
         else
         {
-            <header class="lp-band">
-                @if (!string.IsNullOrEmpty(eyebrow))
-                {
-                    <p class="lp-eyebrow lp-eyebrow-light">@eyebrow</p>
-                }
-                <h1 class="lp-band-title">@heading</h1>
-                @if (!string.IsNullOrEmpty(lead))
-                {
-                    <p class="lp-band-lead">@lead</p>
-                }
+            <header class="lp-band" style="@(bandImage is null ? null : $"--band-image: url('{bandImage}')")">
+                <div class="lp-band-row">
+                    @if (IsSectionDefined("HeadingMedia"))
+                    {
+                        <div class="lp-band-media">@await RenderSectionAsync("HeadingMedia")</div>
+                    }
+                    <div class="lp-band-text">
+                        @if (!string.IsNullOrEmpty(eyebrow))
+                        {
+                            <p class="lp-eyebrow lp-eyebrow-light">@eyebrow</p>
+                        }
+                        <div class="lp-band-heading">
+                            <h1 class="lp-band-title">@heading</h1>
+                            @if (IsSectionDefined("HeadingAside"))
+                            {
+                                <div class="lp-band-aside">@await RenderSectionAsync("HeadingAside")</div>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(lead))
+                        {
+                            <p class="lp-band-lead">@lead</p>
+                        }
+                    </div>
+                </div>
             </header>
             <div class="lp-page">
                 @if (width is null)
@@ -76,6 +95,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/photo-crop.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

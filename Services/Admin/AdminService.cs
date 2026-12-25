@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using StartupLab.Models.Entities;
 using StartupLab.Models.ViewModels.Admin;
 using StartupLab.Repositories.Startups.Interfaces;
@@ -10,9 +11,11 @@ namespace StartupLab.Services.Admin;
 /// <summary>
 /// Implementation of <see cref="IAdminService"/>.
 /// </summary>
-public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepository userWriteRepository, IStartupReadRepository startupReadRepository, IFileStorageService fileStorage) : IAdminService
+public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepository userWriteRepository, IStartupReadRepository startupReadRepository, IFileStorageService fileStorage, IOptions<AdminOptions> adminOptions) : IAdminService
 {
     private const int PageSize = 12;
+
+    private readonly string? bootstrapEmail = adminOptions.Value.NormalizedBootstrapEmail;
 
     public async Task<bool> IsActiveAdminAsync(int userId, CancellationToken cancellationToken)
     {
@@ -81,6 +84,9 @@ public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepo
     public async Task<AdminResult> SetInvestorAsync(int userId, bool isInvestor, CancellationToken cancellationToken) =>
         await userWriteRepository.SetInvestorAsync(userId, isInvestor, cancellationToken) ? AdminResult.Saved : AdminResult.NotFound;
 
+    public async Task<AdminResult> SetUserAsync(int userId, bool isUser, CancellationToken cancellationToken) =>
+        await userWriteRepository.SetUserAsync(userId, isUser, cancellationToken) ? AdminResult.Saved : AdminResult.NotFound;
+
     public async Task<AdminResult> SetAdminAsync(int actorUserId, int userId, bool isAdmin, CancellationToken cancellationToken)
     {
         var user = await userReadRepository.GetByIdAsync(userId, cancellationToken);
@@ -134,7 +140,7 @@ public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepo
     }
 
     /// <summary>
-    /// Stops an admin from removing their own account, and from removing the last active admin.
+    /// Stops an admin from removing their own account, the last active admin, or the bootstrap admin.
     /// </summary>
     private async Task<AdminResult?> BlockRemovingAsync(int actorUserId, int userId, CancellationToken cancellationToken)
     {
@@ -149,7 +155,7 @@ public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepo
             return AdminResult.NotFound;
         }
 
-        if (await IsLastActiveAdminAsync(user, cancellationToken))
+        if (IsBootstrapAdmin(user) || await IsLastActiveAdminAsync(user, cancellationToken))
         {
             return AdminResult.NotAllowed;
         }
@@ -160,7 +166,10 @@ public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepo
     private async Task<bool> IsLastActiveAdminAsync(User user, CancellationToken cancellationToken) =>
         user.IsAdmin && user.IsActive && await userReadRepository.CountActiveAdminsAsync(cancellationToken) <= 1;
 
-    private static AdminUserItemViewModel ToUser(User user) =>
+    private bool IsBootstrapAdmin(User user) =>
+        bootstrapEmail is not null && user.NormalizedEmail == bootstrapEmail;
+
+    private AdminUserItemViewModel ToUser(User user) =>
         new()
         {
             Id = user.Id,
@@ -170,6 +179,8 @@ public class AdminService(IUserReadRepository userReadRepository, IUserWriteRepo
             IsActive = user.IsActive,
             IsMentor = user.IsMentor,
             IsInvestor = user.IsInvestor,
-            IsAdmin = user.IsAdmin
+            IsAdmin = user.IsAdmin,
+            IsUser = user.IsUser,
+            IsBootstrapAdmin = IsBootstrapAdmin(user)
         };
 }

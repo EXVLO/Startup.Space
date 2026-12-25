@@ -2,9 +2,12 @@
 @model StartupLab.Models.ViewModels.Founders.FounderListViewModel
 @{
     ViewData["Title"] = "Founders";
-    ViewData["Eyebrow"] = "Community";
+    ViewData["Heading"] = "All founders";
+    ViewData["Eyebrow"] = "Startups & Founders";
     ViewData["Lead"] = "The people building startups at Startup.Lab.";
 }
+
+<p class="mb-3"><a href="/Community">&larr; Back to Startups &amp; Founders</a></p>
 
 <form method="get" action="/Founders" class="row g-2 mb-3">
     <div class="col-md-10">
@@ -24,7 +27,7 @@ else
     <div class="lp-card-grid lp-card-grid-4">
         @foreach (var founder in Model.Items)
         {
-            <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor)" />
+            <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor, HasPhoto: founder.PhotoAddressKey is not null)" />
         }
     </div>
 }

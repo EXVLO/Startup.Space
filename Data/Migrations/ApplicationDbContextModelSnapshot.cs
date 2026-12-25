@@ -1250,6 +1250,10 @@ namespace StartupLab.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_mentor");
 
+                    b.Property<bool>("IsUser")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_user");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("lockout_enabled");
@@ -1404,6 +1408,10 @@ namespace StartupLab.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("address_key");
+
+                    b.Property<string>("CardAddressKey")
+                        .HasColumnType("text")
+                        .HasColumnName("card_address_key");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")

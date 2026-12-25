@@ -1,0 +1,23 @@
+@model StartupLab.Models.ViewModels.Shared.PhotoCropViewModel
+@* A picture upload with one preview per shape. Drag the picture and use the slider to choose what each preview shows;
+   wwwroot/js/photo-crop.js fills each preview's three hidden fields. Without JavaScript, the middle is used. *@
+<div class="lp-crop" data-photo-crop>
+    <input class="form-control" type="file" name="@Model.InputName" accept="@StartupLab.Services.FileStorage.UploadRules.CoverAccept" required="@Model.IsRequired" />
+    <div class="form-text">@Model.Hint</div>
+    <div class="lp-crop-stage" hidden>
+        @foreach (var frame in Model.Frames)
+        {
+            <div class="lp-crop-frame" data-crop-frame data-aspect="@frame.Aspect.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <p class="lp-crop-label">@frame.Label</p>
+                <div class="lp-crop-view @(frame.IsRound ? "is-round" : null)" title="Drag to move the picture" style="aspect-ratio: @frame.Aspect.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <img alt="" draggable="false" />
+                </div>
+                <input class="form-range" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom for @frame.Label" data-crop-zoom />
+                <input type="hidden" name="@(frame.FieldPrefix)X" data-crop-x />
+                <input type="hidden" name="@(frame.FieldPrefix)Y" data-crop-y />
+                <input type="hidden" name="@(frame.FieldPrefix)Size" data-crop-size />
+            </div>
+        }
+        <p class="form-text mb-0">Drag the picture in each frame and use the slider to zoom.</p>
+    </div>
+</div>

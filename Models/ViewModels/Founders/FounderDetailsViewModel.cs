@@ -31,9 +31,9 @@ public class FounderDetailsViewModel
     public IReadOnlyList<StartupCardViewModel> Startups { get; init; } = [];
 
     /// <summary>
-    /// True when the founder has more active startups than <see cref="Startups"/> shows.
+    /// How many active startups the founder has in total. <see cref="Startups"/> shows only the first few.
     /// </summary>
-    public bool HasMoreStartups { get; init; }
+    public int StartupCount { get; init; }
 
     /// <summary>
     /// The founder's experience entries, oldest first. Empty when they have none.

@@ -1,6 +1,8 @@
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using StartupLab.Repositories.Startups.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
 using StartupLab.Services.Community;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -20,7 +22,8 @@ public class HeroServiceTest
             Substitute.For<IStartupReadRepository>(),
             startups,
             Substitute.For<IUserReadRepository>(),
-            users);
+            users,
+            Options.Create(new AdminOptions()));
     }
 
     [Fact]

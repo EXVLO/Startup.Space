@@ -22,6 +22,11 @@ public class StartupFounderViewModel
     public bool IsCreator { get; init; }
 
     /// <summary>
+    /// True when the person's founder profile is public, so their name links to it.
+    /// </summary>
+    public bool IsPublic { get; init; }
+
+    /// <summary>
     /// Key of the person's photo file, or null if they have none.
     /// </summary>
     public string? PhotoAddressKey { get; init; }

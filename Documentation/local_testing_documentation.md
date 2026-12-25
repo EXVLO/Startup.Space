@@ -57,6 +57,22 @@ dotnet run
 
 Open `http://localhost:5226`. `dotnet run` uses the Development settings, including the connection string. Starting the app without that environment leaves the connection string empty and registration fails before it can reach PostgreSQL.
 
+### Demo data
+
+To see the pages full of content, start the site once with:
+
+```bash
+dotnet run -- --DemoData:Seed=true
+```
+
+This adds 40 made-up people (6 mentors, 2 investors, 3 archived), 40 startups with teams, categories, generated cover pictures and checklist progress (5 of them archived), and 18 news items with pictures and tags. People get generated profile photos, and each startup a logo and four gallery photos. Missing categories and tags are added. Highlighted startups, highlighted founders and the featured news are only set when none exist yet. Running it again while the demo data is there only adds pictures that are missing (profile photos, startup logos and four gallery photos per startup), so older demo data catches up with new picture features. It only works in Development.
+
+Every demo account has an email at `demo.startuplab.dev` (for example `ada.lovelace@demo.startuplab.dev`) and the password `Demo-pass-1`; the login code arrives in Mailpit. To remove the demo people, their startups, the demo news and the pictures again:
+
+```bash
+dotnet run -- --DemoData:Remove=true
+```
+
 ## 4. Uploaded files
 
 Cover photos and documents are saved in `App_Data/uploads` inside the project folder. The folder is created on the first upload and is ignored by git. To start over, delete the folder together with the startups that use it (their rows still point to the files), or recreate the database.

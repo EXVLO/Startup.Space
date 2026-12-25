@@ -34,6 +34,11 @@ public class User : IdentityUser<int>
     public bool IsAdmin { get; set; } = false;
 
     /// <summary>
+    /// True when this person is shown as a founder on the public pages. An admin can unmark an admin-only account.
+    /// </summary>
+    public bool IsUser { get; set; } = true;
+
+    /// <summary>
     /// False when the account is deactivated.
     /// </summary>
     public bool IsActive { get; set; } = true;

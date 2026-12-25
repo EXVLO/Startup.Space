@@ -60,27 +60,88 @@
 </section>
 
 <section class="border rounded p-3 mb-4">
-    <h2 class="h4">Cover photo</h2>
+    <h2 class="h4">Cover photo and logo</h2>
     @if (Model.CoverUrl is not null)
     {
-        <div class="d-flex align-items-center gap-3 mb-3">
-            <span>A cover photo is set.</span>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <img src="@Model.CoverUrl" alt="Cover photo" class="rounded" style="width: 200px; aspect-ratio: 16 / 9; object-fit: cover;" />
+            <div class="lp-avatar lp-avatar-small"><img src="@(Model.LogoUrl ?? Model.CoverUrl)" alt="Logo" /></div>
             <form method="post" action="@baseUrl/Cover/Remove">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-outline-danger">Remove cover</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove cover and logo</button>
             </form>
         </div>
     }
-    <form method="post" action="@baseUrl/Cover" enctype="multipart/form-data" class="row g-2">
+    <form method="post" action="@baseUrl/Cover" enctype="multipart/form-data">
         @Html.AntiForgeryToken()
-        <div class="col-md-9">
-            <input class="form-control" type="file" name="cover" accept="@UploadRules.CoverAccept" required />
-            <div class="form-text">JPG, PNG or WebP, up to 5 MB and 40 megapixels. It is cropped to 16:9 and resized to 1200 x 675.</div>
-        </div>
-        <div class="col-md-3">
-            <button type="submit" class="btn btn-primary w-100">@(Model.CoverUrl is null ? "Upload cover" : "Replace cover")</button>
-        </div>
+        <partial name="_PhotoCrop" model="@(StartupLab.Models.ViewModels.Shared.PhotoCropViewModel.Round("cover", true, "JPG, PNG or WebP, up to 5 MB and 40 megapixels. The whole picture becomes the 16:9 cover behind the name; the part in the circle becomes the logo."))" />
+        <button type="submit" class="btn btn-primary mt-3">@(Model.CoverUrl is null ? "Upload cover" : "Replace cover")</button>
     </form>
+</section>
+
+<section class="border rounded p-3 mb-4">
+    <h2 class="h4">Photos and videos</h2>
+    <p class="text-muted small">They are shown in the big viewer at the top of the startup page.</p>
+    @if (Model.Photos.Count == 0 && Model.Videos.Count == 0)
+    {
+        <p class="text-muted">No photos or videos.</p>
+    }
+    @if (Model.Videos.Count > 0)
+    {
+        <ul class="lp-photo-grid mb-3">
+            @foreach (var video in Model.Videos)
+            {
+                <li>
+                    <video src="@video.Url" preload="metadata" muted></video>
+                    <form method="post" action="@baseUrl/Videos/@video.Id/Remove">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove video</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Photos.Count > 0)
+    {
+        <ul class="lp-photo-grid mb-3">
+            @foreach (var photo in Model.Photos)
+            {
+                <li>
+                    <img src="@photo.Url" alt="Startup photo" loading="lazy" />
+                    <form method="post" action="@baseUrl/Photos/@photo.Id/Remove">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Photos.Count < StartupLimits.MaxPhotos)
+    {
+        <form method="post" action="@baseUrl/Photos" enctype="multipart/form-data" class="row g-2">
+            @Html.AntiForgeryToken()
+            <div class="col-md-9">
+                <input class="form-control" type="file" name="photo" accept="@UploadRules.CoverAccept" required />
+                <div class="form-text">JPG, PNG or WebP, up to 5 MB. Up to @StartupLimits.MaxPhotos photos.</div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Upload photo</button>
+            </div>
+        </form>
+    }
+    @if (Model.Videos.Count < StartupLimits.MaxVideos)
+    {
+        <form method="post" action="@baseUrl/Videos" enctype="multipart/form-data" class="row g-2 mt-2">
+            @Html.AntiForgeryToken()
+            <div class="col-md-9">
+                <input class="form-control" type="file" name="video" accept="@UploadRules.VideoAccept" required />
+                <div class="form-text">MP4 or WebM, up to 50 MB. Up to @StartupLimits.MaxVideos videos.</div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Upload video</button>
+            </div>
+        </form>
+    }
 </section>
 
 <section class="border rounded p-3 mb-4">

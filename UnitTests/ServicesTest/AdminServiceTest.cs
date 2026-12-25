@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using StartupLab.Models.Entities;
 using StartupLab.Repositories.Startups.Interfaces;
@@ -20,7 +21,7 @@ public class AdminServiceTest
 
     public AdminServiceTest()
     {
-        service = new AdminService(users, userWrite, startups, files);
+        service = new AdminService(users, userWrite, startups, files, Options.Create(new AdminOptions { BootstrapEmail = "root@lab.dev" }));
     }
 
     [Fact]
@@ -91,5 +92,45 @@ public class AdminServiceTest
         users.GetByIdAsync(3, Arg.Any<CancellationToken>()).Returns(new User { Id = 3, IsAdmin = true, IsActive = true });
         users.CountActiveAdminsAsync(Arg.Any<CancellationToken>()).Returns(1);
         Assert.Equal(AdminResult.NotAllowed, await service.DeleteAsync(1, 3, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DeactivateAndDelete_RefuseTheBootstrapAdminEvenWhenOtherAdminsExist()
+    {
+        users.GetByIdAsync(4, Arg.Any<CancellationToken>()).Returns(new User { Id = 4, IsAdmin = true, IsActive = true, NormalizedEmail = "ROOT@LAB.DEV" });
+        users.CountActiveAdminsAsync(Arg.Any<CancellationToken>()).Returns(3);
+
+        Assert.Equal(AdminResult.NotAllowed, await service.DeactivateAsync(1, 4, CancellationToken.None));
+        Assert.Equal(AdminResult.NotAllowed, await service.DeleteAsync(1, 4, CancellationToken.None));
+        await userWrite.DidNotReceiveWithAnyArgs().DeactivateAsync(0, CancellationToken.None);
+        await userWrite.DidNotReceiveWithAnyArgs().DeleteAsync(0, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Deactivate_AllowsAnotherAdminWhenMoreThanOneIsActive()
+    {
+        users.GetByIdAsync(5, Arg.Any<CancellationToken>()).Returns(new User { Id = 5, IsAdmin = true, IsActive = true, NormalizedEmail = "SECOND@LAB.DEV" });
+        users.CountActiveAdminsAsync(Arg.Any<CancellationToken>()).Returns(2);
+        userWrite.DeactivateAsync(5, Arg.Any<CancellationToken>()).Returns(true);
+
+        Assert.Equal(AdminResult.Saved, await service.DeactivateAsync(1, 5, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetUsers_MarksTheBootstrapAdmin()
+    {
+        users.CountForAdminAsync(null, Arg.Any<CancellationToken>()).Returns(2);
+        users.GetForAdminAsync(null, 0, 12, Arg.Any<CancellationToken>()).Returns(
+        [
+            new User { Id = 4, Name = "Root", NormalizedEmail = "ROOT@LAB.DEV", IsAdmin = true, IsUser = false },
+            new User { Id = 5, Name = "Ada", NormalizedEmail = "ADA@LAB.DEV" }
+        ]);
+
+        var page = await service.GetUsersAsync(1, null, 1, CancellationToken.None);
+
+        Assert.True(page.Users[0].IsBootstrapAdmin);
+        Assert.False(page.Users[0].IsUser);
+        Assert.False(page.Users[1].IsBootstrapAdmin);
+        Assert.True(page.Users[1].IsUser);
     }
 }

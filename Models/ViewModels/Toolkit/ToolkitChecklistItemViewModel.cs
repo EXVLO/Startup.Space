@@ -26,4 +26,9 @@ public class ToolkitChecklistItemViewModel
     /// True when the signed-in user marked the item as done. Always false for visitors.
     /// </summary>
     public bool IsCompleted { get; init; }
+
+    /// <summary>
+    /// When the signed-in user marked the item done (UTC), or null if it isn't done.
+    /// </summary>
+    public DateTime? DateCompleted { get; init; }
 }
