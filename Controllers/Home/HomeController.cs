@@ -2,16 +2,15 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using StartupLab.Models;
 using StartupLab.Models.ViewModels.SitePages;
+using StartupLab.Services.Landing.Interfaces;
 using StartupLab.Services.SitePages.Interfaces;
 
 namespace StartupLab.Controllers.Home;
 
-public class HomeController(ISitePageService sitePageService) : Controller
+public class HomeController(ISitePageService sitePageService, ILandingService landingService) : Controller
 {
-    public IActionResult Index()
-    {
-        return View();
-    }
+    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
+        View(await landingService.GetLandingAsync(cancellationToken));
 
     [HttpGet("/PP")]
     [HttpGet("/Home/Privacy")]

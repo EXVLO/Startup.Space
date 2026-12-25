@@ -1,0 +1,65 @@
+@using StartupLab.Services.Landing
+@model StartupLab.Models.ViewModels.Landing.LandingViewModel
+@* The footer on every page. The brand text and copyright come from site_text. *@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<footer class="lp-footer">
+    <div class="lp-footer-top">
+        <div class="lp-footer-brand">
+            <img src="~/images/landing/hs-utcc-logo-white.svg" alt="Harbour.Space @@ UTCC" width="218" height="24.5" />
+            <p>
+                @foreach (var (line, i) in Model.Lines(LandingTextKeys.FooterText).Select((l, i) => (l, i)))
+                {
+                    if (i > 0)
+                    {
+                        <br />
+                    }
+                    @line
+                }
+            </p>
+        </div>
+        <div class="lp-footer-columns">
+            <div class="lp-footer-col">
+                <p class="lp-footer-head">Program</p>
+                <a href="/AboutUs">About Startup.Lab</a>
+                <a href="/#residency">Residency &amp; Journey</a>
+                <a href="/Toolkit/Pathway">Founder Pathways</a>
+                <a href="/AboutUs/Team">Team &amp; Mentors</a>
+            </div>
+            <div class="lp-footer-col">
+                <p class="lp-footer-head">Startups</p>
+                <a href="/Startups">Portfolio</a>
+                <a href="/Founders">Founders</a>
+                <a href="/Startups">Pitch Decks</a>
+                <a href="/Archive">Archive</a>
+            </div>
+            <div class="lp-footer-col">
+                <p class="lp-footer-head">Founders</p>
+                <a href="/Booking">Office Hours</a>
+                <a href="/Toolkit">Founders Toolkit</a>
+                <a href="/Toolkit/Glossary">Glossary</a>
+                <a href="/News">Updates</a>
+            </div>
+            <div class="lp-footer-col">
+                <p class="lp-footer-head">Community</p>
+                <a href="/Community">Startups &amp; Founders</a>
+                <a href="/FAQ">FAQ</a>
+                @if (signedIn)
+                {
+                    <a href="/MyStartups">My Startups</a>
+                    <a href="/Settings">Settings</a>
+                }
+                else
+                {
+                    <a href="/Login">Log in</a>
+                    <a href="/Register">Register</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="lp-footer-bottom">
+        <p>@Model.Text(LandingTextKeys.FooterCopyright)</p>
+        <p><a href="/PP">Privacy Policy</a><span class="lp-dot">·</span><a href="/FAQ">FAQ</a><span class="lp-dot">·</span>EN / TH</p>
+    </div>
+</footer>

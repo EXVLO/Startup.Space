@@ -23,6 +23,11 @@ public interface IUserWriteRepository
     Task<bool> SetInvestorAsync(int userId, bool isInvestor, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks or unmarks the user as a user, which decides whether they are shown as a founder. Returns false if the user doesn't exist.
+    /// </summary>
+    Task<bool> SetUserAsync(int userId, bool isUser, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gives or removes the admin role. Returns false if the user doesn't exist.
     /// </summary>
     Task<bool> SetAdminAsync(int userId, bool isAdmin, CancellationToken cancellationToken);

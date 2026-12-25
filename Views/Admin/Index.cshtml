@@ -1,20 +1,19 @@
+@using StartupLab.Models.ViewModels.Shared
 @{
     ViewData["Title"] = "Admin";
+    ViewData["Eyebrow"] = "Admin";
+    ViewData["Lead"] = "Manage the site: users, startups, news, pages and the Founders Toolkit.";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Admin</h1>
-
-<p>Manage the site without changing the code.</p>
-
-<ul>
-    <li><a href="/Admin/Users">Users</a> — roles, active or inactive, delete</li>
-    <li><a href="/Admin/Startups">Startups</a> — archive, reactivate, delete, edit</li>
-    <li><a href="/Admin/News">News</a> — add, edit, feature, photos and video links</li>
-    <li><a href="/Admin/Toolkit/Videos">Toolkit videos</a>, <a href="/Admin/Toolkit/Documents">documents</a> and <a href="/Admin/Toolkit/Glossary">glossary</a></li>
-    <li><a href="/Admin/Checklists/Pathway">Pathway checklist</a> and <a href="/Admin/Checklists/Startup">startup checklist</a></li>
-    <li><a href="/Admin/Categories">Categories</a> and <a href="/Admin/Tags">tags</a></li>
-    <li><a href="/Admin/Pages">About Us, Privacy Policy and FAQ</a></li>
-    <li><a href="/Admin/Hero">Community hero</a> — up to five startups and five founders</li>
-</ul>
+<div class="lp-card-grid">
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Users", "users", "Users", "Roles, active or inactive, delete.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Startups", "rocket", "Startups", "Archive, reactivate, delete, edit.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/News", "megaphone", "News", "Add, edit, feature, photos and video links.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Toolkit/Videos", "toolkit", "Toolkit", "Videos, documents and the glossary.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Checklists/Pathway", "book", "Checklists", "The pathway and startup checklists.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Categories", "folder", "Categories and tags", "The labels on startups and news.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Pages", "info", "Pages", "About Us, Privacy Policy and FAQ.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Admin/Hero", "users", "Community hero", "Up to five startups and five founders.")' />
+</div>

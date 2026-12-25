@@ -9,6 +9,8 @@ public static class StartupLimits
     public const int MaxDocuments = 20;
     public const int MaxLinks = 20;
     public const int MaxMembers = 20;
+    public const int MaxPhotos = 20;
+    public const int MaxVideos = 5;
 
     /// <summary>
     /// How many links the create form offers. More can be added on the edit page.

@@ -2,6 +2,8 @@ using StartupLab.Models.Entities;
 using StartupLab.Repositories.UserContacts.Interfaces;
 using StartupLab.Repositories.UserPhotos.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.FileStorage.Interfaces;
 using StartupLab.Services.Users.Interfaces;
 
 namespace StartupLab.Services.Users;
@@ -13,7 +15,8 @@ public class UserService(
     IUserReadRepository userReadRepository,
     IUserWriteRepository userWriteRepository,
     IUserPhotoWriteRepository userPhotoWriteRepository,
-    IUserContactWriteRepository userContactWriteRepository) : IUserService
+    IUserContactWriteRepository userContactWriteRepository,
+    IFileStorageService fileStorage) : IUserService
 {
     public async Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken) =>
         await userReadRepository.GetProfileAsync(userId, cancellationToken);
@@ -30,19 +33,76 @@ public class UserService(
         return await userWriteRepository.UpdateProfileAsync(userId, name, Normalize(surname), normalizedDescription, cancellationToken);
     }
 
-    public async Task<PhotoChange> SetPhotoAsync(int userId, string addressKey, CancellationToken cancellationToken)
+    public async Task<PhotoChange> UploadPhotoAsync(int userId, FileUpload upload, ImageCrop? crop, ImageCrop? cardCrop, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(addressKey) || await userReadRepository.GetByIdAsync(userId, cancellationToken) is null)
+        if (!UploadRules.IsAllowedCover(upload) || await userReadRepository.GetByIdAsync(userId, cancellationToken) is null)
         {
-            return new PhotoChange(false, null);
+            return new PhotoChange(false, []);
         }
 
-        var previousAddressKey = await userPhotoWriteRepository.SetByUserIdAsync(userId, addressKey.Trim(), cancellationToken);
-        return new PhotoChange(true, previousAddressKey);
+        byte[]? round;
+        byte[]? card;
+        using (var stream = upload.OpenReadStream())
+        {
+            round = PhotoImage.ToSquareJpeg(stream, crop);
+        }
+
+        using (var stream = upload.OpenReadStream())
+        {
+            card = PhotoImage.ToCardJpeg(stream, cardCrop);
+        }
+
+        if (round is null || card is null)
+        {
+            return new PhotoChange(false, []);
+        }
+
+        var addressKey = await fileStorage.SaveAsync(round, $"users/{userId}/photo", ".jpg", cancellationToken);
+        string? cardAddressKey = null;
+        IReadOnlyList<string> previousAddressKeys;
+        try
+        {
+            cardAddressKey = await fileStorage.SaveAsync(card, $"users/{userId}/photo", ".jpg", cancellationToken);
+            previousAddressKeys = await userPhotoWriteRepository.SetByUserIdAsync(userId, addressKey, cardAddressKey, cancellationToken);
+        }
+        catch
+        {
+            // Without a row pointing to them, the saved files would stay on disk for good.
+            fileStorage.Delete(addressKey);
+            if (cardAddressKey is not null)
+            {
+                fileStorage.Delete(cardAddressKey);
+            }
+
+            throw;
+        }
+
+        foreach (var previous in previousAddressKeys)
+        {
+            fileStorage.Delete(previous);
+        }
+
+        return new PhotoChange(true, previousAddressKeys);
     }
 
-    public async Task<string?> DeletePhotoAsync(int userId, CancellationToken cancellationToken) =>
-        await userPhotoWriteRepository.DeleteByUserIdAsync(userId, cancellationToken);
+    public async Task<StoredFile?> OpenPhotoAsync(int userId, bool card, CancellationToken cancellationToken)
+    {
+        var photo = (await userReadRepository.GetProfileAsync(userId, cancellationToken))?.Photo;
+        var addressKey = photo is null ? null : card ? photo.CardAddressKey ?? photo.AddressKey : photo.AddressKey;
+        var content = addressKey is null ? null : fileStorage.OpenRead(addressKey);
+        return content is null ? null : new StoredFile(content, UploadRules.ContentTypeFor(addressKey!), null);
+    }
+
+    public async Task<bool> DeletePhotoAsync(int userId, CancellationToken cancellationToken)
+    {
+        var addressKeys = await userPhotoWriteRepository.DeleteByUserIdAsync(userId, cancellationToken);
+        foreach (var addressKey in addressKeys)
+        {
+            fileStorage.Delete(addressKey);
+        }
+
+        return addressKeys.Count > 0;
+    }
 
     public async Task<UserContact?> AddContactAsync(int userId, string contactInfo, CancellationToken cancellationToken)
     {

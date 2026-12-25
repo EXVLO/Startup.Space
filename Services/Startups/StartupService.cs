@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using StartupLab.Models.Entities;
 using StartupLab.Models.ViewModels.Categories;
 using StartupLab.Models.ViewModels.MyStartups;
@@ -7,9 +8,12 @@ using StartupLab.Repositories.StartupDocuments.Interfaces;
 using StartupLab.Repositories.StartupLinks.Interfaces;
 using StartupLab.Repositories.StartupPhotos.Interfaces;
 using StartupLab.Repositories.Startups.Interfaces;
+using StartupLab.Repositories.StartupVideos.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
 using StartupLab.Services.FileStorage;
 using StartupLab.Services.FileStorage.Interfaces;
+using StartupLab.Services.Founders;
 using StartupLab.Services.Startups.Interfaces;
 
 namespace StartupLab.Services.Startups;
@@ -17,19 +21,30 @@ namespace StartupLab.Services.Startups;
 /// <summary>
 /// Implementation of <see cref="IStartupService"/>.
 /// </summary>
-public class StartupService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IStartupPhotoReadRepository photoReadRepository, IStartupPhotoWriteRepository photoWriteRepository, IStartupDocumentReadRepository documentReadRepository, IStartupDocumentWriteRepository documentWriteRepository, IStartupLinkWriteRepository linkWriteRepository, ICategoryReadRepository categoryReadRepository, IUserReadRepository userReadRepository, IFileStorageService fileStorage) : IStartupService
+public class StartupService(IStartupReadRepository startupReadRepository, IStartupWriteRepository startupWriteRepository, IStartupPhotoReadRepository photoReadRepository, IStartupPhotoWriteRepository photoWriteRepository, IStartupDocumentReadRepository documentReadRepository, IStartupDocumentWriteRepository documentWriteRepository, IStartupLinkWriteRepository linkWriteRepository, IStartupVideoReadRepository videoReadRepository, IStartupVideoWriteRepository videoWriteRepository, ICategoryReadRepository categoryReadRepository, IUserReadRepository userReadRepository, IFileStorageService fileStorage, IOptions<AdminOptions> adminOptions) : IStartupService
 {
+    private readonly string? bootstrapEmail = adminOptions.Value.NormalizedBootstrapEmail;
+
     // Page size is still open (Q-SU-12).
     private const int PageSize = 12;
     private const int MaxCategories = 200;
     private const int MaxSearchLength = 100;
     private const int MaxOwnStartups = 100;
     private const int MaxTitleLength = 200;
-    private const string CoverTitle = "Cover";
+    /// <summary>
+    /// Title of the primary photo that holds the cover.
+    /// </summary>
+    public const string CoverTitle = "Cover";
 
-    public async Task<StartupListViewModel> GetStartupsPageAsync(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
+    /// <summary>
+    /// Title of the non-primary photo that holds the round logo. Gallery photos have no title.
+    /// </summary>
+    public const string LogoTitle = "Logo";
+
+    public async Task<StartupListViewModel> GetStartupsPageAsync(string? search, string? founderSearch, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
     {
         search = CleanSearch(search);
+        founderSearch = CleanSearch(founderSearch);
 
         var categories = await categoryReadRepository.GetCategoriesAsync(true, 0, MaxCategories, cancellationToken);
         if (categoryId is not null && !categories.Any(c => c.Id == categoryId))
@@ -51,17 +66,18 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             }
         }
 
-        var total = await startupReadRepository.CountStartupsAsync(true, search, categoryId, founderId, cancellationToken);
+        var total = await startupReadRepository.CountStartupsAsync(true, search, categoryId, founderId, founderSearch, cancellationToken);
         var totalPages = Math.Max(1, (total + PageSize - 1) / PageSize);
         page = Math.Clamp(page, 1, totalPages);
 
-        var startups = await startupReadRepository.GetStartupsAsync(true, search, categoryId, founderId, (page - 1) * PageSize, PageSize, cancellationToken);
+        var startups = await startupReadRepository.GetStartupsAsync(true, search, categoryId, founderId, founderSearch, (page - 1) * PageSize, PageSize, cancellationToken);
 
         return new StartupListViewModel
         {
             Items = startups.Select(ToCard).ToList(),
             Categories = categories.Select(ToCategory).ToList(),
             Search = search,
+            FounderSearch = founderSearch,
             SelectedCategoryId = categoryId,
             SelectedFounderId = founderId,
             SelectedFounderName = founderName,
@@ -89,15 +105,11 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             IsActive = startup.IsActive,
             CanEdit = canEdit,
             CoverUrl = CoverUrl(startup),
+            LogoUrl = LogoUrl(startup),
             Founders = ToTeam(startup),
             Categories = ActiveCategories(startup),
-            Photos = startup.Photos
-                .Where(p => !p.IsPrimary)
-                .Select(p => ToMedia(p.Id, p.AddressKey, p.Title, p.Description, p.DisplayOrder, false))
-                .ToList(),
-            Videos = startup.Videos
-                .Select(v => ToMedia(v.Id, v.AddressKey, v.Title, v.Description, v.DisplayOrder, false))
-                .ToList(),
+            Photos = GalleryPhotos(startup),
+            Videos = ToVideos(startup),
             Documents = ToDocuments(startup),
             Links = ToLinks(startup)
         };
@@ -194,6 +206,9 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             },
             IsActive = startup.IsActive,
             CoverUrl = CoverUrl(startup),
+            LogoUrl = LogoUrl(startup),
+            Photos = GalleryPhotos(startup),
+            Videos = ToVideos(startup),
             Documents = ToDocuments(startup),
             Links = ToLinks(startup),
             Team = ToTeam(startup),
@@ -229,10 +244,12 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         }
 
         byte[]? cover = null;
+        byte[]? logo = null;
         if (startup.Cover is not null)
         {
             cover = ToCover(startup.Cover);
-            if (cover is null)
+            logo = cover is null ? null : ToLogo(startup.Cover, startup.LogoCrop);
+            if (cover is null || logo is null)
             {
                 return new StartupCreateResult(null, "The cover photo must be a JPG, PNG or WebP image of at most 5 MB and 40 megapixels.");
             }
@@ -269,9 +286,9 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         {
             await startupWriteRepository.SetCategoriesAsync(startupId, await ActiveCategoryIdsAsync(startup.CategoryIds, cancellationToken), cancellationToken);
 
-            if (cover is not null)
+            if (cover is not null && logo is not null)
             {
-                await SaveCoverAsync(startupId, cover, cancellationToken);
+                await SaveCoverAsync(startupId, cover, logo, cancellationToken);
             }
 
             var order = 1;
@@ -344,7 +361,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         return StartupChange.Saved;
     }
 
-    public async Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken)
+    public async Task<StartupChange> SetCoverAsync(int userId, int startupId, FileUpload upload, ImageCrop? logoCrop, CancellationToken cancellationToken)
     {
         var check = await CheckEditAsync(userId, startupId, cancellationToken);
         if (check != StartupChange.Saved)
@@ -353,12 +370,13 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
         }
 
         var cover = ToCover(upload);
-        if (cover is null)
+        var logo = cover is null ? null : ToLogo(upload, logoCrop);
+        if (cover is null || logo is null)
         {
             return StartupChange.InvalidFile;
         }
 
-        await SaveCoverAsync(startupId, cover, cancellationToken);
+        await SaveCoverAsync(startupId, cover, logo, cancellationToken);
         return StartupChange.Saved;
     }
 
@@ -370,8 +388,137 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             return check;
         }
 
-        var covers = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(p => p.IsPrimary).ToList();
-        return await DeletePhotosAsync(startupId, covers, cancellationToken) > 0 ? StartupChange.Saved : StartupChange.NotFound;
+        var photos = await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken);
+        var covers = photos.Where(p => p.IsPrimary).ToList();
+        if (covers.Count == 0)
+        {
+            return StartupChange.NotFound;
+        }
+
+        await DeletePhotosAsync(startupId, covers.Concat(photos.Where(IsLogo)), cancellationToken);
+        return StartupChange.Saved;
+    }
+
+    public async Task<StartupChange> AddPhotoAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var gallery = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(IsGalleryPhoto).ToList();
+        if (gallery.Count >= StartupLimits.MaxPhotos)
+        {
+            return StartupChange.LimitReached;
+        }
+
+        if (!UploadRules.IsAllowedCover(upload))
+        {
+            return StartupChange.InvalidFile;
+        }
+
+        byte[]? photo;
+        using (var stream = upload.OpenReadStream())
+        {
+            photo = PhotoImage.ToGalleryJpeg(stream);
+        }
+
+        if (photo is null)
+        {
+            return StartupChange.InvalidFile;
+        }
+
+        var displayOrder = gallery.Count == 0 ? 1 : gallery.Max(p => p.DisplayOrder) + 1;
+        await SavePhotoAsync(startupId, photo, "photos", null, displayOrder, cancellationToken);
+        return StartupChange.Saved;
+    }
+
+    public async Task<StartupChange> RemovePhotoAsync(int userId, int startupId, int photoId, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var photo = await photoReadRepository.GetByIdAsync(startupId, photoId, cancellationToken);
+        if (photo is null || !IsGalleryPhoto(photo))
+        {
+            return StartupChange.NotFound;
+        }
+
+        return await DeletePhotosAsync(startupId, [photo], cancellationToken) > 0 ? StartupChange.Saved : StartupChange.NotFound;
+    }
+
+    public async Task<StartupChange> AddVideoAsync(int userId, int startupId, FileUpload upload, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var videos = await videoReadRepository.GetByStartupIdAsync(startupId, cancellationToken);
+        if (videos.Count >= StartupLimits.MaxVideos)
+        {
+            return StartupChange.LimitReached;
+        }
+
+        if (!UploadRules.IsAllowedVideo(upload))
+        {
+            return StartupChange.InvalidFile;
+        }
+
+        await using var stream = upload.OpenReadStream();
+        var addressKey = await fileStorage.SaveAsync(stream, $"startups/{startupId}/videos", Path.GetExtension(upload.FileName).ToLowerInvariant(), cancellationToken);
+        try
+        {
+            var displayOrder = videos.Count == 0 ? 1 : videos.Max(v => v.DisplayOrder) + 1;
+            await videoWriteRepository.AddAsync(startupId, addressKey, null, null, displayOrder, cancellationToken);
+        }
+        catch
+        {
+            // Without a row pointing to it, the saved file would stay on disk for good.
+            fileStorage.Delete(addressKey);
+            throw;
+        }
+
+        return StartupChange.Saved;
+    }
+
+    public async Task<StartupChange> RemoveVideoAsync(int userId, int startupId, int videoId, CancellationToken cancellationToken)
+    {
+        var check = await CheckEditAsync(userId, startupId, cancellationToken);
+        if (check != StartupChange.Saved)
+        {
+            return check;
+        }
+
+        var addressKey = await videoWriteRepository.DeleteAsync(startupId, videoId, cancellationToken);
+        if (addressKey is null)
+        {
+            return StartupChange.NotFound;
+        }
+
+        fileStorage.Delete(addressKey);
+        return StartupChange.Saved;
+    }
+
+    public async Task<StoredFile?> GetVideoAsync(int startupId, int videoId, CancellationToken cancellationToken)
+    {
+        var video = await videoReadRepository.GetByIdAsync(startupId, videoId, cancellationToken);
+        var content = video is null ? null : fileStorage.OpenRead(video.AddressKey);
+        return content is null ? null : new StoredFile(content, UploadRules.ContentTypeFor(video!.AddressKey), null);
+    }
+
+    public async Task<StoredFile?> GetLogoAsync(int startupId, CancellationToken cancellationToken) =>
+        Open((await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).FirstOrDefault(IsLogo));
+
+    public async Task<StoredFile?> GetPhotoAsync(int startupId, int photoId, CancellationToken cancellationToken)
+    {
+        var photo = await photoReadRepository.GetByIdAsync(startupId, photoId, cancellationToken);
+        return Open(photo is not null && IsGalleryPhoto(photo) ? photo : null);
     }
 
     public async Task<StartupChange> AddDocumentAsync(int userId, int startupId, FileUpload upload, string? title, CancellationToken cancellationToken)
@@ -625,32 +772,74 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
     }
 
     /// <summary>
-    /// Saves the cover as the startup's primary photo and removes the previous cover and its file.
+    /// Checks the upload and turns it into the round logo's JPEG bytes, or returns null if it isn't an allowed image.
     /// </summary>
-    private async Task SaveCoverAsync(int startupId, byte[] cover, CancellationToken cancellationToken)
+    private static byte[]? ToLogo(FileUpload upload, ImageCrop? crop)
     {
-        var oldCovers = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken)).Where(p => p.IsPrimary).ToList();
+        if (!UploadRules.IsAllowedCover(upload))
+        {
+            return null;
+        }
 
-        var addressKey = await fileStorage.SaveAsync(cover, $"startups/{startupId}/cover", ".jpg", cancellationToken);
-        StartupPhoto? photo = null;
+        using var stream = upload.OpenReadStream();
+        return PhotoImage.ToSquareJpeg(stream, crop);
+    }
+
+    /// <summary>
+    /// The logo is a photo row with <see cref="LogoTitle"/> that is not primary. Gallery photos have no title.
+    /// </summary>
+    private static bool IsLogo(StartupPhoto photo) =>
+        !photo.IsPrimary && photo.Title == LogoTitle;
+
+    private static bool IsGalleryPhoto(StartupPhoto photo) =>
+        !photo.IsPrimary && !IsLogo(photo);
+
+    private StoredFile? Open(StartupPhoto? photo)
+    {
+        var content = photo is null ? null : fileStorage.OpenRead(photo.AddressKey);
+        return content is null ? null : new StoredFile(content, UploadRules.ContentTypeFor(photo!.AddressKey), null);
+    }
+
+    /// <summary>
+    /// Saves the cover as the startup's primary photo and the logo next to it, then removes the previous ones and their files.
+    /// </summary>
+    private async Task SaveCoverAsync(int startupId, byte[] cover, byte[] logo, CancellationToken cancellationToken)
+    {
+        var old = (await photoReadRepository.GetByStartupIdAsync(startupId, cancellationToken))
+            .Where(p => p.IsPrimary || IsLogo(p))
+            .ToList();
+
+        var coverPhoto = await SavePhotoAsync(startupId, cover, "cover", CoverTitle, 0, cancellationToken);
         try
         {
-            photo = await photoWriteRepository.AddAsync(startupId, addressKey, CoverTitle, null, 0, cancellationToken);
-            await photoWriteRepository.SetPrimaryAsync(startupId, photo.Id, cancellationToken);
+            await photoWriteRepository.SetPrimaryAsync(startupId, coverPhoto.Id, cancellationToken);
+            await SavePhotoAsync(startupId, logo, "logo", LogoTitle, 0, cancellationToken);
+        }
+        catch
+        {
+            await DeletePhotosAsync(startupId, [coverPhoto], CancellationToken.None);
+            throw;
+        }
+
+        await DeletePhotosAsync(startupId, old, cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves the picture under <c>startups/{id}/{folder}</c> and adds its photo row.
+    /// </summary>
+    private async Task<StartupPhoto> SavePhotoAsync(int startupId, byte[] content, string folder, string? title, int displayOrder, CancellationToken cancellationToken)
+    {
+        var addressKey = await fileStorage.SaveAsync(content, $"startups/{startupId}/{folder}", ".jpg", cancellationToken);
+        try
+        {
+            return await photoWriteRepository.AddAsync(startupId, addressKey, title, null, displayOrder, cancellationToken);
         }
         catch
         {
             // Without a row pointing to it, the saved file would stay on disk for good.
-            if (photo is not null)
-            {
-                await photoWriteRepository.DeleteAsync(startupId, photo.Id, CancellationToken.None);
-            }
-
             fileStorage.Delete(addressKey);
             throw;
         }
-
-        await DeletePhotosAsync(startupId, oldCovers, cancellationToken);
     }
 
     /// <summary>
@@ -753,7 +942,21 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
     private static string? CoverUrl(Startup startup) =>
         startup.Photos.Any(p => p.IsPrimary) ? $"/Startups/{startup.Id}/Cover" : null;
 
-    private static List<StartupFounderViewModel> ToTeam(Startup startup) =>
+    private static string? LogoUrl(Startup startup) =>
+        startup.Photos.Any(IsLogo) ? $"/Startups/{startup.Id}/Logo" : null;
+
+    private static List<StartupMediaItemViewModel> ToVideos(Startup startup) =>
+        startup.Videos
+            .Select(v => ToMedia(v.Id, v.AddressKey, v.Title, v.Description, v.DisplayOrder, false, $"/Startups/{startup.Id}/Videos/{v.Id}"))
+            .ToList();
+
+    private static List<StartupMediaItemViewModel> GalleryPhotos(Startup startup) =>
+        startup.Photos
+            .Where(IsGalleryPhoto)
+            .Select(p => ToMedia(p.Id, p.AddressKey, p.Title, p.Description, p.DisplayOrder, false, $"/Startups/{startup.Id}/Photos/{p.Id}"))
+            .ToList();
+
+    private List<StartupFounderViewModel> ToTeam(Startup startup) =>
         startup.UserStartups
             .Select(us => new StartupFounderViewModel
             {
@@ -762,6 +965,7 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
                 Surname = us.User.Surname,
                 Role = us.Role,
                 IsCreator = us.UserId == startup.CreatorId,
+                IsPublic = PublicFounder.IsPublic(us.User, bootstrapEmail),
                 PhotoAddressKey = us.User.Photo?.AddressKey
             })
             .ToList();
@@ -776,16 +980,8 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             .Select(l => new StartupLinkViewModel { Id = l.Id, Url = l.Link, Title = l.Title, Description = l.Description, DisplayOrder = l.DisplayOrder })
             .ToList();
 
-    private static StartupCardViewModel ToCard(Startup startup) =>
-        new()
-        {
-            Id = startup.Id,
-            Name = startup.Name,
-            Description = startup.Description,
-            IsActive = startup.IsActive,
-            PrimaryPhotoAddressKey = startup.Photos.FirstOrDefault(p => p.IsPrimary)?.AddressKey,
-            Categories = ActiveCategories(startup)
-        };
+    private StartupCardViewModel ToCard(Startup startup) =>
+        StartupCards.ToCard(startup, bootstrapEmail);
 
     private static List<CategoryItemViewModel> ActiveCategories(Startup startup) =>
         startup.StartupCategories
@@ -802,10 +998,11 @@ public class StartupService(IStartupReadRepository startupReadRepository, IStart
             IsActive = category.IsActive
         };
 
-    private static StartupMediaItemViewModel ToMedia(int id, string addressKey, string? title, string? description, int displayOrder, bool isPrimary) =>
+    private static StartupMediaItemViewModel ToMedia(int id, string addressKey, string? title, string? description, int displayOrder, bool isPrimary, string? url) =>
         new()
         {
             Id = id,
+            Url = url,
             AddressKey = addressKey,
             Title = title,
             Description = description,

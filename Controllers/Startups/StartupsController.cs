@@ -7,17 +7,17 @@ using StartupLab.Services.Startups.Interfaces;
 namespace StartupLab.Controllers.Startups;
 
 /// <summary>
-/// The public startup pages: the list (<c>/Startups</c>), one startup (<c>/Startups/{id}</c>), its cover photo
-/// and its document downloads. The startup checklist is on the startup page too, but only for its team and admins.
+/// The public startup pages: the list (<c>/Startups</c>), one startup (<c>/Startups/{id}</c>), its cover, logo and
+/// gallery photos, and its document downloads. The startup checklist is on the startup page too, but only for its team and admins.
 /// Creating and editing are on My Startups.
 /// </summary>
 [Route("Startups")]
 public class StartupsController(IStartupService startupService, IStartupChecklistService checklistService) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? search, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? search, string? founder, int? categoryId, int? founderId, int page, CancellationToken cancellationToken)
     {
-        var model = await startupService.GetStartupsPageAsync(search, categoryId, founderId, page, cancellationToken);
+        var model = await startupService.GetStartupsPageAsync(search, founder, categoryId, founderId, page, cancellationToken);
         return View(model);
     }
 
@@ -67,6 +67,27 @@ public class StartupsController(IStartupService startupService, IStartupChecklis
         }
 
         return File(file.Content, file.ContentType);
+    }
+
+    [HttpGet("{startupId:int}/Logo")]
+    public async Task<IActionResult> Logo(int startupId, CancellationToken cancellationToken)
+    {
+        var file = await startupService.GetLogoAsync(startupId, cancellationToken);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
+    }
+
+    [HttpGet("{startupId:int}/Photos/{photoId:int}")]
+    public async Task<IActionResult> Photo(int startupId, int photoId, CancellationToken cancellationToken)
+    {
+        var file = await startupService.GetPhotoAsync(startupId, photoId, cancellationToken);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
+    }
+
+    [HttpGet("{startupId:int}/Videos/{videoId:int}")]
+    public async Task<IActionResult> Video(int startupId, int videoId, CancellationToken cancellationToken)
+    {
+        var file = await startupService.GetVideoAsync(startupId, videoId, cancellationToken);
+        return file is null ? NotFound() : File(file.Content, file.ContentType, enableRangeProcessing: true);
     }
 
     [HttpGet("{startupId:int}/Documents/{documentId:int}")]

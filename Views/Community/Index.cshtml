@@ -1,13 +1,14 @@
+@using StartupLab.Models.ViewModels.Shared
 @model StartupLab.Models.ViewModels.Community.CommunityViewModel
 @{
     ViewData["Title"] = "Startups & Founders";
+    ViewData["Eyebrow"] = "Community";
+    ViewData["Lead"] = "Startups and founders chosen by the Startup.Lab team.";
 }
-
-<h1>Startups &amp; Founders</h1>
 
 <section class="mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h3 mb-0">Startups</h2>
+        <h2 class="h3 mb-0">Highlighted startups</h2>
         <a class="btn btn-primary" href="/Startups">Show all startups</a>
     </div>
     @if (Model.Startups.Count == 0)
@@ -16,18 +17,10 @@
     }
     else
     {
-        <div class="row">
+        <div class="lp-card-grid">
             @foreach (var startup in Model.Startups)
             {
-                <article class="col-md-4 mb-3">
-                    <div class="border rounded p-3 h-100">
-                        <h3 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h3>
-                        @if (startup.Description is not null)
-                        {
-                            <p>@startup.Description</p>
-                        }
-                    </div>
-                </article>
+                <partial name="_StartupCard" model="startup" />
             }
         </div>
     }
@@ -35,7 +28,7 @@
 
 <section>
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h3 mb-0">Founders</h2>
+        <h2 class="h3 mb-0">Highlighted founders</h2>
         <a class="btn btn-primary" href="/Founders">Show all founders</a>
     </div>
     @if (Model.Founders.Count == 0)
@@ -44,22 +37,10 @@
     }
     else
     {
-        <div class="row">
+        <div class="lp-card-grid lp-card-grid-fill">
             @foreach (var founder in Model.Founders)
             {
-                <article class="col-md-4 mb-3">
-                    <div class="border rounded p-3 h-100">
-                        <h3 class="h5"><a href="/Founders/@founder.UserId">@founder.Name @founder.Surname</a></h3>
-                        @if (founder.IsMentor)
-                        {
-                            <span class="badge text-bg-info">Mentor</span>
-                        }
-                        @if (founder.Description is not null)
-                        {
-                            <p>@founder.Description</p>
-                        }
-                    </div>
-                </article>
+                <partial name="_PersonCard" model="new PersonCardViewModel(founder.UserId, founder.Name, founder.Surname, founder.Description, founder.IsMentor, HasPhoto: founder.PhotoAddressKey is not null)" />
             }
         </div>
     }

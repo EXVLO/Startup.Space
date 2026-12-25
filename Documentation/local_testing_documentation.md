@@ -1,6 +1,6 @@
 # Local Testing Documentation
 
-> **Status:** Draft v0.6.
+> **Status:** Draft v0.8.
 > How to run the site on your machine and try the pages that exist. Pre-push checks stay in [`development_workflow_documentation.md`](development_workflow_documentation.md).
 > Related: [`structure_documentation.md`](structure_documentation.md), [`overview_documentation.md`](overview_documentation.md).
 
@@ -57,6 +57,22 @@ dotnet run
 
 Open `http://localhost:5226`. `dotnet run` uses the Development settings, including the connection string. Starting the app without that environment leaves the connection string empty and registration fails before it can reach PostgreSQL.
 
+### Demo data
+
+To see the pages full of content, start the site once with:
+
+```bash
+dotnet run -- --DemoData:Seed=true
+```
+
+This adds 40 made-up people (6 mentors, 2 investors, 3 archived), 40 startups with teams, categories, generated cover pictures and checklist progress (5 of them archived), and 18 news items with pictures and tags. People get generated profile photos, and each startup a logo and four gallery photos. Missing categories and tags are added. Highlighted startups, highlighted founders and the featured news are only set when none exist yet. Running it again while the demo data is there only adds pictures that are missing (profile photos, startup logos and four gallery photos per startup), so older demo data catches up with new picture features. It only works in Development.
+
+Every demo account has an email at `demo.startuplab.dev` (for example `ada.lovelace@demo.startuplab.dev`) and the password `Demo-pass-1`; the login code arrives in Mailpit. To remove the demo people, their startups, the demo news and the pictures again:
+
+```bash
+dotnet run -- --DemoData:Remove=true
+```
+
 ## 4. Uploaded files
 
 Cover photos and documents are saved in `App_Data/uploads` inside the project folder. The folder is created on the first upload and is ignored by git. To start over, delete the folder together with the startups that use it (their rows still point to the files), or recreate the database.
@@ -65,7 +81,7 @@ Cover photos and documents are saved in `App_Data/uploads` inside the project fo
 
 | Page | Address | What to check |
 |---|---|---|
-| Home | `/` | Login and Register while signed out. Profile and Settings. Login and Register are hidden while signed in |
+| Home | `/` | The Landing page from the Figma design: icon sidebar on the left (a bar at the bottom on phones), the hero with the four shortcut cards in a column on the right, About, the four residency steps, Thalio and SabaiJob as highlighted startups, the About Us text (edited at `/Admin`) with a link to `/AboutUs`, and the purple footer. "Sign in / Join" goes to Login, or to Profile while signed in. All texts come from the `site_text` and `residency_step` tables |
 | Register | `/Register` | Name, optional surname, email, password, repeat password, and a required "I agree to the Privacy Policy" box. A new account is not signed in: the page says to check your email, and Mailpit shows the confirmation link |
 | Confirm email | link in the email | Confirms the address. Before that, Login says "Confirm your email first" and offers a new link |
 | Login | `/Login` | Email and password. A match goes to `/Login/Code` and a 6-digit code arrives in Mailpit. A correct password for an inactive account stays on the page and offers Activate account |
@@ -166,3 +182,5 @@ On a server, add `https://<your-domain>/signin-google` to the list and set `Auth
 | 0.4 | 2026-12-09 | How to make the first admin with `Admin:BootstrapEmail`. | Aleksandre Nadirashvili |
 | 0.5 | 2026-12-14 | Emails go to Mailpit locally, or to a Gmail inbox through user secrets. Register now confirms the email, login asks for an emailed code, and Forgot password sends a reset link. | Nikoloz Khidasheli |
 | 0.6 | 2026-12-15 | Log in and register with Google, and how to set up the Google client (section 8). | Nikoloz Khidasheli |
+| 0.7 | 2026-12-17 | The home page is the new Landing page. Its migration adds the page texts, the startups Thalio and SabaiJob, and the mentor Ivan Bilugan; their cover photos are copied into `App_Data/uploads/seed/` when the site starts. The section before the footer shows the About Us text. | Nikoloz Khidasheli |
+| 0.8 | 2026-12-21 | Every page has the home page's sidebar, header band and footer. The top bar's links (My Startups, Profile, Settings, Admin, Logout) are in the sidebar when signed in; on phones the less used ones are in the footer. | Nikoloz Khidasheli |

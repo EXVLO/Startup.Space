@@ -1,29 +1,185 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using StartupLab.Services.Landing
+@model StartupLab.Models.ViewModels.Landing.LandingViewModel
+@{
+    // The home page draws its own sections (photo hero, purple About Us) inside the shared frame from _Layout.
+    ViewData["Bare"] = true;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var accountUrl = signedIn ? "/Profile" : "/Login";
+    var icons = Url.Content("~/images/landing/icons.svg");
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+}
+<section class="lp-hero" style="--hero-image: url('@Model.Text(LandingTextKeys.HeroImage)')">
+    <div class="lp-hero-bar">
+        <img src="~/images/landing/hs-utcc-logo-white.svg" alt="Harbour.Space @@ UTCC" width="206" height="23" />
+        <a class="lp-button lp-button-white lp-button-small" href="@accountUrl">@(signedIn ? "My profile" : Model.Text(LandingTextKeys.HeroSignIn))</a>
+    </div>
+    <div class="lp-hero-body">
+        <div class="lp-hero-copy">
+            <h1 class="lp-hero-title">
+                @foreach (var (line, i) in Model.Lines(LandingTextKeys.HeroTitle).Select((l, i) => (l, i)))
+                {
+                    if (i > 0)
+                    {
+                        <br />
+                    }
+                    @line
+                }
+            </h1>
+            <p class="lp-hero-text">@Model.Text(LandingTextKeys.HeroText)</p>
+            <div class="lp-hero-ctas">
+                <a class="lp-button lp-button-white" href="/Register">
+                    @Model.Text(LandingTextKeys.HeroPrimaryButton)
+                    <svg class="lp-icon lp-icon-18"><use href="@(icons)#arrow-right" /></svg>
+                </a>
+                <a class="lp-button lp-button-glass" href="/Startups">@Model.Text(LandingTextKeys.HeroSecondaryButton)</a>
+            </div>
+        </div>
+        @* The four shortcut cards stand in a column on the right (the design had them in a row along the bottom). *@
+        <div class="lp-quick">
+            @foreach (var (url, icon, title, text) in new[]
+            {
+                ("/Startups", "rocket", LandingTextKeys.QuickStartupsTitle, LandingTextKeys.QuickStartupsText),
+                ("/Booking", "calendar", LandingTextKeys.QuickOfficeHoursTitle, LandingTextKeys.QuickOfficeHoursText),
+                ("/Toolkit", "toolkit", LandingTextKeys.QuickToolkitTitle, LandingTextKeys.QuickToolkitText),
+                ("/News", "megaphone", LandingTextKeys.QuickUpdatesTitle, LandingTextKeys.QuickUpdatesText)
+            })
+            {
+                <a class="lp-quick-card" href="@url">
+                    <span class="lp-quick-icon"><svg class="lp-icon"><use href="@(icons)#@icon" /></svg></span>
+                    <span class="lp-quick-text">
+                        <span class="lp-quick-title">@Model.Text(title)</span>
+                        <span class="lp-quick-sub">@Model.Text(text)</span>
+                    </span>
+                    <svg class="lp-icon lp-icon-18 lp-quick-arrow"><use href="@(icons)#arrow-up-right" /></svg>
+                </a>
+            }
+        </div>
+    </div>
+</section>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Pages that are built so far.</p>
-    <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
-        <a class="btn btn-outline-primary" href="/Community">Startups &amp; Founders</a>
-        <a class="btn btn-outline-primary" href="/News">News</a>
-        <a class="btn btn-outline-primary" href="/AboutUs">About Us</a>
-        <a class="btn btn-outline-primary" href="/Archive">Archive</a>
+<section class="lp-section lp-about">
+    <div class="lp-about-row">
+        <img class="lp-about-photo" src="@Model.Text(LandingTextKeys.AboutImage)" alt="The Harbour.Space@@UTCC campus" />
+        <div class="lp-about-copy">
+            <p class="lp-eyebrow">@Model.Text(LandingTextKeys.AboutLabel)</p>
+            <h2 class="lp-h1">@Model.Text(LandingTextKeys.AboutTitle)</h2>
+            <p class="lp-about-text">@Model.Text(LandingTextKeys.AboutText)</p>
+            <ul class="lp-pills">
+                @foreach (var pill in Model.Lines(LandingTextKeys.AboutPills))
+                {
+                    <li class="lp-pill">@pill</li>
+                }
+            </ul>
+            <a class="lp-link lp-link-16" href="/AboutUs">
+                @Model.Text(LandingTextKeys.AboutLink)
+                <svg class="lp-icon lp-icon-18"><use href="@(icons)#arrow-right" /></svg>
+            </a>
+        </div>
     </div>
-    <div class="d-flex flex-wrap justify-content-center gap-2">
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a class="btn btn-primary" href="/Booking">Booking</a>
-            <a class="btn btn-primary" href="/MyStartups">My Startups</a>
-            <a class="btn btn-outline-primary" href="/Toolkit">Toolkit</a>
-            <a class="btn btn-outline-secondary" href="/Profile">Profile</a>
-            <a class="btn btn-outline-secondary" href="/Settings">Settings</a>
-        }
-        else
-        {
-            <a class="btn btn-outline-secondary" href="/Login">Login</a>
-            <a class="btn btn-primary" href="/Register">Register</a>
-        }
+</section>
+
+<section class="lp-section lp-residency" id="residency">
+    <div class="lp-section-head">
+        <div class="lp-titles lp-titles-10">
+            <p class="lp-eyebrow">@Model.Text(LandingTextKeys.ResidencyLabel)</p>
+            <h2 class="lp-h1">@Model.Text(LandingTextKeys.ResidencyTitle)</h2>
+        </div>
+        <a class="lp-link lp-link-16" href="/Toolkit/Pathway">
+            @Model.Text(LandingTextKeys.ResidencyLink)
+            <svg class="lp-icon lp-icon-18"><use href="@(icons)#arrow-right" /></svg>
+        </a>
     </div>
-</div>
+    <ol class="lp-timeline">
+        @foreach (var step in Model.Steps)
+        {
+            <li class="lp-step">
+                <div class="lp-step-marker">
+                    <span class="lp-step-dot @(step.Number == 1 ? "is-current" : "")">@step.Number</span>
+                    <span class="lp-step-line @(step.Number == Model.Steps.Count ? "is-last" : "")"></span>
+                </div>
+                <p class="lp-step-date">@step.DateLabel</p>
+                <h3 class="lp-h3">@step.Title</h3>
+                <p class="lp-step-text">@step.Description</p>
+            </li>
+        }
+    </ol>
+</section>
+
+<section class="lp-section lp-startups">
+    <div class="lp-section-head">
+        <div class="lp-titles lp-titles-8">
+            <p class="lp-eyebrow">@Model.Text(LandingTextKeys.StartupsLabel)</p>
+            <h2 class="lp-h1 lp-dark">@Model.Text(LandingTextKeys.StartupsTitle)</h2>
+        </div>
+        <a class="lp-link lp-link-15" href="/Startups">
+            @Model.Text(LandingTextKeys.StartupsLink)
+            <svg class="lp-icon lp-icon-18"><use href="@(icons)#arrow-right" /></svg>
+        </a>
+    </div>
+    <div class="lp-startup-grid">
+        @foreach (var startup in Model.Startups)
+        {
+            <article class="lp-startup-card">
+                <a class="lp-startup-cover" href="/Startups/@startup.Id" tabindex="-1" aria-hidden="true">
+                    @if (startup.HasCover)
+                    {
+                        <img src="/Startups/@startup.Id/Cover" alt="" loading="lazy" />
+                    }
+                </a>
+                <div class="lp-startup-body">
+                    @if (startup.Category is not null || startup.Status is not null)
+                    {
+                        <div class="lp-tags">
+                            @if (startup.Category is not null)
+                            {
+                                <span class="lp-tag">@startup.Category</span>
+                            }
+                            @if (startup.Status is not null)
+                            {
+                                <span class="lp-status">@startup.Status</span>
+                            }
+                        </div>
+                    }
+                    <h3 class="lp-h4">@startup.Name</h3>
+                    <p class="lp-startup-text">@startup.Description</p>
+                    <a class="lp-link lp-link-14 lp-card-link" href="/Startups/@startup.Id">
+                        View startup
+                        <svg class="lp-icon lp-icon-16"><use href="@(icons)#arrow-up-right" /></svg>
+                    </a>
+                </div>
+            </article>
+        }
+        <div class="lp-apply-card">
+            <div class="lp-apply-copy">
+                <h3 class="lp-h3">@Model.Text(LandingTextKeys.ApplyTitle)</h3>
+                <p>@Model.Text(LandingTextKeys.ApplyText)</p>
+            </div>
+            <a class="lp-button lp-button-white" href="/Register">
+                @Model.Text(LandingTextKeys.ApplyButton)
+                <svg class="lp-icon lp-icon-18"><use href="@(icons)#arrow-right" /></svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+@* The About Us introduction that admins edit at /Admin. It took the place of the design's "Meet the Crew". *@
+<section class="lp-section lp-about-us">
+    <div class="lp-about-us-row">
+        <div class="lp-titles lp-titles-10">
+            <p class="lp-eyebrow lp-eyebrow-light">@Model.Text(LandingTextKeys.AboutUsLabel)</p>
+            <h2 class="lp-h1 lp-white">@Model.AboutUsTitle</h2>
+        </div>
+        <div class="lp-about-us-copy">
+            @if (!string.IsNullOrEmpty(Model.AboutUsHtml))
+            {
+                <div class="lp-about-us-text">@Html.Raw(Model.AboutUsHtml)</div>
+            }
+            <a class="lp-light-link" href="/AboutUs">
+                @Model.Text(LandingTextKeys.AboutUsLink)
+                <svg class="lp-icon lp-icon-16"><use href="@(icons)#arrow-right" /></svg>
+            </a>
+        </div>
+    </div>
+</section>

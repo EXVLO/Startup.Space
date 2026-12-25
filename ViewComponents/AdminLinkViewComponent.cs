@@ -5,7 +5,7 @@ using StartupLab.Services.Admin.Interfaces;
 namespace StartupLab.ViewComponents;
 
 /// <summary>
-/// Shows the Admin link in the navigation bar, only for an active admin.
+/// Shows the Admin item in the sidebar, only for an active admin.
 /// </summary>
 public class AdminLinkViewComponent(IAdminService adminService) : ViewComponent
 {

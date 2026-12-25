@@ -31,6 +31,11 @@ public class StartupDetailsViewModel
     public string? CoverUrl { get; init; }
 
     /// <summary>
+    /// Address of the round logo cut from the cover picture, or null if the startup has none.
+    /// </summary>
+    public string? LogoUrl { get; init; }
+
+    /// <summary>
     /// Active team members, sorted by user id. Empty when it has none.
     /// </summary>
     public IReadOnlyList<StartupFounderViewModel> Founders { get; init; } = [];
@@ -41,7 +46,7 @@ public class StartupDetailsViewModel
     public IReadOnlyList<CategoryItemViewModel> Categories { get; init; } = [];
 
     /// <summary>
-    /// Photos other than the cover, in display order. Empty when there are none.
+    /// Gallery photos (not the cover or the logo), in display order. Empty when there are none.
     /// </summary>
     public IReadOnlyList<StartupMediaItemViewModel> Photos { get; init; } = [];
 

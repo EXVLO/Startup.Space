@@ -15,14 +15,14 @@ namespace StartupLab.Controllers.Bookings;
 public class BookingController(IBookingService bookingService, IMentorService mentorService, IUserService userService) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int? mentorId, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
             return Redirect("/Login");
         }
 
-        return View("~/Views/Booking/Index.cshtml", await PageAsync(userId, cancellationToken));
+        return View("~/Views/Booking/Index.cshtml", await PageAsync(userId, mentorId, cancellationToken));
     }
 
     [HttpPost("")]
@@ -37,12 +37,12 @@ public class BookingController(IBookingService bookingService, IMentorService me
         if (!TryUtc(startAt, out var start))
         {
             TempData["Error"] = "Choose a start time.";
-            return Redirect("/Booking");
+            return Redirect($"/Booking?mentorId={mentorId}#ask");
         }
 
         var result = await bookingService.RequestAsync(userId, mentorId, topic ?? string.Empty, description, start, cancellationToken);
         SetResult(result, "Request sent.");
-        return Redirect("/Booking");
+        return Redirect(result == BookingChange.Saved ? "/Booking#mine" : $"/Booking?mentorId={mentorId}#ask");
     }
 
     [HttpPost("{bookingId:int}/Accept")]
@@ -113,15 +113,19 @@ public class BookingController(IBookingService bookingService, IMentorService me
         return Redirect("/Booking#mine");
     }
 
-    private async Task<BookingPageViewModel> PageAsync(int userId, CancellationToken cancellationToken)
+    private async Task<BookingPageViewModel> PageAsync(int userId, int? mentorId, CancellationToken cancellationToken)
     {
         var profile = await userService.GetProfileAsync(userId, cancellationToken);
+        var mentors = (await mentorService.GetMentorsAsync(cancellationToken))
+            .Where(m => m.UserId != userId)
+            .ToList();
         return new BookingPageViewModel
         {
             IsMentor = profile is { IsActive: true, IsMentor: true },
             Mine = await bookingService.GetForUserAsync(userId, cancellationToken),
             Incoming = await bookingService.GetForMentorAsync(userId, cancellationToken),
-            Mentors = await mentorService.GetMentorsAsync(cancellationToken)
+            Mentors = mentors,
+            SelectedMentor = mentors.FirstOrDefault(m => m.UserId == mentorId)
         };
     }
 

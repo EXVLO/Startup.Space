@@ -1,0 +1,37 @@
+@model StartupLab.Models.ViewModels.Shared.PersonCardViewModel
+@using System.Text.Encodings.Web
+@* A person card like the home page's crew cards: the photo or the initials, the name and a short line.
+   It is a link unless IsLink is false; the outer tag is written as text because Razor can't switch tag names. *@
+@{
+    var classes = Model.IsSelected ? "lp-person-card is-selected" : "lp-person-card";
+    var open = Model.IsLink
+        ? $"<a class=\"{classes}\" href=\"{HtmlEncoder.Default.Encode(Model.Url)}\"{(Model.IsSelected ? " aria-current=\"true\"" : "")}>"
+        : $"<div class=\"{classes}\">";
+}
+@Html.Raw(open)
+    <span class="lp-person-photo">
+        @if (Model.HasPhoto)
+        {
+            <img src="/Founders/@Model.UserId/Card" alt="" loading="lazy" />
+        }
+        else
+        {
+            @Model.Initials
+        }
+    </span>
+    <span class="lp-person-name">
+        <span>@Model.FullName</span>
+        @if (Model.IsMentor)
+        {
+            <span class="lp-tag">Mentor</span>
+        }
+        @if (Model.Badge is not null)
+        {
+            <span class="lp-tag">@Model.Badge</span>
+        }
+    </span>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <span class="lp-person-role">@Model.Description</span>
+    }
+@Html.Raw(Model.IsLink ? "</a>" : "</div>")

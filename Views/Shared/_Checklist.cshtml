@@ -1,0 +1,45 @@
+@model StartupLab.Models.ViewModels.Shared.ChecklistViewModel
+@* A checklist with a purple progress bar. Each row is one line: the tick, the label and the date it was done. *@
+@{
+    var total = Model.Items.Count;
+    var done = Model.CompletedCount;
+}
+@if (Model.CanTick)
+{
+    <div class="lp-progress-head">
+        <span>@done of @total done</span>
+        <span class="lp-progress-percent">@(total == 0 ? 0 : done * 100 / total)%</span>
+    </div>
+    <progress class="lp-progress" value="@done" max="@total" aria-label="@done of @total done">@done of @total</progress>
+}
+<ul class="lp-checklist">
+    @foreach (var item in Model.Items)
+    {
+        <li class="lp-check-row @(item.IsCompleted ? "is-done" : null)">
+            @if (Model.CanTick)
+            {
+                <form method="post" action="@Model.Action" class="lp-check-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="@Model.ItemFieldName" value="@item.Id" />
+                    <input type="hidden" name="isCompleted" value="@(item.IsCompleted ? "false" : "true")" />
+                    <button type="submit" class="lp-check-box" aria-pressed="@(item.IsCompleted ? "true" : "false")"
+                            aria-label="@(item.IsCompleted ? "Mark not done" : "Mark done"): @item.Label"
+                            title="@(item.IsCompleted ? "Mark not done" : "Mark done")">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <span class="lp-check-box" aria-hidden="true"></span>
+            }
+            <span class="lp-check-label">@item.Label</span>
+            <span class="lp-check-date">
+                @if (item.DateCompleted is DateTime date)
+                {
+                    @date.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)
+                }
+            </span>
+        </li>
+    }
+</ul>

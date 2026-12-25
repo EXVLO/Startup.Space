@@ -1,11 +1,10 @@
 @model StartupLab.Models.ViewModels.News.NewsListViewModel
 @{
     ViewData["Title"] = "News";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
-
-<h1>News</h1>
 
 <p><a class="btn btn-primary" href="/Admin/News/New">Add news</a></p>
 

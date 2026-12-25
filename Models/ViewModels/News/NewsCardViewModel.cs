@@ -31,6 +31,11 @@ public class NewsCardViewModel
     public string? PrimaryPhotoAddressKey { get; init; }
 
     /// <summary>
+    /// Id of the primary photo, used for its address <c>/News/{id}/Photos/{photoId}</c>. Null when there is none.
+    /// </summary>
+    public int? PrimaryPhotoId { get; init; }
+
+    /// <summary>
     /// The item's tags, sorted by id. Empty when it has none.
     /// </summary>
     public IReadOnlyList<TagItemViewModel> Tags { get; init; } = [];

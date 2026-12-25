@@ -1,16 +1,17 @@
 @model StartupLab.Models.ViewModels.Account.GoogleRegisterViewModel
 @{
     ViewData["Title"] = "Create an account";
+    ViewData["Heading"] = "Create an account?";
+    ViewData["Eyebrow"] = "Account";
+    ViewData["Width"] = "narrow";
 }
-
-<h1>Create an account?</h1>
 
 @foreach (var error in Model.Errors)
 {
     <div class="alert alert-danger">@error</div>
 }
 
-<p>There is no PurpleLab account for <strong>@Model.Email</strong> yet. Do you want to create one with this Google account?</p>
+<p>There is no Startup.Lab account for <strong>@Model.Email</strong> yet. Do you want to create one with this Google account?</p>
 
 <form method="post" action="/Login/Google/Register" class="mb-3">
     @Html.AntiForgeryToken()

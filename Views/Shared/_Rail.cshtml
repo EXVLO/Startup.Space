@@ -1,0 +1,71 @@
+@*
+    The icon sidebar on every page (from the home page's Figma design). On phones it becomes a bar along the bottom
+    with fewer items; the rest stay reachable from the footer.
+*@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var icons = Url.Content("~/images/landing/icons.svg");
+    var path = Context.Request.Path.Value ?? "/";
+
+    bool IsUnder(string href) =>
+        path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    // The startup and founder lists open from the combined Community page, so its item stays lit on them too.
+    bool IsActive(string href) => href switch
+    {
+        "/" => path == "/",
+        "/Community" => IsUnder("/Community") || IsUnder("/Startups") || IsUnder("/Founders"),
+        _ => IsUnder(href)
+    };
+
+    var main = new List<(string Href, string Icon, string Label, bool OnPhone)>
+    {
+        ("/", "home", "Home", true),
+        ("/AboutUs", "info", "Program", false),
+        ("/Community", "rocket", "Community", true),
+        ("/Booking", "calendar", "Office Hours", false),
+        ("/Toolkit", "toolkit", "Toolkit", true),
+        ("/News", "megaphone", "Updates", true)
+    };
+    if (signedIn)
+    {
+        main.Add(("/MyStartups", "folder", "My Startups", false));
+    }
+}
+<nav class="lp-rail" aria-label="Main">
+    <a class="lp-rail-mark" href="/" aria-label="Startup.Lab home">
+        <img src="~/images/landing/unicorn-mark.png" alt="" width="48" height="48" />
+    </a>
+    @foreach (var item in main)
+    {
+        <a class="lp-rail-item @(IsActive(item.Href) ? "is-active" : "") @(item.OnPhone ? "" : "lp-rail-optional")" href="@item.Href" aria-current="@(IsActive(item.Href) ? "page" : null)">
+            <span class="lp-rail-pill"><svg class="lp-icon"><use href="@(icons)#@item.Icon" /></svg></span>@item.Label
+        </a>
+    }
+    <span class="lp-rail-spacer"></span>
+    <a class="lp-rail-item lp-rail-optional @(IsActive("/FAQ") ? "is-active" : "")" href="/FAQ">
+        <span class="lp-rail-pill"><svg class="lp-icon"><use href="@(icons)#help" /></svg></span>FAQ
+    </a>
+    @if (signedIn)
+    {
+        <a class="lp-rail-item @(IsActive("/Profile") ? "is-active" : "")" href="/Profile">
+            <span class="lp-rail-pill"><svg class="lp-icon"><use href="@(icons)#user" /></svg></span>Profile
+        </a>
+        <a class="lp-rail-item lp-rail-optional @(IsActive("/Settings") ? "is-active" : "")" href="/Settings">
+            <span class="lp-rail-pill"><svg class="lp-icon"><use href="@(icons)#settings" /></svg></span>Settings
+        </a>
+        @await Component.InvokeAsync("AdminLink")
+        <form class="lp-rail-form" method="post" action="/Logout">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="lp-rail-sign-in" aria-label="Log out" title="Log out">
+                <svg class="lp-icon"><use href="@(icons)#logout" /></svg>
+            </button>
+        </form>
+    }
+    else
+    {
+        <a class="lp-rail-sign-in" href="/Login" aria-label="Sign in" title="Sign in">
+            <svg class="lp-icon"><use href="@(icons)#login" /></svg>
+        </a>
+    }
+</nav>

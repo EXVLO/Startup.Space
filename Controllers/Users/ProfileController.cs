@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using StartupLab.Models.ViewModels.Profile;
 using StartupLab.Services.Account.Interfaces;
+using StartupLab.Services.FileStorage;
+using StartupLab.Services.Users;
 using StartupLab.Services.Users.Interfaces;
 
 namespace StartupLab.Controllers.Users;
@@ -11,6 +13,8 @@ namespace StartupLab.Controllers.Users;
 [Route("Profile")]
 public class ProfileController(IUserService userService, IAccountService accountService) : Controller
 {
+    private const long MaxPhotoRequestBytes = UploadRules.MaxCoverBytes * 2;
+
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
@@ -28,6 +32,8 @@ public class ProfileController(IUserService userService, IAccountService account
 
         return View(new ProfileViewModel
         {
+            UserId = user.Id,
+            IsMentor = user.IsMentor,
             Name = user.Name,
             Surname = user.Surname ?? string.Empty,
             Description = user.Description,
@@ -65,25 +71,35 @@ public class ProfileController(IUserService userService, IAccountService account
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("Photo")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Photo(string addressKey, CancellationToken cancellationToken)
+    [HttpGet("Photo")]
+    public async Task<IActionResult> PhotoFile(bool card, CancellationToken cancellationToken)
     {
         if (CurrentUser.Id(User) is not int userId)
         {
             return Redirect("/Login");
         }
 
-        if (string.IsNullOrWhiteSpace(addressKey))
+        var file = await userService.OpenPhotoAsync(userId, card, cancellationToken);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
+    }
+
+    [HttpPost("Photo")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxPhotoRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxPhotoRequestBytes)]
+    public async Task<IActionResult> Photo(IFormFile? photo, double? cropX, double? cropY, double? cropSize, double? cardX, double? cardY, double? cardSize, CancellationToken cancellationToken)
+    {
+        if (CurrentUser.Id(User) is not int userId)
         {
-            TempData["Error"] = "A photo address key is required.";
-            return RedirectToAction(nameof(Index));
+            return Redirect("/Login");
         }
 
-        var change = await userService.SetPhotoAsync(userId, addressKey, cancellationToken);
+        var change = photo is { Length: > 0 }
+            ? await userService.UploadPhotoAsync(userId, new FileUpload(photo.FileName, photo.Length, photo.OpenReadStream), ImageCrop.From(cropX, cropY, cropSize), ImageCrop.From(cardX, cardY, cardSize), cancellationToken)
+            : new PhotoChange(false, []);
         if (!change.Saved)
         {
-            return NotFound();
+            TempData["Error"] = "The photo must be a JPG, PNG or WebP image of at most 5 MB.";
         }
 
         return RedirectToAction(nameof(Index));

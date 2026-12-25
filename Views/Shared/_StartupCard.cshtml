@@ -1,0 +1,54 @@
+@model StartupLab.Models.ViewModels.Startups.StartupCardViewModel
+@* A startup card like the home page's highlighted startups: cover photo, tags, name, creator, description and a link. *@
+<article class="lp-startup-card">
+    <a class="lp-startup-cover" href="/Startups/@Model.Id" tabindex="-1" aria-hidden="true">
+        @if (Model.PrimaryPhotoAddressKey is not null)
+        {
+            <img src="/Startups/@Model.Id/Cover" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="lp-cover-letter">@(string.IsNullOrEmpty(Model.Name) ? "?" : char.ToUpperInvariant(Model.Name[0]).ToString())</span>
+        }
+    </a>
+    <div class="lp-startup-body">
+        @if (Model.Categories.Count > 0 || !Model.IsActive)
+        {
+            <div class="lp-tags">
+                @foreach (var category in Model.Categories)
+                {
+                    <span class="lp-tag">@category.Title</span>
+                }
+                @if (!Model.IsActive)
+                {
+                    <span class="lp-tag lp-tag-muted">Archived</span>
+                }
+            </div>
+        }
+        <div class="lp-startup-titles">
+            <h3 class="lp-h4">@Model.Name</h3>
+            @if (Model.CreatorName is not null)
+            {
+                <p class="lp-startup-by">
+                    by
+                    @if (Model.IsCreatorPublic)
+                    {
+                        <a href="/Founders/@Model.CreatorId">@Model.CreatorName</a>
+                    }
+                    else
+                    {
+                        <span>@Model.CreatorName</span>
+                    }
+                </p>
+            }
+        </div>
+        @if (Model.Description is not null)
+        {
+            <p class="lp-startup-text">@Model.Description</p>
+        }
+        <a class="lp-link lp-link-14 lp-card-link" href="/Startups/@Model.Id">
+            View startup
+            <svg class="lp-icon lp-icon-16"><use href="@Url.Content("~/images/landing/icons.svg")#arrow-up-right" /></svg>
+        </a>
+    </div>
+</article>

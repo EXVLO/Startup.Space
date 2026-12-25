@@ -1,9 +1,10 @@
+@using StartupLab.Models.ViewModels.Shared
 @model StartupLab.Models.ViewModels.Bookings.BookingPageViewModel
 @{
     ViewData["Title"] = "Booking";
+    ViewData["Eyebrow"] = "Office Hours";
+    ViewData["Lead"] = "Book a session with a mentor or the Startup.Lab crew.";
 }
-
-<h1>Booking</h1>
 
 @if (TempData["Message"] is string message)
 {
@@ -15,7 +16,7 @@
 }
 
 <div class="d-flex flex-wrap gap-2 mb-4">
-    <a class="btn btn-primary" href="#ask">Book a mentor</a>
+    <a class="btn btn-primary" href="#mentors">Book a mentor</a>
     <a class="btn btn-outline-primary" href="#mine">My requests</a>
     @if (Model.IsMentor)
     {
@@ -23,25 +24,34 @@
     }
 </div>
 
-<section id="ask" class="border rounded p-3 mb-4">
-    <h2 class="h4">Book a mentor</h2>
+<section id="mentors" class="mb-5">
+    <h2 class="h4">Choose a mentor</h2>
     @if (Model.Mentors.Count == 0)
     {
         <p>There are no mentors yet. An admin can give someone the mentor role.</p>
     }
     else
     {
+        <div class="lp-card-grid lp-card-grid-4">
+            @foreach (var mentor in Model.Mentors)
+            {
+                var card = new PersonCardViewModel(mentor.UserId, mentor.Name, mentor.Surname, mentor.Description, true, "/Booking?mentorId=" + mentor.UserId + "#ask", mentor.UserId == Model.SelectedMentor?.UserId, mentor.PhotoAddressKey is not null);
+                <partial name="_PersonCard" model="card" />
+            }
+        </div>
+    }
+</section>
+
+@if (Model.SelectedMentor is { } selected)
+{
+    <section id="ask" class="lp-section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h4 mb-0">Book a session with @selected.Name @selected.Surname</h2>
+            <a class="btn btn-sm btn-outline-secondary" href="/Booking#mentors">Choose another mentor</a>
+        </div>
         <form method="post" action="/Booking">
             @Html.AntiForgeryToken()
-            <div class="mb-2">
-                <label class="form-label" for="mentorId">Mentor</label>
-                <select class="form-select" id="mentorId" name="mentorId" required>
-                    @foreach (var mentor in Model.Mentors)
-                    {
-                        <option value="@mentor.UserId">@mentor.Name @mentor.Surname</option>
-                    }
-                </select>
-            </div>
+            <input type="hidden" name="mentorId" value="@selected.UserId" />
             <div class="mb-2">
                 <label class="form-label" for="topic">Topic</label>
                 <input class="form-control" id="topic" name="topic" maxlength="200" required />
@@ -56,8 +66,8 @@
             </div>
             <button class="btn btn-primary" type="submit">Send request</button>
         </form>
-    }
-</section>
+    </section>
+}
 
 <section id="mine" class="mb-4">
     <h2 class="h4">My requests</h2>

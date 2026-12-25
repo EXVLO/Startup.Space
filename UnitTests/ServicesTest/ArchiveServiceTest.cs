@@ -1,8 +1,10 @@
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using StartupLab.Models.Entities;
 using StartupLab.Models.ViewModels.Archive;
 using StartupLab.Repositories.Startups.Interfaces;
 using StartupLab.Repositories.Users.Interfaces;
+using StartupLab.Services.Admin;
 using StartupLab.Services.Archive;
 
 namespace StartupLab.UnitTests.ServicesTest;
@@ -18,16 +20,16 @@ public class ArchiveServiceTest
 
     public ArchiveServiceTest()
     {
-        service = new ArchiveService(startups, users);
-        startups.CountStartupsAsync(false, null, null, null, Arg.Any<CancellationToken>()).Returns(5);
+        service = new ArchiveService(startups, users, Options.Create(new AdminOptions()));
+        startups.CountStartupsAsync(false, null, null, null, null, Arg.Any<CancellationToken>()).Returns(5);
         users.CountUsersAsync(false, null, Arg.Any<CancellationToken>()).Returns(2);
     }
 
     [Fact]
     public async Task GetArchive_LoadsInactiveStartupsOnTheStartupsTab()
     {
-        startups.CountStartupsAsync(false, "lab", null, null, Arg.Any<CancellationToken>()).Returns(1);
-        startups.GetStartupsAsync(false, "lab", null, null, 0, 12, Arg.Any<CancellationToken>()).Returns(
+        startups.CountStartupsAsync(false, "lab", null, null, null, Arg.Any<CancellationToken>()).Returns(1);
+        startups.GetStartupsAsync(false, "lab", null, null, null, 0, 12, Arg.Any<CancellationToken>()).Returns(
         [
             new Startup
             {

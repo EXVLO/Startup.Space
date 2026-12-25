@@ -16,18 +16,17 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
     {
         var items = await checklistReadRepository.GetItemsAsync(MaxItems, cancellationToken);
 
-        var completedIds = new HashSet<int>();
+        var completedDates = new Dictionary<int, DateTime>();
         if (userId is int id)
         {
             var progress = await checklistReadRepository.GetProgressAsync(id, cancellationToken);
-            completedIds = progress
+            completedDates = progress
                 .Where(tp => tp.IsCompleted)
-                .Select(tp => tp.ToolkitChecklistId)
-                .ToHashSet();
+                .ToDictionary(tp => tp.ToolkitChecklistId, tp => tp.DateCompleted);
         }
 
         var itemModels = items
-            .Select(c => ToItem(c, completedIds.Contains(c.Id)))
+            .Select(c => ToItem(c, completedDates.TryGetValue(c.Id, out var date) ? date : null))
             .ToList();
 
         return new ToolkitChecklistViewModel
@@ -41,7 +40,7 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
     public async Task<IReadOnlyList<ToolkitChecklistItemViewModel>> GetAllItemsAsync(CancellationToken cancellationToken)
     {
         var items = await checklistReadRepository.GetAllItemsAsync(MaxItems, cancellationToken);
-        return items.Select(c => ToItem(c, false)).ToList();
+        return items.Select(c => ToItem(c, null)).ToList();
     }
 
     public async Task<bool> SetProgressAsync(int userId, int toolkitChecklistId, bool isCompleted, CancellationToken cancellationToken)
@@ -61,7 +60,7 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
 
         var item = await checklistWriteRepository.AddItemAsync(label.Trim(), displayOrder, cancellationToken);
-        return ToItem(item, false);
+        return ToItem(item, null);
     }
 
     public async Task<bool> UpdateItemAsync(int toolkitChecklistId, string label, int displayOrder, bool isActive, CancellationToken cancellationToken)
@@ -71,13 +70,14 @@ public class ToolkitChecklistService(IToolkitChecklistReadRepository checklistRe
         return await checklistWriteRepository.UpdateItemAsync(toolkitChecklistId, label.Trim(), displayOrder, isActive, cancellationToken);
     }
 
-    private static ToolkitChecklistItemViewModel ToItem(ToolkitChecklist item, bool isCompleted) =>
+    private static ToolkitChecklistItemViewModel ToItem(ToolkitChecklist item, DateTime? dateCompleted) =>
         new()
         {
             Id = item.Id,
             Label = item.Label,
             DisplayOrder = item.DisplayOrder,
             IsActive = item.IsActive,
-            IsCompleted = isCompleted
+            IsCompleted = dateCompleted is not null,
+            DateCompleted = dateCompleted
         };
 }

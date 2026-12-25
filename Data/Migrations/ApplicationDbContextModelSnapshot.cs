@@ -365,6 +365,77 @@ namespace StartupLab.Data.Migrations
                     b.ToTable("news_video", (string)null);
                 });
 
+            modelBuilder.Entity("StartupLab.Models.Entities.ResidencyStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("residency_step_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DateLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("date_label");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_residency_step");
+
+                    b.ToTable("residency_step", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DateLabel = "Nov 17 – Dec 7",
+                            Description = "Share your idea, team and roadmap through the portal.",
+                            DisplayOrder = 1,
+                            Title = "Apply"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DateLabel = "Dec 8 – 12",
+                            Description = "Shortlisted teams interview with the Startup.Lab crew.",
+                            DisplayOrder = 2,
+                            Title = "Screening"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DateLabel = "Dec 16",
+                            Description = "The first cohort of incubatees is announced.",
+                            DisplayOrder = 3,
+                            Title = "Announcement"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DateLabel = "Jan 19",
+                            Description = "Mentors, office hours and the toolkit unlock.",
+                            DisplayOrder = 4,
+                            Title = "Kickoff"
+                        });
+                });
+
             modelBuilder.Entity("StartupLab.Models.Entities.SitePage", b =>
                 {
                     b.Property<int>("Id")
@@ -428,6 +499,195 @@ namespace StartupLab.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StartupLab.Models.Entities.SiteText", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text_key");
+
+                    b.Property<DateTime?>("DateModified")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("date_modified");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("Key")
+                        .HasName("pk_site_text");
+
+                    b.ToTable("site_text", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "hero.image",
+                            Value = "/images/landing/hero-bangkok.jpg"
+                        },
+                        new
+                        {
+                            Key = "hero.title",
+                            Value = "From University\nto Unicorn"
+                        },
+                        new
+                        {
+                            Key = "hero.text",
+                            Value = "Startup.Lab is the Harbour.Space@UTCC incubation program. We help students and alumni turn ideas into real products, with mentors, office hours and a founders toolkit built in."
+                        },
+                        new
+                        {
+                            Key = "hero.primary_button",
+                            Value = "Join the program"
+                        },
+                        new
+                        {
+                            Key = "hero.secondary_button",
+                            Value = "Explore startups"
+                        },
+                        new
+                        {
+                            Key = "hero.sign_in",
+                            Value = "Sign in / Join"
+                        },
+                        new
+                        {
+                            Key = "quick.startups.title",
+                            Value = "Startups"
+                        },
+                        new
+                        {
+                            Key = "quick.startups.text",
+                            Value = "Portfolio & decks"
+                        },
+                        new
+                        {
+                            Key = "quick.office_hours.title",
+                            Value = "Office Hours"
+                        },
+                        new
+                        {
+                            Key = "quick.office_hours.text",
+                            Value = "Book a mentor"
+                        },
+                        new
+                        {
+                            Key = "quick.toolkit.title",
+                            Value = "Founders Toolkit"
+                        },
+                        new
+                        {
+                            Key = "quick.toolkit.text",
+                            Value = "Guides & glossary"
+                        },
+                        new
+                        {
+                            Key = "quick.updates.title",
+                            Value = "Updates"
+                        },
+                        new
+                        {
+                            Key = "quick.updates.text",
+                            Value = "News & feed"
+                        },
+                        new
+                        {
+                            Key = "about.image",
+                            Value = "/images/landing/campus.jpg"
+                        },
+                        new
+                        {
+                            Key = "about.label",
+                            Value = "About Startup.Lab"
+                        },
+                        new
+                        {
+                            Key = "about.title",
+                            Value = "Where education, innovation and industry shape the future together."
+                        },
+                        new
+                        {
+                            Key = "about.text",
+                            Value = "Startup.Lab is the incubation program of Harbour.Space@UTCC. We help students and alumni turn innovative ideas into real products with global potential: building IP, validating with customers and preparing for international stages."
+                        },
+                        new
+                        {
+                            Key = "about.pills",
+                            Value = "Functional prototypes\nIntellectual property\nCustomer validation\nGlobal competitions\nCommercialization"
+                        },
+                        new
+                        {
+                            Key = "about.link",
+                            Value = "Read about the program"
+                        },
+                        new
+                        {
+                            Key = "residency.label",
+                            Value = "Residency & Journey · 1st Cohort"
+                        },
+                        new
+                        {
+                            Key = "residency.title",
+                            Value = "Your path into the residency"
+                        },
+                        new
+                        {
+                            Key = "residency.link",
+                            Value = "Founder pathways"
+                        },
+                        new
+                        {
+                            Key = "startups.label",
+                            Value = "Portfolio"
+                        },
+                        new
+                        {
+                            Key = "startups.title",
+                            Value = "Highlighted startups"
+                        },
+                        new
+                        {
+                            Key = "startups.link",
+                            Value = "More about startups"
+                        },
+                        new
+                        {
+                            Key = "apply.title",
+                            Value = "Your startup could be next"
+                        },
+                        new
+                        {
+                            Key = "apply.text",
+                            Value = "Open to HS@UTCC students and alumni, solo or in teams of up to 5."
+                        },
+                        new
+                        {
+                            Key = "apply.button",
+                            Value = "Apply to Startup.Lab"
+                        },
+                        new
+                        {
+                            Key = "about_us.label",
+                            Value = "Who we are"
+                        },
+                        new
+                        {
+                            Key = "about_us.link",
+                            Value = "More about us"
+                        },
+                        new
+                        {
+                            Key = "footer.text",
+                            Value = "Startup.Lab Incubation Portal\ncampus.bangkok@harbour.space"
+                        },
+                        new
+                        {
+                            Key = "footer.copyright",
+                            Value = "© 2026 Harbour.Space@UTCC · Startup.Lab"
+                        });
+                });
+
             modelBuilder.Entity("StartupLab.Models.Entities.Startup", b =>
                 {
                     b.Property<int>("Id")
@@ -465,6 +725,11 @@ namespace StartupLab.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name");
+
+                    b.Property<string>("StatusLabel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("status_label");
 
                     b.HasKey("Id")
                         .HasName("pk_startup");
@@ -957,7 +1222,6 @@ namespace StartupLab.Data.Migrations
                         .HasColumnName("description");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
@@ -985,6 +1249,10 @@ namespace StartupLab.Data.Migrations
                     b.Property<bool>("IsMentor")
                         .HasColumnType("boolean")
                         .HasColumnName("is_mentor");
+
+                    b.Property<bool>("IsUser")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_user");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")
@@ -1140,6 +1408,10 @@ namespace StartupLab.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("address_key");
+
+                    b.Property<string>("CardAddressKey")
+                        .HasColumnType("text")
+                        .HasColumnName("card_address_key");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")

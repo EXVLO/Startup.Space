@@ -108,7 +108,10 @@ public static class CoverImage
         return null;
     }
 
-    private static SKBitmap Rotate(SKBitmap bitmap, SKEncodedOrigin origin)
+    /// <summary>
+    /// Turns a picture stored sideways or upside down the right way up, following its orientation flag.
+    /// </summary>
+    internal static SKBitmap Rotate(SKBitmap bitmap, SKEncodedOrigin origin)
     {
         var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
         var rotated = new SKBitmap(swap ? bitmap.Height : bitmap.Width, swap ? bitmap.Width : bitmap.Height);

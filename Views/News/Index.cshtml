@@ -1,20 +1,15 @@
 @model StartupLab.Models.ViewModels.News.NewsListViewModel
 @{
     ViewData["Title"] = "News";
+    ViewData["Eyebrow"] = "Updates";
+    ViewData["Lead"] = "News and announcements from Startup.Lab.";
 }
-
-<h1>News</h1>
 
 @if (Model.Featured is not null)
 {
-    <section class="border rounded p-3 mb-4">
-        <p class="text-muted mb-1">Featured</p>
-        <h2>@Model.Featured.Title</h2>
-        <p class="text-muted">@Model.Featured.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
-        @if (Model.Featured.Description is not null)
-        {
-            <div>@Html.Raw(Model.Featured.DescriptionHtml)</div>
-        }
+    <section class="lp-news-featured mb-5" aria-label="Featured">
+        <p class="lp-eyebrow mb-2">Featured</p>
+        <partial name="_NewsCard" model="Model.Featured" />
     </section>
 }
 
@@ -35,30 +30,17 @@
 }
 else
 {
-    <div class="row">
+    <div class="lp-card-grid">
         @foreach (var item in Model.Items)
         {
-            <article class="col-md-4 mb-3">
-                <div class="border rounded p-3 h-100">
-                    <h3 class="h5">@item.Title</h3>
-                    <p class="text-muted small">@item.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
-                    @if (item.Description is not null)
-                    {
-                        <div>@Html.Raw(item.DescriptionHtml)</div>
-                    }
-                    @foreach (var tag in item.Tags)
-                    {
-                        <span class="badge text-bg-secondary">@tag.Title</span>
-                    }
-                </div>
-            </article>
+            <partial name="_NewsCard" model="item" />
         }
     </div>
 }
 
 @if (Model.TotalPages > 1)
 {
-    <nav class="d-flex gap-2 align-items-center">
+    <nav class="lp-pager">
         @if (Model.Page > 1)
         {
             <a asp-action="Index" asp-route-tagId="@Model.SelectedTagId" asp-route-page="@(Model.Page - 1)" class="btn btn-sm btn-outline-secondary">Previous</a>

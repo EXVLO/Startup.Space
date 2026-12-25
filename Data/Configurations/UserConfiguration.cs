@@ -14,7 +14,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.Name).IsRequired().HasMaxLength(100);
         builder.Property(u => u.Surname).HasMaxLength(100);
-        builder.Property(u => u.Email).IsRequired();
+        // Null for people shown on the site who have no account yet, such as a mentor added by the team.
+        // They can't log in until an email is set.
+        builder.Property(u => u.Email);
 
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_user_normalized_email");
         builder.HasIndex(u => u.NormalizedUserName).IsUnique().HasDatabaseName("ix_user_normalized_user_name");

@@ -26,6 +26,11 @@ public class Startup
     public bool IsHighlighted { get; set; }
 
     /// <summary>
+    /// A short status shown next to the category on the home page card, for example "Live" or "Cohort 1". Null for none.
+    /// </summary>
+    public string? StatusLabel { get; set; }
+
+    /// <summary>
     /// The user who created the startup, or who received the creator role later. Only the creator (and admins)
     /// manage the team, roles and archiving. Null when that user was deleted.
     /// </summary>

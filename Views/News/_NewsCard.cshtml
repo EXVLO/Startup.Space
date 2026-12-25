@@ -1,0 +1,35 @@
+@model StartupLab.Models.ViewModels.News.NewsCardViewModel
+@* A news item in the startup card's shape: cover (the photo, or the title's first letter), title, date, short text and tags. *@
+<article class="lp-startup-card lp-news-card">
+    <div class="lp-startup-cover">
+        @if (Model.PrimaryPhotoId is int photoId)
+        {
+            <img src="/News/@Model.Id/Photos/@photoId" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="lp-cover-letter" aria-hidden="true">@(string.IsNullOrEmpty(Model.Title) ? "?" : char.ToUpperInvariant(Model.Title[0]).ToString())</span>
+        }
+    </div>
+    <div class="lp-startup-body">
+        <div class="lp-startup-titles">
+            <h3 class="lp-h4">@Model.Title</h3>
+            <p class="lp-startup-by">
+                <time datetime="@Model.DateCreated.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@Model.DateCreated.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</time>
+            </p>
+        </div>
+        @if (Model.Description is not null)
+        {
+            <div class="lp-startup-text lp-news-text">@Html.Raw(Model.DescriptionHtml)</div>
+        }
+        @if (Model.Tags.Count > 0)
+        {
+            <div class="lp-tags">
+                @foreach (var tag in Model.Tags)
+                {
+                    <span class="lp-tag">@tag.Title</span>
+                }
+            </div>
+        }
+    </div>
+</article>

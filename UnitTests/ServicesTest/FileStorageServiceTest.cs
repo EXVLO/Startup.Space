@@ -7,7 +7,7 @@ using StartupLab.Services.FileStorage;
 namespace StartupLab.UnitTests.ServicesTest;
 
 /// <summary>
-/// Tests for <see cref="FileStorageService"/>, <see cref="UploadRules"/> and <see cref="CoverImage"/>.
+/// Tests for <see cref="FileStorageService"/>, <see cref="SeedFiles"/>, <see cref="UploadRules"/> and <see cref="CoverImage"/>.
 /// </summary>
 public sealed class FileStorageServiceTest : IDisposable
 {
@@ -102,6 +102,44 @@ public sealed class FileStorageServiceTest : IDisposable
         using var source = new MemoryStream("not an image"u8.ToArray());
 
         Assert.Null(CoverImage.ToCoverJpeg(source));
+    }
+
+    [Fact]
+    public async Task CopyIfMissing_CopiesOnceAndKeepsAReplacedFile()
+    {
+        var source = Path.Combine(contentRoot, "source.jpg");
+        await File.WriteAllTextAsync(source, "seed");
+
+        await service.CopyIfMissingAsync("seed/startups/thalio.jpg", source, CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(contentRoot, "store", "seed", "startups", "thalio.jpg"), "replaced");
+        await service.CopyIfMissingAsync("seed/startups/thalio.jpg", source, CancellationToken.None);
+
+        using var reader = new StreamReader(service.OpenRead("seed/startups/thalio.jpg")!);
+        Assert.Equal("replaced", await reader.ReadToEndAsync());
+    }
+
+    [Fact]
+    public async Task CopyIfMissing_IgnoresAnUnsafeKey()
+    {
+        var source = Path.Combine(contentRoot, "source.jpg");
+        await File.WriteAllTextAsync(source, "seed");
+
+        await service.CopyIfMissingAsync("../outside.jpg", source, CancellationToken.None);
+
+        Assert.False(File.Exists(Path.Combine(contentRoot, "outside.jpg")));
+    }
+
+    [Fact]
+    public async Task SeedFiles_CopiesEachFileUnderTheSeedPrefix()
+    {
+        var folder = Path.Combine(contentRoot, "Data", "SeedFiles", "startups");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "sabaijob.jpg"), "cover");
+
+        await SeedFiles.CopyAsync(service, contentRoot, CancellationToken.None);
+
+        using var stream = service.OpenRead("seed/startups/sabaijob.jpg");
+        Assert.NotNull(stream);
     }
 
     public void Dispose()

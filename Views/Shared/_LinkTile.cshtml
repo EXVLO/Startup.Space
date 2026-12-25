@@ -1,0 +1,10 @@
+@model StartupLab.Models.ViewModels.Shared.LinkTileViewModel
+@* A link tile like the home page's shortcut cards, on a white background: icon, title, one line and an arrow. *@
+<a class="lp-link-tile" href="@Model.Href">
+    <span class="lp-link-tile-icon"><svg class="lp-icon"><use href="@Url.Content("~/images/landing/icons.svg")#@Model.Icon" /></svg></span>
+    <span class="lp-link-tile-text">
+        <span class="lp-link-tile-title">@Model.Title</span>
+        <span class="lp-link-tile-sub">@Model.Text</span>
+    </span>
+    <svg class="lp-icon lp-icon-18 lp-link-tile-arrow"><use href="@Url.Content("~/images/landing/icons.svg")#arrow-up-right" /></svg>
+</a>

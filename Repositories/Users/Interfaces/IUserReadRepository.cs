@@ -34,6 +34,18 @@ public interface IUserReadRepository
     Task<int> CountUsersAsync(bool isActive, string? search, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets one page of public founders with their photo, sorted by name and surname: active users marked as users,
+    /// except the one whose normalized email is <paramref name="hiddenNormalizedEmail"/>.
+    /// <paramref name="search"/> works the same as in <see cref="GetUsersAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<User>> GetFoundersAsync(string? search, string? hiddenNormalizedEmail, int skip, int take, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts the users that <see cref="GetFoundersAsync"/> would return with the same filters. Used for paging.
+    /// </summary>
+    Task<int> CountFoundersAsync(string? search, string? hiddenNormalizedEmail, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Gets up to <paramref name="max"/> active mentors with their photo, sorted by name and surname.
     /// </summary>
     Task<IReadOnlyList<User>> GetMentorsAsync(int max, CancellationToken cancellationToken);
@@ -44,9 +56,10 @@ public interface IUserReadRepository
     Task<IReadOnlyList<User>> GetInvestorsAsync(int max, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets up to <paramref name="max"/> active highlighted users with their photo, sorted by name and surname.
+    /// Gets up to <paramref name="max"/> highlighted public founders with their photo, sorted by name and surname.
+    /// Public founders are the same as in <see cref="GetFoundersAsync"/>.
     /// </summary>
-    Task<IReadOnlyList<User>> GetHighlightedAsync(int max, CancellationToken cancellationToken);
+    Task<IReadOnlyList<User>> GetHighlightedAsync(int max, string? hiddenNormalizedEmail, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets one page of users, active and inactive, sorted by name and surname.

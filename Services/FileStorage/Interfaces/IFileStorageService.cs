@@ -25,4 +25,10 @@ public interface IFileStorageService
     /// Deletes a stored file. Does nothing if the key is invalid or the file doesn't exist.
     /// </summary>
     void Delete(string addressKey);
+
+    /// <summary>
+    /// Copies the file at <paramref name="sourcePath"/> to <paramref name="addressKey"/> unless a file is already there.
+    /// Does nothing if the key is invalid.
+    /// </summary>
+    Task CopyIfMissingAsync(string addressKey, string sourcePath, CancellationToken cancellationToken);
 }

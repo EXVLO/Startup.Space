@@ -1,12 +1,13 @@
+@using StartupLab.Models.ViewModels.Shared
 @{
     ViewData["Title"] = "Founders Toolkit";
+    ViewData["Eyebrow"] = "Founders";
+    ViewData["Lead"] = "Videos, documents, a glossary and a pathway for building your startup.";
 }
 
-<h1>Founders Toolkit</h1>
-
-<ul>
-    <li><a asp-controller="Toolkit" asp-action="Videos">Video Tutorials</a></li>
-    <li><a asp-controller="Toolkit" asp-action="Documents">Documents</a></li>
-    <li><a asp-controller="Toolkit" asp-action="Glossary">Glossary</a></li>
-    <li><a asp-controller="Toolkit" asp-action="Pathway">Pathway</a></li>
-</ul>
+<div class="lp-card-grid lp-card-grid-2">
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Toolkit/Videos", "megaphone", "Video Tutorials", "Short videos on building and pitching a startup.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Toolkit/Documents", "book", "Documents", "Templates and guides you can use right away.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Toolkit/Glossary", "info", "Glossary", "Startup terms, explained in plain words.")' />
+    <partial name="_LinkTile" model='new LinkTileViewModel("/Toolkit/Pathway", "rocket", "Pathway", "The founder checklist, step by step.")' />
+</div>

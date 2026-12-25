@@ -18,7 +18,7 @@ public abstract class AdminController : Controller
         }
 
         TempData["Error"] = result == AdminResult.NotAllowed
-            ? "That change isn't allowed. You can't remove yourself or the last admin."
+            ? "That change isn't allowed. You can't remove yourself, the last admin, or the first admin."
             : "That account wasn't found.";
     }
 }

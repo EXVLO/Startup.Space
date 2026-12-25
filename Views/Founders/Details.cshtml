@@ -1,17 +1,32 @@
 @model StartupLab.Models.ViewModels.Founders.FounderDetailsViewModel
 @{
     ViewData["Title"] = $"{Model.Name} {Model.Surname}".Trim();
+    ViewData["Eyebrow"] = "Founder";
+    var person = new StartupLab.Models.ViewModels.Shared.PersonCardViewModel(Model.UserId, Model.Name, Model.Surname, null, Model.IsMentor);
 }
 
-<h1>@Model.Name @Model.Surname</h1>
-
-@if (Model.IsMentor)
-{
-    <p><span class="badge text-bg-info">Mentor</span></p>
+@section HeadingMedia {
+    <div class="lp-avatar">
+        @if (Model.PhotoAddressKey is not null)
+        {
+            <img src="/Founders/@Model.UserId/Photo" alt="@person.FullName" />
+        }
+        else
+        {
+            <span aria-hidden="true">@person.Initials</span>
+        }
+    </div>
 }
 
-<section class="mb-4">
-    <h2 class="h4">Info</h2>
+@section HeadingAside {
+    @if (Model.IsMentor)
+    {
+        <span class="lp-tag">Mentor</span>
+    }
+}
+
+<section class="lp-section-card">
+    <h2 class="h3">Info</h2>
     @if (Model.Description is not null)
     {
         <p>@Model.Description</p>
@@ -22,39 +37,31 @@
     }
 </section>
 
-<section class="mb-4">
-    <h2 class="h4">Startups</h2>
+<section class="lp-section-card">
+    <h2 class="h3">Startups</h2>
     @if (Model.Startups.Count == 0)
     {
         <p>No startups yet.</p>
     }
     else
     {
-        <div class="row">
+        <div class="lp-card-grid">
             @foreach (var startup in Model.Startups)
             {
-                <article class="col-md-4 mb-3">
-                    <div class="border rounded p-3 h-100">
-                        <h3 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h3>
-                        @if (startup.Description is not null)
-                        {
-                            <p>@startup.Description</p>
-                        }
-                    </div>
-                </article>
+                <partial name="_StartupCard" model="startup" />
             }
         </div>
-        @if (Model.HasMoreStartups)
-        {
-            <a href="/Startups?founderId=@Model.UserId">More startups by this founder</a>
-        }
+        <a class="lp-link lp-link-15 lp-section-foot" href="/Startups?founderId=@Model.UserId">
+            See all startups by @Model.Name (@Model.StartupCount)
+            <svg class="lp-icon lp-icon-18"><use href="@Url.Content("~/images/landing/icons.svg")#arrow-right" /></svg>
+        </a>
     }
 </section>
 
 @if (Model.Experiences.Count > 0)
 {
-    <section class="mb-4">
-        <h2 class="h4">Experience</h2>
+    <section class="lp-section-card">
+        <h2 class="h3">Experience</h2>
         <ul>
             @foreach (var experience in Model.Experiences)
             {
@@ -70,8 +77,8 @@
     </section>
 }
 
-<section class="mb-4">
-    <h2 class="h4">Contact Info</h2>
+<section class="lp-section-card">
+    <h2 class="h3">Contact Info</h2>
     @if (!Model.CanSeeContacts)
     {
         <p><a href="/Login">Log in</a> to see contact info.</p>
@@ -91,4 +98,4 @@
     }
 </section>
 
-<a href="/Founders">Back to founders</a>
+<a class="btn btn-outline-primary" href="/Founders">Back to founders</a>

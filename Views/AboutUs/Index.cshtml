@@ -1,29 +1,28 @@
 @model StartupLab.Models.ViewModels.AboutUs.AboutUsViewModel
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["Eyebrow"] = "Program";
 }
-
-<h1>@Model.Title</h1>
 
 @if (!string.IsNullOrEmpty(Model.ContentHtml))
 {
-    <section class="mb-4">@Html.Raw(Model.ContentHtml)</section>
+    <section class="lp-page-card lp-page-text mb-5 ms-0">@Html.Raw(Model.ContentHtml)</section>
 }
 
-<section class="mb-4">
-    <h2 class="h4">Our mentors</h2>
+<section>
+    <h2>Our mentors</h2>
     @if (Model.Mentors.Count == 0)
     {
         <p>There are no mentors yet.</p>
     }
     else
     {
-        <div class="row">
+        <div class="lp-card-grid lp-card-grid-4">
             @foreach (var mentor in Model.Mentors)
             {
                 <partial name="_MentorCard" model="mentor" />
             }
         </div>
     }
-    <a href="/AboutUs/Team">@(Model.HasMoreMentors ? "See all mentors" : "Team & Mentors")</a>
+    <a class="btn btn-outline-primary mt-4" href="/AboutUs/Team">@(Model.HasMoreMentors ? "See all mentors" : "Team & Mentors")</a>
 </section>

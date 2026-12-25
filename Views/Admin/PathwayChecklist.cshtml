@@ -1,11 +1,11 @@
 @model IReadOnlyList<ToolkitChecklistItemViewModel>
 @{
     ViewData["Title"] = "Pathway checklist";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Pathway checklist</h1>
 <p>This is the general checklist on <a href="/Toolkit/Pathway">/Toolkit/Pathway</a>. Every signed-in user tracks their own progress. Hidden items stay in the list here but disappear on the site.</p>
 
 <form method="post" action="/Admin/Checklists/Pathway" class="border rounded p-3 mb-4">

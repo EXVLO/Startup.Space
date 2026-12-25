@@ -41,6 +41,15 @@ public class UserWriteRepository(ApplicationDbContext context) : IUserWriteRepos
                 .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()),
                 cancellationToken) > 0;
 
+    public async Task<bool> SetUserAsync(int userId, bool isUser, CancellationToken cancellationToken) =>
+        await context.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.IsUser, isUser)
+                .SetProperty(u => u.DateModified, DateTime.UtcNow)
+                .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()),
+                cancellationToken) > 0;
+
     public async Task<bool> SetAdminAsync(int userId, bool isAdmin, CancellationToken cancellationToken) =>
         await context.Users
             .Where(u => u.Id == userId)
@@ -102,10 +111,13 @@ public class UserWriteRepository(ApplicationDbContext context) : IUserWriteRepos
 
     public async Task<IReadOnlyList<string>?> DeleteAsync(int userId, CancellationToken cancellationToken)
     {
-        var addressKeys = await context.UserPhotos
+        var photos = await context.UserPhotos
             .Where(p => p.UserId == userId)
-            .Select(p => p.AddressKey)
+            .Select(p => new { p.AddressKey, p.CardAddressKey })
             .ToListAsync(cancellationToken);
+        var addressKeys = photos
+            .SelectMany(p => p.CardAddressKey is null ? new[] { p.AddressKey } : [p.AddressKey, p.CardAddressKey])
+            .ToList();
 
         var deleted = await RemoveFromStartupsAsync(
             userId,

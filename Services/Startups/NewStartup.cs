@@ -12,4 +12,5 @@ namespace StartupLab.Services.Startups;
 /// <param name="Cover">The cover photo, or null for none.</param>
 /// <param name="Documents">Documents to upload. Empty for none.</param>
 /// <param name="Links">Links as URL and optional title. Rows with a blank URL are skipped.</param>
-public sealed record NewStartup(string Name, string? Description, string? Role, IReadOnlyCollection<int> CategoryIds, FileUpload? Cover, IReadOnlyList<FileUpload> Documents, IReadOnlyList<(string? Url, string? Title)> Links);
+/// <param name="LogoCrop">The part of the cover picture used for the round logo, or null for the middle square.</param>
+public sealed record NewStartup(string Name, string? Description, string? Role, IReadOnlyCollection<int> CategoryIds, FileUpload? Cover, IReadOnlyList<FileUpload> Documents, IReadOnlyList<(string? Url, string? Title)> Links, ImageCrop? LogoCrop = null);

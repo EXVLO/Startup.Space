@@ -1,11 +1,10 @@
 @model StartupLab.Models.ViewModels.Admin.AdminUserListViewModel
 @{
     ViewData["Title"] = "Users";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
-
-<h1>Users</h1>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-6">
@@ -36,11 +35,25 @@ else
                 @foreach (var user in Model.Users)
                 {
                     var self = user.Id == Model.ActorUserId;
+                    var protectedAccount = self || user.IsBootstrapAdmin;
                     <tr>
-                        <td>@user.Name @user.Surname</td>
+                        <td>
+                            @user.Name @user.Surname
+                            @if (user.IsBootstrapAdmin)
+                            {
+                                <span class="badge text-bg-info">First admin</span>
+                            }
+                        </td>
                         <td>@user.Email</td>
                         <td>@(user.IsActive ? "Active" : "Inactive")</td>
                         <td>
+                            <form method="post" action="/Admin/Users/@user.Id/User" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="isUser" value="@(user.IsUser ? "false" : "true")" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <button class="btn btn-sm @(user.IsUser ? "btn-primary" : "btn-outline-secondary")" type="submit">User</button>
+                            </form>
                             <form method="post" action="/Admin/Users/@user.Id/Mentor" class="d-inline">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="isMentor" value="@(user.IsMentor ? "false" : "true")" />
@@ -68,7 +81,7 @@ else
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="search" value="@Model.Search" />
                                     <input type="hidden" name="page" value="@Model.Page" />
-                                    <button class="btn btn-sm btn-outline-secondary" type="submit" @(self ? "disabled" : null)>Deactivate</button>
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" @(protectedAccount ? "disabled" : null)>Deactivate</button>
                                 </form>
                             }
                             else
@@ -84,7 +97,7 @@ else
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="search" value="@Model.Search" />
                                 <input type="hidden" name="page" value="@Model.Page" />
-                                <button class="btn btn-sm btn-outline-danger" type="submit" @(self ? "disabled" : null)>Delete</button>
+                                <button class="btn btn-sm btn-outline-danger" type="submit" @(protectedAccount ? "disabled" : null)>Delete</button>
                             </form>
                         </td>
                     </tr>

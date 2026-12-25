@@ -1,12 +1,11 @@
 @model StartupLab.Models.ViewModels.Admin.AdminNewsEditViewModel
 @{
     ViewData["Title"] = Model.Id == 0 ? "New news" : "Edit news";
+    ViewData["Eyebrow"] = "Admin";
     var isNew = Model.Id == 0;
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
-
-<h1>@ViewData["Title"]</h1>
 
 <form method="post" action="@(isNew ? "/Admin/News/New" : $"/Admin/News/{Model.Id}/Edit")" class="mb-4">
     @Html.AntiForgeryToken()

@@ -223,6 +223,7 @@ public class NewsService(INewsReadRepository newsReadRepository, INewsWriteRepos
             DateCreated = news.DateCreated,
             IsPrimary = news.IsPrimary,
             PrimaryPhotoAddressKey = news.Photos.FirstOrDefault(p => p.IsPrimary)?.AddressKey,
+            PrimaryPhotoId = news.Photos.FirstOrDefault(p => p.IsPrimary)?.Id,
             Tags = news.NewsTags
                 .Where(nt => nt.Tag.IsActive)
                 .Select(nt => ToTag(nt.Tag))

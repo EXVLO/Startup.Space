@@ -1,10 +1,11 @@
 @model StartupLab.Models.ViewModels.MyStartups.MyStartupsViewModel
 @{
     ViewData["Title"] = "My Startups";
+    ViewData["Eyebrow"] = "My Startups";
+    ViewData["Lead"] = "The startups you are part of.";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1>My Startups</h1>
     <a href="/MyStartups/New" class="btn btn-primary">New startup</a>
 </div>
 
@@ -37,43 +38,29 @@
 }
 else
 {
-    <div class="row">
+    <div class="lp-card-grid">
         @foreach (var startup in Model.Items)
         {
-            <article class="col-md-4 mb-3">
-                <div class="border rounded p-3 h-100">
-                    <h2 class="h5"><a href="/Startups/@startup.Id">@startup.Name</a></h2>
-                    @if (!startup.IsActive)
+            <div class="lp-card-stack">
+                <partial name="_StartupCard" model="startup" />
+                <div class="lp-card-actions">
+                    <a href="/MyStartups/@startup.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    @if (Model.ManagedStartupIds.Contains(startup.Id) && startup.IsActive)
                     {
-                        <span class="badge text-bg-warning">Archived</span>
+                        <form method="post" action="/MyStartups/@startup.Id/Archive">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-warning">Archive</button>
+                        </form>
                     }
-                    @if (startup.Description is not null)
+                    else if (Model.ManagedStartupIds.Contains(startup.Id))
                     {
-                        <p>@startup.Description</p>
+                        <form method="post" action="/MyStartups/@startup.Id/Reactivate">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                        </form>
                     }
-                    @foreach (var category in startup.Categories)
-                    {
-                        <span class="badge text-bg-secondary">@category.Title</span>
-                    }
-                    <div class="d-flex gap-2 mt-2">
-                        <a href="/MyStartups/@startup.Id/Edit" class="btn btn-sm btn-outline-secondary">Edit</a>
-                        @if (Model.ManagedStartupIds.Contains(startup.Id) && startup.IsActive)
-                        {
-                            <form method="post" action="/MyStartups/@startup.Id/Archive">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-warning">Archive</button>
-                            </form>
-                        }
-                        else if (Model.ManagedStartupIds.Contains(startup.Id))
-                        {
-                            <form method="post" action="/MyStartups/@startup.Id/Reactivate">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
-                            </form>
-                        }
-                    </div>
                 </div>
-            </article>
+            </div>
         }
     </div>
 }

@@ -1,0 +1,480 @@
+/* The home page's sections, from the Figma design "Landing — Option C · Icon Rail + Photo Hero" (1440 px wide).
+   The shared look (colors, sidebar, footer, buttons) is in site.css. */
+
+/* Hero */
+
+.lp-hero {
+    position: relative;
+    min-height: 780px;
+    padding: 32px var(--lp-gutter) 32px;
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+    background:
+        linear-gradient(to right, rgb(62 55 122 / 95%), rgb(62 55 122 / 70%) 55%, rgb(104 93 197 / 15%)),
+        var(--hero-image) center / cover no-repeat,
+        var(--lp-purple-900);
+}
+
+.lp-hero-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+}
+
+.lp-hero-bar img {
+    display: block;
+    width: 206px;
+    height: 23.1px;
+}
+
+/* The headline on the left and the four shortcut cards in a column on the right. */
+.lp-hero-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 48px;
+    align-items: start;
+    margin-top: 92px;
+}
+
+.lp-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
+}
+
+.lp-hero-title {
+    font-size: 96px;
+    line-height: 96px;
+    font-weight: var(--lp-medium);
+    letter-spacing: -2.4px;
+    color: #fff;
+}
+
+.lp-hero-text {
+    max-width: 620px;
+    font-size: 20px;
+    line-height: 30px;
+    color: rgb(255 255 255 / 85%);
+}
+
+.lp-hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.lp-hero-ctas .lp-button {
+    min-width: 182px;
+}
+
+.lp-quick {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lp-quick-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 96px;
+    padding: 0 18px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 15%);
+    border: 1px solid rgb(255 255 255 / 20%);
+    color: #fff;
+    overflow: hidden;
+}
+
+.lp-quick-card:hover {
+    background: rgb(255 255 255 / 22%);
+}
+
+.lp-quick-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--lp-purple-900);
+    flex-shrink: 0;
+}
+
+.lp-quick-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 0 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.lp-quick-title {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: var(--lp-medium);
+}
+
+.lp-quick-sub {
+    font-size: 13px;
+    line-height: 18px;
+    color: rgb(255 255 255 / 70%);
+}
+
+/* About */
+
+.lp-about {
+    background: var(--lp-purple-25);
+}
+
+.lp-about-row {
+    display: grid;
+    grid-template-columns: 492.67px minmax(0, 1fr);
+    gap: 127.33px;
+    align-items: center;
+}
+
+.lp-about-photo {
+    display: block;
+    width: 100%;
+    height: 520px;
+    object-fit: cover;
+    border-radius: 28px;
+}
+
+.lp-about-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.lp-about-text {
+    font-size: 17px;
+    line-height: 28px;
+    color: var(--lp-text-muted);
+}
+
+.lp-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.lp-pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--lp-purple-200);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: var(--lp-medium);
+    color: var(--lp-purple-800);
+    white-space: nowrap;
+}
+
+/* Residency & Journey */
+
+.lp-residency .lp-section-head {
+    margin-bottom: 48px;
+}
+
+.lp-timeline {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.lp-step {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lp-step-marker {
+    display: flex;
+    align-items: center;
+}
+
+.lp-step-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1.5px solid var(--lp-purple-600);
+    background: #fff;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: var(--lp-medium);
+    color: var(--lp-purple-600);
+    flex-shrink: 0;
+}
+
+.lp-step-dot.is-current {
+    background: var(--lp-purple-600);
+    color: #fff;
+}
+
+.lp-step-line {
+    flex: 1 0 0;
+    height: 1.5px;
+    background: var(--lp-purple-200);
+}
+
+.lp-step-line.is-last {
+    background: transparent;
+}
+
+.lp-step-date {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: var(--lp-medium);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--lp-purple-400);
+}
+
+.lp-step-text {
+    font-size: 15px;
+    line-height: 24px;
+    color: var(--lp-text-muted);
+}
+
+/* Highlighted startups */
+
+.lp-startups {
+    background: var(--lp-purple-25);
+}
+
+.lp-startups .lp-section-head {
+    margin-bottom: 48px;
+}
+
+.lp-startup-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.lp-apply-card {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 400px;
+    padding: 28px;
+    border-radius: 20px;
+    background-color: var(--lp-purple-600);
+    position: relative;
+    overflow: hidden;
+}
+
+.lp-apply-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../images/landing/pattern.png") top left / 80px 80px;
+    opacity: 0.18;
+    pointer-events: none;
+}
+
+.lp-apply-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lp-apply-copy .lp-h3 {
+    color: #fff;
+}
+
+.lp-apply-copy p {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--lp-purple-100);
+}
+
+.lp-apply-card .lp-button {
+    position: relative;
+}
+
+/* About us (before the footer). It took the place of the design's "Meet the Crew" and keeps its look. */
+
+.lp-about-us {
+    position: relative;
+    background: var(--lp-purple-900);
+    overflow: hidden;
+}
+
+.lp-about-us::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../images/landing/pattern.png") top left / 50px 50px;
+    opacity: 0.08;
+    pointer-events: none;
+}
+
+.lp-about-us > * {
+    position: relative;
+}
+
+.lp-about-us-row {
+    display: grid;
+    grid-template-columns: 492.67px minmax(0, 1fr);
+    gap: 127.33px;
+    align-items: start;
+}
+
+.lp-about-us-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 32px;
+}
+
+.lp-about-us-text {
+    font-size: 17px;
+    line-height: 28px;
+    color: var(--lp-purple-100);
+}
+
+.lp-about-us-text > * + * {
+    margin-top: 16px;
+}
+
+.lp-about-us-text p {
+    margin: 0;
+}
+
+.lp-about-us-text a {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.lp-light-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 30%);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: var(--lp-medium);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.lp-light-link:hover {
+    background: rgb(255 255 255 / 10%);
+}
+
+/* Smaller screens. The design is desktop only; below it the sections stack. */
+
+@media (max-width: 1200px) {
+    .lp-hero-title {
+        font-size: 72px;
+        line-height: 76px;
+    }
+
+    /* The shortcut cards move under the headline, two per row. */
+    .lp-hero-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lp-quick {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lp-about-row,
+    .lp-about-us-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 56px;
+    }
+
+    .lp-startup-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lp-apply-card {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 900px) {
+    .lp-about-row,
+    .lp-about-us-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .lp-about-photo {
+        height: 360px;
+    }
+
+    .lp-timeline {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 40px;
+    }
+}
+
+@media (max-width: 700px) {
+    .lp-hero {
+        min-height: 0;
+    }
+
+    .lp-hero-bar {
+        gap: 12px;
+    }
+
+    .lp-hero-bar img {
+        width: 150px;
+        height: auto;
+    }
+
+    .lp-hero-bar .lp-button {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+
+    .lp-hero-body {
+        margin-top: 56px;
+    }
+
+    .lp-hero-title {
+        font-size: 48px;
+        line-height: 52px;
+        letter-spacing: -1px;
+    }
+
+    .lp-hero-text {
+        font-size: 17px;
+        line-height: 26px;
+    }
+
+    .lp-quick,
+    .lp-timeline,
+    .lp-startup-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lp-apply-card {
+        min-height: 280px;
+    }
+}

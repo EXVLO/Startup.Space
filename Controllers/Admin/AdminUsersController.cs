@@ -38,6 +38,14 @@ public class AdminUsersController(IAdminService adminService) : AdminController
         return Back(search, page);
     }
 
+    [HttpPost("{userId:int}/User")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetUser(int userId, bool isUser, string? search, int page, CancellationToken cancellationToken)
+    {
+        SetResult(await adminService.SetUserAsync(userId, isUser, cancellationToken), isUser ? "Marked as a user. They are shown as a founder." : "No longer a user. They are hidden from the founders.");
+        return Back(search, page);
+    }
+
     [HttpPost("{userId:int}/Admin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetAdmin(int userId, bool isAdmin, string? search, int page, CancellationToken cancellationToken)

@@ -1,9 +1,10 @@
 @model StartupLab.Models.ViewModels.Account.LoginViewModel
 @{
     ViewData["Title"] = "Login";
+    ViewData["Eyebrow"] = "Account";
+    ViewData["Lead"] = "Welcome back. Log in to your Startup.Lab account.";
+    ViewData["Width"] = "narrow";
 }
-
-<h1>Login</h1>
 
 @foreach (var error in Model.Errors)
 {

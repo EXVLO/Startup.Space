@@ -16,7 +16,7 @@ public enum AdminResult
     NotFound,
 
     /// <summary>
-    /// The change would remove the acting admin, or the last active admin.
+    /// The change would remove the acting admin, the last active admin, or the bootstrap admin.
     /// </summary>
     NotAllowed
 }

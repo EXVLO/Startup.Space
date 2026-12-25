@@ -1,6 +1,6 @@
 # Project Overview Documentation
 
-> **Status:** Draft v0.21, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
+> **Status:** Draft v0.25, written from the updated `HSS PRoject 1.xlsx` (2026-10-24) plus team decisions made after the first version.
 > Where a team decision changes the Excel, the text says so and links to [Section 7.1, Role model](#71-role-model-team-decision-v05). Everything else comes from the Excel. Anything unclear, missing, or contradictory is listed in [Section 11, Open Questions](#11-open-questions) and will be answered later, when each feature is built.
 > **Current goal:** set up the layers and folder/file structure only (see `structure_documentation.md`). No business logic yet, and no code has been written from this document.
 
@@ -181,7 +181,7 @@ Base domain: `incubation.harbour.space`
 
 Every wireframe sheet except Register/Login and Privacy and Policy shows the same frame: **Header** (4 items), **Nav Bar**, page content, **Footer** (4 items). The header, nav bar, and footer items are only drawn as "…" placeholders.
 
-**Team decision (v0.8):** the site uses a **sidebar** instead of the header and nav bar. The footer stays. Register/Login and Privacy and Policy still don't use the common frame. The sidebar links to the main pages, and the Toolkit entry links to its sub-pages (Pathway, Videos, Checklist, Documents, Glossary).
+**Team decision (v0.8):** the site uses a **sidebar** instead of the header and nav bar. The footer stays. ~~Register/Login and Privacy and Policy still don't use the common frame.~~ **Built (v0.25):** every page, Register/Login and Privacy included, has the home page's icon sidebar, a purple header band with the page title, and the purple footer. Signed in, the sidebar also has My Startups, Profile, Settings, Admin (admins only) and Logout. The sidebar links to the main pages, and the Toolkit entry links to its sub-pages (Pathway, Videos, Checklist, Documents, Glossary).
 
 ### 5.4 Page-by-page details (from wireframe sheets)
 
@@ -194,11 +194,16 @@ Access labels are copied exactly as written in cell A1/A2 of each sheet.
 - ~~Questions on the register form: "Are you a founder" (note: "found") and "Are you a mentor"~~. **Removed (v0.5):** registration no longer asks about roles. Every new account is a normal user, and only an admin can give the mentor role (Section 7.1). The 2026-10-24 sheet still shows both questions, with a new note under them: **"normal user no founder no mentor"**.
 
 #### Landing Page (Access: Public)
+**Built (v0.24)** from the Figma design "Landing — Option C · Icon Rail + Photo Hero". It has its own frame: a narrow icon sidebar instead of the top bar, and a purple footer. The other pages keep the top bar for now. The page says **Startup.Lab** (the program's name), even though the rest of the site says PurpleLab (Q-GEN-1).
 Sections in order:
-1. **About Startup.Lab**
-2. **Residency & Journey**
-3. **Highlighted startups**, with a link "More about Startups" to the Startups List Page. Skipped for now; a `Highlighted Startup` table will be added later (Section 6.9, Q-SU-9).
-4. **Meet the Crew**, with a link "More about Crew" to the About Us Page
+1. **Hero:** "From University to Unicorn" over a Bangkok photo, Join the program and Explore startups buttons, and four shortcut cards (Startups, Office Hours, Founders Toolkit, Updates) in a column on the right, beside the headline (team decision 2026-12-21; the design has them in a row along the bottom)
+2. **About Startup.Lab**, with five mission tags
+3. **Residency & Journey:** the four steps of the first cohort, with dates
+4. **Highlighted startups**, with a link "More about startups" to the Startups List Page: the two oldest startups an admin highlighted (`startup.is_highlighted`, chosen at `/Admin/Hero`), then a "Your startup could be next" card. Each card shows the first category and `startup.status_label` (for example "Live")
+5. **About Us** (team decision 2026-12-21, in place of the design's "Meet the Crew", since there is only one crew member so far): the About Us page's title and text, which admins edit at `/Admin`, with a "More about us" link to `/AboutUs`
+6. **Footer** with links to the other pages
+
+Every text on the page is in the database (`site_text` and `residency_step`, Section 6.11), so it can change without a code change. Screens for admins to edit them are a later PR. The design's font Apercu Pro is paid, so Manrope stands in for it.
 
 #### Startups List Page (Access: Public)
 - Grid of startup cards (wireframe shows 7: Startup 1 to 7)
@@ -579,7 +584,7 @@ These are listed as facts. They are **not** design decisions. Each one is linked
 - ~~**Booking / appointments / mentor availability.**~~ **Resolved (2026-12-16):** see the `Booking` table in Section 6.10. A time is taken when a confirmed booking overlaps it. Mentors do not set weekly hours yet.
 - **Investors.** In the Black Sheet as "(Optional)" with "Booking with Investor". Since v0.8 an investor is a user with `User.is_investor = true`, but there is still no booking data for investors (Q-INV-1).
 - **Tags for Startups.** News now has `Tag` / `News_Tag` (added 2026-10-24). The Startups List and My Startups pages also say "filter by tags", but startups only link to `Category` (Q-DATA-4, Q-SU-14).
-- **Highlighted startups (planned, v0.9).** The Landing page shows highlighted startups, but no column marks them. Later we add a `Highlighted Startup` table that lists the ids of the startups to highlight (FK to Startup). Skipped for now (Q-SU-9).
+- ~~**Highlighted startups (planned, v0.9).**~~ **Done (v0.23–v0.24):** `startup.is_highlighted` marks them, and the Landing page shows them (Q-SU-9).
 - **Founder Pathways / Requirements.** Toolkit page sections without tables (Q-TK-2).
 - **Password / authentication data.** The User table has no password or auth fields (Q-AUTH-1).
 - ~~**Mentor flag.**~~ **Resolved v0.5:** `User.is_mentor` added.
@@ -606,6 +611,28 @@ One session between one user and one mentor. The same pair can book again at a d
 | 13 | date_modified | nullable |
 
 A new booking is `requested`. The mentor accepts it (`confirmed`, and sets the duration), declines it, or, after accepting, cancels it or moves the start and the duration. The user who asked can cancel a request or a confirmed session. A confirmed session cannot overlap another confirmed session for the same user or the same mentor.
+
+### 6.11 Landing page content
+
+The texts of the Landing page, so they can change without a code change. Added 2026-12-17. Admin screens to edit them come later.
+
+**Site Text**
+| # | Column | Notes |
+|---|---|---|
+| 1 | text_key | PK. Where the text is used, for example `hero.title` or `about.pills`. The keys are listed in `Services/Landing/LandingTextKeys.cs`. |
+| 2 | value | Required. A list (such as the About tags) has one item per line. The hero and About photos are stored as paths here too. |
+| 3 | date_modified | nullable |
+
+**Residency Step** (the "Your path into the residency" timeline)
+| # | Column | Notes |
+|---|---|---|
+| 1 | residency_step_id | PK |
+| 2 | display_order | Lower numbers come first. |
+| 3 | date_label | Required. The date as shown, for example "Nov 17 – Dec 7". At most 40 characters. |
+| 4 | title | Required. At most 100 characters. |
+| 5 | description | Required. At most 500 characters. |
+
+Also added for the Landing page: `startup.status_label` (nullable, at most 40 characters, for example "Live" or "Cohort 1"). `user.email` is now nullable, for people shown on the site who have no account yet; they can't log in until an email is set.
 
 ---
 
@@ -751,6 +778,8 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 | 0.21 | 2026-12-15 | Added and answered Q-AUTH-10 (log in and register with Google). | Nikoloz Khidasheli |
 | 0.22 | 2026-12-16 | Added the `Booking` table (Section 6.10) and `BookingService`. A user requests a mentor; the mentor accepts (and sets the duration and meeting place), declines, cancels, or moves the session. Answered Q-BOOK-3, Q-BOOK-4, Q-BOOK-6, Q-BOOK-7, Q-BOOK-8, and Q-BOOK-15, and partly answered Q-BOOK-12 and Q-BOOK-14. | Aleksandre Nadirashvili |
 | 0.23 | 2026-12-16 | The public name is PurpleLab (Q-GEN-1). Code, the project file, and the GitHub repository stay Startup.Lab. | Aleksandre Nadirashvili |
+| 0.24 | 2026-12-17 | Built the Landing page from the Figma design. Added the `site_text` and `residency_step` tables (Section 6.11) with the page's texts, `startup.status_label`, and seeded the startups Thalio and SabaiJob (no founders yet) and the mentor Ivan Bilugan (no email yet). `user.email` may be null. Answered Q-CREW-5. Later the same PR (2026-12-21) moved the hero shortcut cards into a column on the right and replaced "Meet the Crew" with the About Us introduction. | Nikoloz Khidasheli |
+| 0.25 | 2026-12-21 | Every page uses the home page's look (Section 5): icon sidebar, purple header band, Bootstrap restyled to the design's colors, font and rounded cards. The site name is Startup.Lab again (Q-GEN-1). | Nikoloz Khidasheli |
 
 ---
 
@@ -759,7 +788,7 @@ Moved to [`structure_documentation.md`](structure_documentation.md).
 These don't block the folder structure. They will be answered when each feature is built. Answer format: "Q-GEN-1: …".
 
 ### 11.1 General / product
-- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab.
+- ~~**Q-GEN-1:** What is the official product name?~~ **Answered (2026-12-16):** PurpleLab on the site. The code and repository stay Startup.Lab. **Changed (2026-12-21):** the site says Startup.Lab everywhere, to match the Figma design.
 - **Q-GEN-2:** Is this for Harbour.Space (domain `incubation.harbour.space`)? Who is the organization behind it?
 - **Q-GEN-3:** What does "Done" in the Pages sheet mean: wireframe designed, requirements final, or something else?
 - **Q-GEN-4:** Are Profile, Settings, and My Startups in scope for the first version? They have no status.
@@ -878,7 +907,7 @@ These don't block the folder structure. They will be answered when each feature 
 - **Q-CREW-2:** Is `/AboutUs/Team` a separate page, or a section of `/AboutUs`?
 - **Q-CREW-3:** **Partly answered (v0.5):** "mentor" became `User.is_mentor`, and "experience" became the `User Experience` table. Still open: does "links" need its own field, or is `User Contact` enough?
 - ~~**Q-CREW-4:** Should crew members have contact info or links like users do?~~ **Answered (v0.5):** mentors are users, so they have `User Contact` and `User Photo`.
-- **Q-CREW-5:** Which mentors appear in "Meet the Crew" on the Landing page: all, or selected ones?
+- ~~**Q-CREW-5:** Which mentors appear in "Meet the Crew" on the Landing page: all, or selected ones?~~ **Answered (2026-12-17):** the first four mentors by name. **Changed (2026-12-21):** the Landing page has no "Meet the Crew" section for now; mentors are on About Us and the Team page. Ivan Bilugan (Incubation Lead) was added as a mentor without an email; an email can be set later, and he can't log in until then.
 
 ### 11.12 Investors (Optional)
 - **Q-INV-1:** Are Investors in scope now or later? If in scope: are they users or admin-managed profiles, and what can they do (view startups, be booked)? **Partly answered (v0.8):** investors are users with `is_investor = true`, set by an admin. What they can do, including booking, is still open.

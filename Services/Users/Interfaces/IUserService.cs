@@ -1,4 +1,5 @@
 using StartupLab.Models.Entities;
+using StartupLab.Services.FileStorage;
 using StartupLab.Services.Users;
 
 namespace StartupLab.Services.Users.Interfaces;
@@ -21,16 +22,23 @@ public interface IUserService
     Task<bool> UpdateProfileAsync(int userId, string name, string? surname, string? description, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Sets the user's photo. Saved is false if the user doesn't exist or the address key is blank.
-    /// PreviousAddressKey is the replaced file, or null if the user had no photo.
+    /// Saves an uploaded photo twice: the <paramref name="crop"/> square as the round photo (400x400, page headers) and
+    /// the <paramref name="cardCrop"/> 4:3 part as the card photo (600x450, person cards). A null crop uses the middle.
+    /// The previous files are deleted. Saved is false if the user doesn't exist or the file isn't a JPG, PNG or WebP
+    /// image of at most 5 MB.
     /// </summary>
-    Task<PhotoChange> SetPhotoAsync(int userId, string addressKey, CancellationToken cancellationToken);
+    Task<PhotoChange> UploadPhotoAsync(int userId, FileUpload upload, ImageCrop? crop, ImageCrop? cardCrop, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes the user's photo.
+    /// Opens the user's round photo, or the card photo when <paramref name="card"/> is true (the round one if there is
+    /// no card photo). Returns null if they have no photo.
     /// </summary>
-    /// <returns>The removed photo's address key, or null if the user had none.</returns>
-    Task<string?> DeletePhotoAsync(int userId, CancellationToken cancellationToken);
+    Task<StoredFile?> OpenPhotoAsync(int userId, bool card, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the user's photo and deletes its files. Returns false if the user had no photo.
+    /// </summary>
+    Task<bool> DeletePhotoAsync(int userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Adds a contact and returns it, or null if the user doesn't exist or the text is blank.

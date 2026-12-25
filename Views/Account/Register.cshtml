@@ -1,9 +1,10 @@
 @model StartupLab.Models.ViewModels.Account.RegisterViewModel
 @{
     ViewData["Title"] = "Register";
+    ViewData["Eyebrow"] = "Account";
+    ViewData["Lead"] = "Join Startup.Lab to publish your startup, book office hours and use the Founders Toolkit.";
+    ViewData["Width"] = "narrow";
 }
-
-<h1>Register</h1>
 
 @foreach (var error in Model.Errors)
 {

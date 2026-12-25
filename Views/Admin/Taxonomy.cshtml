@@ -3,11 +3,11 @@
     var kind = Model.IsCategory ? "category" : "tag";
     var path = Model.IsCategory ? "/Admin/Categories" : "/Admin/Tags";
     ViewData["Title"] = Model.IsCategory ? "Categories" : "Tags";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>@ViewData["Title"]</h1>
 <p>@(Model.IsCategory ? "Categories are used by startups." : "Tags are used by news.") Hiding one removes it from the public filters. It can be shown again.</p>
 
 <form method="post" action="@path" class="border rounded p-3 mb-4">

@@ -27,4 +27,16 @@ public class StartupCardViewModel
     /// The startup's active categories, sorted by id. Empty when it has none.
     /// </summary>
     public IReadOnlyList<CategoryItemViewModel> Categories { get; init; } = [];
+
+    public int? CreatorId { get; init; }
+
+    /// <summary>
+    /// The creator's name and surname, or null when the startup has no creator.
+    /// </summary>
+    public string? CreatorName { get; init; }
+
+    /// <summary>
+    /// True when the creator's founder profile is public, so the name links to it.
+    /// </summary>
+    public bool IsCreatorPublic { get; init; }
 }

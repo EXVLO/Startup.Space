@@ -1,11 +1,11 @@
 @model IReadOnlyList<StartupLab.Models.ViewModels.Startups.StartupChecklistItemViewModel>
 @{
     ViewData["Title"] = "Startup checklist";
+    ViewData["Eyebrow"] = "Admin";
 }
 
 <partial name="~/Views/Admin/_Nav.cshtml" />
 
-<h1>Startup checklist</h1>
 <p>One list for every startup. Each startup keeps its own progress. The team sees it on the startup page. Hidden items stay here but disappear there.</p>
 
 <form method="post" action="/Admin/Checklists/Startup" class="border rounded p-3 mb-4">
